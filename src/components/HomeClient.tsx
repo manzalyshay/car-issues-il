@@ -18,7 +18,7 @@ interface TopCar { makeSlug: string; modelSlug: string; makeHe: string; modelHe:
 interface Review { id: string; make_slug: string; model_slug: string; year: number | null; rating: number; title: string; body: string; title_en?: string | null; body_en?: string | null; author: string; created_at: string; href?: string; makeHe: string; modelHe: string; makeEn: string; modelEn: string; logoUrl: string; }
 interface ComparePair { href: string; aHe: string; aEn: string; bHe: string; bEn: string; }
 interface TickerItem { code: string; isRecall: boolean; textHe: string; textEn: string; color: string; }
-interface NewsItem { id: string; title_he: string | null; title_en: string | null; body_he: string | null; body_en: string | null; image_url: string | null; image_author?: string | null; image_license?: string | null; image_source_url?: string | null; published_at: string | null; original_url: string; source: string; }
+interface NewsItem { id: string; title_he: string | null; title_en: string | null; body_he: string | null; body_en: string | null; image_url: string | null; image_author?: string | null; image_license?: string | null; image_source_url?: string | null; published_at: string | null; original_url: string; source: string; href?: string; }
 
 function isLicensedNewsImage(url: string | null): url is string {
   return !!url && !url.includes('motor1.com') && !url.includes('hearstapps.com');
@@ -416,7 +416,7 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
               {/* Lead story */}
               {news[0] && (
                 <div>
-                <Link href={newsPath(news[0])} style={{ textDecoration: 'none', color: 'inherit' }} data-ci-reveal>
+                <Link href={news[0].href ?? newsPath(news[0])} style={{ textDecoration: 'none', color: 'inherit' }} data-ci-reveal>
                   <article style={{ background: '#fff', border: '1px solid #e4e9f2', borderRadius: 18, overflow: 'hidden' }} className="ci-card-hover">
                     <NewsImage src={sizedImageUrl(news[0].image_url, 960)} isHe={isHe} style={{ width: '100%', aspectRatio: '16/9' }} />
                     <div style={{ padding: 18 }}>
@@ -448,7 +448,7 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
               {/* Headline list */}
               <div data-ci-group="80" style={{ display: 'grid', gap: 14, alignContent: 'start' }}>
                 {news.slice(1, 4).map(item => (
-                  <Link key={item.id} href={newsPath(item)} style={{ display: 'flex', gap: 14, background: '#fff', border: '1px solid #e4e9f2', borderRadius: 16, padding: 14, alignItems: 'center', textDecoration: 'none', color: 'inherit' }} className="ci-news-row">
+                  <Link key={item.id} href={item.href ?? newsPath(item)} style={{ display: 'flex', gap: 14, background: '#fff', border: '1px solid #e4e9f2', borderRadius: 16, padding: 14, alignItems: 'center', textDecoration: 'none', color: 'inherit' }} className="ci-news-row">
                     <NewsImage src={sizedImageUrl(item.image_url, 160)} isHe={isHe} loading="lazy" style={{ width: 96, height: 70, flexShrink: 0, borderRadius: 11, padding: '0 8px' }} />
                     <span>
                       <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 16, lineHeight: 1.3, color: '#0d1b2f', direction: isHe ? 'rtl' : 'ltr', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' } as React.CSSProperties}>

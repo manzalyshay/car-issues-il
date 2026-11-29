@@ -4,6 +4,7 @@
  * The Russian page gets only what exists in Russian: the plate search, the stats and the
  * Russian comparison pages (no news, model cards, reviews or ticker).
  */
+import { newsPath } from '@/lib/newsSlug';
 import { getAllMakes } from '@/lib/carsDb';
 import { getAllMotoMakes, isMotoKey, motoKey, vehiclePath } from '@/lib/motoDb';
 import { dbAll, dbFirst } from '@/lib/db';
@@ -243,9 +244,11 @@ export default async function HomePage({ locale }: { locale: Locale }) {
   const newsWithImages = news
     .filter((n) => n.image_url && !n.image_url.includes('motor1.com') && !n.image_url.includes('hearstapps.com'))
     .slice(0, 4);
+  // href is computed before stripping: newsPath() slugs from title_en, which the
+  // Hebrew payload drops - without it links fall back to /news/car-news-<id> and 308.
   const newsForClient = newsWithImages.map((n) => (locale === 'he'
-    ? { ...n, title_en: null, body_en: null }
-    : { ...n, title_he: null, body_he: null, source: '', original_url: '' }
+    ? { ...n, href: newsPath(n), title_en: null, body_en: null }
+    : { ...n, href: newsPath(n), title_he: null, body_he: null, source: '', original_url: '' }
   ));
 
   // allMakes/models carry Hebrew names + other Hebrew-only fields (country, trims)
