@@ -49,7 +49,7 @@ export default function EnglishVersionBanner() {
       }}
     >
       <span>Looking for English?</span>
-      <a href={href} lang="en" hrefLang="en" style={{ color: '#93c5fd', fontWeight: 700, textDecoration: 'underline' }}>
+      <a href={href} rel="nofollow" lang="en" hrefLang="en" style={{ color: '#93c5fd', fontWeight: 700, textDecoration: 'underline' }}>
         English version → carissues.net
       </a>
       <button

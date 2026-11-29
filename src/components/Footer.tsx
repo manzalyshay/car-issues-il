@@ -35,6 +35,8 @@ function LangSwitch({ isEn }: { isEn: boolean }) {
   return (
     <a
       href={href}
+      // ?clang=1 is a preference switch, not a page: keep crawlers from indexing it as a duplicate.
+      rel="nofollow"
       onClick={handleClick}
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 6,
