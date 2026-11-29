@@ -7,7 +7,7 @@ export { DOQueueHandler, DOShardedTagCache, BucketCachePurge };
 
 // Maps the exact cron string (from wrangler.toml [triggers]) to the internal route it runs.
 const CRON_ROUTES = {
-  "17 * * * *": "/api/cron/refresh-recalls",       // hourly; each run handles a batch of models
+  "17 * * * *": ["/api/cron/refresh-recalls", "/api/cron/translate-il-content"], // hourly; batches of models / untranslated Israeli content
   "40 2 * * *": "/api/cron/sync-israeli-recalls",  // daily, data.gov.il manufacturer notices
   "0 6 * * *": "/api/cron/refresh-news",
   "30 11 * * *": "/api/cron/refresh-news?mode=retry", // retry recent untranslated news with Gemini
@@ -207,11 +207,13 @@ export default {
     return response;
   },
   async scheduled(event, env, ctx) {
-    const path = CRON_ROUTES[event.cron];
-    if (!path) {
+    const route = CRON_ROUTES[event.cron];
+    if (!route) {
       console.error("[cron dispatch] no route for cron", event.cron);
       return;
     }
+    // A cron may run several routes, one after another.
+    for (const path of Array.isArray(route) ? route : [route]) {
     const req = new Request(`https://carissues.co.il${path}`, {
       headers: { Authorization: `Bearer ${env.CRON_SECRET}`, "x-cron-trigger": event.cron },
     });
@@ -226,5 +228,6 @@ export default {
         await recordDispatch(env, event.cron, path, null, false, String(err).slice(0, 500));
       }
     })());
+    }
   },
 };

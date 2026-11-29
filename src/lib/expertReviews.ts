@@ -71,14 +71,18 @@ export interface ExpertReview {
   priceFromIls: number | null;
   recallsIlText: string | null;
   recallsNhtsaText: string | null;
-  chipsJson: {
-    who_for_chip: string | null;
-    safety_chip: string | null;
-    main_strength_chip: string | null;
-    main_weakness_chip: string | null;
-  } | null;
+  chipsJson: ReviewChips | null;
+  /** English translation of chipsJson (same keys); null until translated. */
+  chipsJsonEn?: ReviewChips | null;
   prosConsNote: string | null;
   curatedModelData: CuratedModelData | null;
+}
+
+export interface ReviewChips {
+  who_for_chip: string | null;
+  safety_chip: string | null;
+  main_strength_chip: string | null;
+  main_weakness_chip: string | null;
 }
 
 export interface CuratedModelData {
@@ -1220,6 +1224,7 @@ function mapRow(r: any): ExpertReview {
     recallsIlText: r.recalls_il_text ?? null,
     recallsNhtsaText: r.recalls_nhtsa_text ?? null,
     chipsJson: (() => { try { const v = r.chips_json; if (!v) return null; return typeof v === 'string' ? JSON.parse(v) : v; } catch { return null; } })(),
+    chipsJsonEn: (() => { try { const v = r.chips_json_en; if (!v) return null; return typeof v === 'string' ? JSON.parse(v) : v; } catch { return null; } })(),
     prosConsNote: r.pros_cons_note ?? null,
     curatedModelData: (() => { try { return r.model_data_json ? JSON.parse(String(r.model_data_json)) as CuratedModelData : null; } catch { return null; } })(),
   };
