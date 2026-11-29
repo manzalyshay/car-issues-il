@@ -165,7 +165,9 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
   })();
 
   const issuesSubtitle = [
-    ilSummary.total > 0 && (ilSummary.total === 1 ? 'קריאת שירות אחת בישראל' : `${ilSummary.total} קריאות שירות בישראל`),
+    ilSummary.total > 0 && (isEn
+      ? `${ilSummary.total} Israeli recall${ilSummary.total === 1 ? '' : 's'}`
+      : ilSummary.total === 1 ? 'קריאת שירות אחת בישראל' : `${ilSummary.total} קריאות שירות בישראל`),
     usRecallCount > 0 && (isEn
       ? `${usRecallCount} US recall${usRecallCount === 1 ? '' : 's'}`
       : `${usRecallCount === 1 ? 'ריקול אחד' : `${usRecallCount} ריקולים`} בארה״ב`),
