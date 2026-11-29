@@ -30,7 +30,7 @@ export default function EnglishVersionBanner() {
   if (!show) return null;
 
   // Same codebase serves both hosts, so every co.il path has an English twin on .net.
-  const href = `https://carissues.net${pathname && pathname !== '/' ? pathname : '/'}?clang=1`;
+  const href = `https://en.carissues.co.il${pathname && pathname !== '/' ? pathname : '/'}?clang=1`;
 
   function dismiss() {
     document.cookie = `${DISMISS_COOKIE}=1;path=/;max-age=${60 * 60 * 24 * 180};samesite=lax`;

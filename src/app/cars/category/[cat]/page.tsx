@@ -53,7 +53,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description,
-    alternates: { canonical: `${base}/cars/category/${cat}`, languages: { he: `https://carissues.co.il/cars/category/${cat}`, en: `https://carissues.net/cars/category/${cat}`, 'x-default': `https://carissues.net/cars/category/${cat}` } },
+    alternates: { canonical: `${base}/cars/category/${cat}`, languages: { he: `https://carissues.co.il/cars/category/${cat}`, en: `https://en.carissues.co.il/cars/category/${cat}`, 'x-default': `https://en.carissues.co.il/cars/category/${cat}` } },
   };
 }
 

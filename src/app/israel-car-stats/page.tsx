@@ -52,7 +52,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description,
     alternates: {
       canonical: `${base}${PATH}`,
-      languages: { he: `https://carissues.co.il${PATH}`, en: `https://carissues.net${PATH}`, 'x-default': `https://carissues.net${PATH}` },
+      languages: { he: `https://carissues.co.il${PATH}`, en: `https://en.carissues.co.il${PATH}`, 'x-default': `https://en.carissues.co.il${PATH}` },
     },
     openGraph: { title, description, url: `${base}${PATH}`, type: 'article' },
   };

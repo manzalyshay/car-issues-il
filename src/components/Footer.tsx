@@ -27,7 +27,7 @@ function LangSwitch({ isEn }: { isEn: boolean }) {
   // Preserve the current page - not just the other domain's homepage - so
   // the switcher works as a real internal link into every deep page on the
   // other domain (crawl/discovery signal, not just a UX nicety).
-  const targetOrigin = isEn ? 'https://carissues.co.il' : 'https://carissues.net';
+  const targetOrigin = isEn ? 'https://carissues.co.il' : 'https://en.carissues.co.il';
   // ?clang=1 tells the middleware this is an explicit user choice - sets the preference
   // cookie so the geo-redirect doesn't immediately bounce them back to the other domain
   const href = `${targetOrigin}${pathname && pathname !== '/' ? pathname : ''}?clang=1`;
@@ -145,7 +145,7 @@ export default function Footer() {
             {isRu ? (
               <>
                 <Link href="/" lang="he" hrefLang="he" className="lang-switch-dark" style={pillStyle}>עברית</Link>
-                <a href="https://carissues.net" lang="en" hrefLang="en" className="lang-switch-dark" style={pillStyle}>🌐 EN</a>
+                <a href="https://en.carissues.co.il" lang="en" hrefLang="en" className="lang-switch-dark" style={pillStyle}>🌐 EN</a>
               </>
             ) : <LangSwitch isEn={isEn} />}
             {/* Russian pilot pages exist on the Hebrew site only */}

@@ -5,8 +5,8 @@ export const metadata: Metadata = {
   description: 'Embed a free vehicle recall lookup widget on your car blog or website. Shows live recall data for any make, model and year. Powered by CarIssues.net.',
   robots: { index: true, follow: true },
   alternates: {
-    canonical: 'https://carissues.net/embed',
-    languages: { en: 'https://carissues.net/embed', 'x-default': 'https://carissues.net/embed' },
+    canonical: 'https://en.carissues.co.il/embed',
+    languages: { en: 'https://en.carissues.co.il/embed', 'x-default': 'https://en.carissues.co.il/embed' },
   },
 };
 
@@ -17,7 +17,7 @@ const EXAMPLES = [
 ];
 
 function iframeUrl(make: string, model: string, year?: number, lang = 'en') {
-  const base = 'https://carissues.net/embed/recalls';
+  const base = 'https://en.carissues.co.il/embed/recalls';
   const p = new URLSearchParams({ make, model, lang });
   if (year) p.set('year', String(year));
   return `${base}?${p}`;
@@ -141,7 +141,7 @@ export default function EmbedDocsPage() {
       <div style={{ borderTop: '1px solid #f3f4f6', paddingTop: 24, fontSize: 13, color: '#9ca3af' }}>
         Recall data sourced from official government records.
         Full car reviews and reliability data at{' '}
-        <a href="https://carissues.net" style={{ color: '#2563eb' }}>carissues.net</a>.
+        <a href="https://en.carissues.co.il" style={{ color: '#2563eb' }}>carissues.net</a>.
       </div>
     </div>
   );

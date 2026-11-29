@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getHostLocale();
   const base = getBaseUrl(locale);
-  const langs = { he: 'https://carissues.co.il/contact', en: 'https://carissues.net/contact', 'x-default': 'https://carissues.net/contact' };
+  const langs = { he: 'https://carissues.co.il/contact', en: 'https://en.carissues.co.il/contact', 'x-default': 'https://en.carissues.co.il/contact' };
   return locale === 'en' ? {
     title: 'Contact Us',
     description: 'Contact the CarIssues team - questions, feedback, or report an issue.',

@@ -7,7 +7,7 @@ export const revalidate = 3600; // cache 1 hour
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getHostLocale();
   const base = getBaseUrl(locale);
-  const langs = { he: 'https://carissues.co.il/terms', en: 'https://carissues.net/terms', 'x-default': 'https://carissues.net/terms' };
+  const langs = { he: 'https://carissues.co.il/terms', en: 'https://en.carissues.co.il/terms', 'x-default': 'https://en.carissues.co.il/terms' };
   return locale === 'en' ? {
     title: 'Terms of Use',
     description: 'Terms of use for the CarIssues website.',

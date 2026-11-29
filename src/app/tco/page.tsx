@@ -10,11 +10,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return locale === 'en' ? {
     title: 'Car Ownership Cost Calculator',
     description: 'Calculate your real annual car ownership cost: fuel, insurance, maintenance, depreciation and registration.',
-    alternates: { canonical: `${base}/tco`, languages: { he: 'https://carissues.co.il/tco', en: 'https://carissues.net/tco', 'x-default': 'https://carissues.net/tco' } },
+    alternates: { canonical: `${base}/tco`, languages: { he: 'https://carissues.co.il/tco', en: 'https://en.carissues.co.il/tco', 'x-default': 'https://en.carissues.co.il/tco' } },
   } : {
     title: 'מחשבון עלות בעלות על רכב',
     description: 'כמה עולה להחזיק רכב בישראל לשנה? חשב דלק, ביטוח, טיפולים, פחת ורישוי - עלות החזקה מלאה לכל דגם.',
-    alternates: { canonical: `${base}/tco`, languages: { he: 'https://carissues.co.il/tco', en: 'https://carissues.net/tco', 'x-default': 'https://carissues.net/tco' } },
+    alternates: { canonical: `${base}/tco`, languages: { he: 'https://carissues.co.il/tco', en: 'https://en.carissues.co.il/tco', 'x-default': 'https://en.carissues.co.il/tco' } },
   };
 }
 

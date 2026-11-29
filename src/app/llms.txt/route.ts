@@ -12,7 +12,7 @@ function isEnHost(host: string) {
 export async function GET() {
   const host = (await headers()).get('host') ?? '';
   const en = isEnHost(host);
-  const base = en ? 'https://carissues.net' : 'https://carissues.co.il';
+  const base = en ? 'https://en.carissues.co.il' : 'https://carissues.co.il';
   const makes = await getAllMakes().catch(() => []);
   const modelCount = makes.reduce((s, m) => s + m.models.length, 0);
   const topPairs = resolvePairs(makes, TOP_COMPARE_PAIRS).slice(0, 20);
@@ -58,7 +58,7 @@ ${brandLines.join('\n')}
 `.trimEnd()
     : `# CarIssues IL - ביקורות רכב, בעיות נפוצות ואמינות
 
-> Israeli car reliability site (Hebrew-first; English edition at https://carissues.net). Owner reviews, AI summaries of Israeli and international owner forums, common problems, safety recalls, repair costs, Israeli trim prices (₪), side-by-side comparisons and a free vehicle lookup by Israeli licence plate (Ministry of Transport data). Covers ${makes.length} brands and ${modelCount} models sold in Israel.
+> Israeli car reliability site (Hebrew-first; English edition at https://en.carissues.co.il). Owner reviews, AI summaries of Israeli and international owner forums, common problems, safety recalls, repair costs, Israeli trim prices (₪), side-by-side comparisons and a free vehicle lookup by Israeli licence plate (Ministry of Transport data). Covers ${makes.length} brands and ${modelCount} models sold in Israel.
 
 ## Key Pages
 

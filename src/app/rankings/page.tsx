@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
       ? 'Car Reliability Rankings 2026 - Best & Worst Cars'
       : 'דירוג רכבים בישראל 2026 - אמינות, חוות דעת ובעיות נפוצות',
     description: rp.subtitle,
-    alternates: { canonical: `${base}/rankings`, languages: { he: 'https://carissues.co.il/rankings', en: 'https://carissues.net/rankings', 'x-default': 'https://carissues.net/rankings' } },
+    alternates: { canonical: `${base}/rankings`, languages: { he: 'https://carissues.co.il/rankings', en: 'https://en.carissues.co.il/rankings', 'x-default': 'https://en.carissues.co.il/rankings' } },
   };
 }
 

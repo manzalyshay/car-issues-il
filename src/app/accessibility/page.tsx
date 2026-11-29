@@ -13,8 +13,8 @@ export async function generateMetadata(): Promise<Metadata> {
   const base = getBaseUrl(locale);
   const langs = {
     he: 'https://carissues.co.il/accessibility',
-    en: 'https://carissues.net/accessibility',
-    'x-default': 'https://carissues.net/accessibility',
+    en: 'https://en.carissues.co.il/accessibility',
+    'x-default': 'https://en.carissues.co.il/accessibility',
   };
   return locale === 'en' ? {
     title: 'Accessibility Statement',

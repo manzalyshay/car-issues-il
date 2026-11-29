@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   description: 'Бесплатная проверка автомобиля по израильскому номеру и сравнения популярных моделей: цены в Израиле, расход, багажник, отзывы владельцев и отзывные кампании.',
   alternates: {
     canonical: `${BASE}/ru`,
-    languages: { 'he': BASE, 'ru-IL': `${BASE}/ru`, en: 'https://carissues.net', 'x-default': 'https://carissues.net' },
+    languages: { 'he': BASE, 'ru-IL': `${BASE}/ru`, en: 'https://en.carissues.co.il', 'x-default': 'https://en.carissues.co.il' },
   },
   openGraph: { title: 'CarIssues на русском', url: `${BASE}/ru`, locale: 'ru_IL' },
 };

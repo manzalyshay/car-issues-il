@@ -60,8 +60,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       canonical: url,
       languages: {
         he: `https://carissues.co.il/cars/${make.slug}/${model.slug}/issues`,
-        en: `https://carissues.net/cars/${make.slug}/${model.slug}/issues`,
-        'x-default': `https://carissues.net/cars/${make.slug}/${model.slug}/issues`,
+        en: `https://en.carissues.co.il/cars/${make.slug}/${model.slug}/issues`,
+        'x-default': `https://en.carissues.co.il/cars/${make.slug}/${model.slug}/issues`,
       },
     },
     openGraph: {

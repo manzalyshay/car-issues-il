@@ -14,5 +14,5 @@ export async function getHostLocale(): Promise<'en' | 'he'> {
 }
 
 export function getBaseUrl(locale: 'en' | 'he') {
-  return locale === 'en' ? 'https://carissues.net' : 'https://carissues.co.il';
+  return locale === 'en' ? 'https://en.carissues.co.il' : 'https://carissues.co.il';
 }

@@ -7,11 +7,11 @@ export const revalidate = 300; // cache home page for 5 minutes
 // besides the pilot pages themselves, which set their own.
 export async function generateMetadata(): Promise<import('next').Metadata> {
   const locale = await getHostLocale();
-  const canonical = locale === 'en' ? 'https://carissues.net' : 'https://carissues.co.il';
+  const canonical = locale === 'en' ? 'https://en.carissues.co.il' : 'https://carissues.co.il';
   return {
     alternates: {
       canonical,
-      languages: { he: 'https://carissues.co.il', 'ru-IL': 'https://carissues.co.il/ru', en: 'https://carissues.net', 'x-default': 'https://carissues.net' },
+      languages: { he: 'https://carissues.co.il', 'ru-IL': 'https://carissues.co.il/ru', en: 'https://en.carissues.co.il', 'x-default': 'https://en.carissues.co.il' },
     },
   };
 }
