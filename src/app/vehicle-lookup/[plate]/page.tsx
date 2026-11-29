@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { redirect } from 'next/navigation';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 import { lookupVehicle, detectCountry } from '@/lib/vehicleLookup';
 import { lookupUkVehicle } from '@/lib/vehicleLookupUk';
@@ -72,8 +71,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function VehiclePlatePage({ params }: Props) {
   const { plate } = await params;
   const locale = await getHostLocale();
-  // Israeli license-plate lookup is Hebrew-site-only - hidden on carissues.net.
-  if (locale === 'en') redirect('/');
   const isHe = locale === 'he';
   const base = getBaseUrl(locale);
   const result = await lookupByPlate(plate);

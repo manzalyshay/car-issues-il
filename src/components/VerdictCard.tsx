@@ -172,12 +172,10 @@ export default function VerdictCard({
       ? (isEn ? 'Recommended' : 'מומלץ')
       : (isEn ? 'Mixed Reviews' : 'ביקורות מעורבות');
 
-  // curatedData is Hebrew-only Israeli-market curation (no English translation exists) -
-  // never fall back to it on the English site, even when the English summary is empty.
-  // On EN, show ONLY the approved global_summary_en text - never fall back to
-  // localSummaryEn (older, unreviewed AI-generated text with stale Israel pricing).
+  // curatedData is Hebrew-only Israeli-market curation (no English translation exists),
+  // so English leads with the translated Israeli summary, then the global one.
   const leadSummary = isEn
-    ? globalSummary
+    ? (localSummary ?? globalSummary ?? null)
     : (curatedData?.summary_integrated ?? localSummary ?? globalSummary ?? null);
 
   // Chips from batch data - Hebrew only (no English translation pipeline yet),

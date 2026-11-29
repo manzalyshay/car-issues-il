@@ -602,7 +602,7 @@ export default function ReviewList({ reviews, onHelpful, onDislike, visibleCount
                       compact
                       label={rl.share}
                       title={`${review.title || `${review.makeSlug} ${review.modelSlug}`} - CarIssues`}
-                      url={`https://${locale === 'en' ? 'carissues.net' : 'carissues.co.il'}${vehiclePath(review.makeSlug, review.modelSlug)}#review-${review.id}`}
+                      url={`https://${locale === 'en' ? 'en.carissues.co.il' : 'carissues.co.il'}${vehiclePath(review.makeSlug, review.modelSlug)}#review-${review.id}`}
                     />
                   </div>
 

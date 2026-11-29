@@ -950,10 +950,15 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
           make2={make2} model2={model2} name2={nameB}
           locale={isEn ? 'en' : 'he'}
         />}
-        {/* Buying a used one? Point to the plate check (Israeli plates, so not on the English site) */}
-        {!isEn && (
+        {/* Buying a used one? Point to the plate check (Israeli plates) */}
+        {(
           <div className="card" style={{ padding: '16px 24px', marginBottom: 28, fontSize: '0.9rem', lineHeight: 1.7 }}>
-            {isRu ? (
+            {isEn ? (
+              <>Looking at a used {nameA} or {nameB} in Israel?{' '}
+                <Link href="/vehicle-lookup" style={{ color: 'var(--accent)', fontWeight: 700 }}>Check its licence plate</Link>
+                {' '}for the test date, mileage and recorded history, free.
+              </>
+            ) : isRu ? (
               <>Смотрите подержанный {nameA} или {nameB}?{' '}
                 <Link href="/ru/vehicle-lookup" style={{ color: 'var(--accent)', fontWeight: 700 }}>Проверьте историю авто по номеру →</Link>
               </>
