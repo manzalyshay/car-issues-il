@@ -4,6 +4,8 @@ import { lookupVehicle, detectCountry } from '@/lib/vehicleLookup';
 import { lookupUkVehicle } from '@/lib/vehicleLookupUk';
 import { getModelInfo } from '@/lib/modelInfo';
 import VehicleLookupClient from '@/components/VehicleLookupClient';
+import { getAllMakes } from '@/lib/carsDb';
+import { COLOR_EN, FUEL_EN, translateValue } from '@/lib/vehicleLookupLabels';
 
 interface Props { params: Promise<{ plate: string }> }
 
@@ -45,7 +47,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const v = result.vehicle;
-  const name = [v.makeHe, v.name].filter(Boolean).join(' ') || v.makeHe;
+  // The registry's make name is Hebrew; English uses the catalogue's English make name
+  // (or the Latin commercial name alone when the car isn't in the catalogue).
+  const makeEn = !isHe && v.dbMatch
+    ? (await getAllMakes().catch(() => [])).find((m) => m.slug === v.dbMatch!.makeSlug)?.nameEn ?? null
+    : null;
+  const name = isHe
+    ? ([v.makeHe, v.name].filter(Boolean).join(' ') || v.makeHe)
+    : ([makeEn && !v.name?.toLowerCase().includes(makeEn.toLowerCase()) ? makeEn : null, v.name].filter(Boolean).join(' ') || makeEn || v.makeHe);
+  const fuel = isHe ? v.fuel : translateValue(v.fuel ?? '', FUEL_EN);
+  const color = isHe ? v.color : translateValue(v.color ?? '', COLOR_EN);
   const yearStr = v.year ? ` ${v.year}` : '';
   const damageStr = isHe
     ? (v.hasAccident === true ? ' נרשם נזק.' : v.hasAccident === false ? ' ללא נזק רשום.' : '')
@@ -58,7 +69,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       : `${name}${yearStr} - Vehicle Check ${displayPlate}`,
     description: isHe
       ? `פרטי הרכב ${displayPlate}: ${name}${yearStr}. דלק: ${v.fuel}. צבע: ${v.color}.${kmStr}${damageStr} תוקף טסט ועוד.`
-      : `Vehicle ${displayPlate}: ${name}${yearStr}. Fuel: ${v.fuel}. Color: ${v.color}.${kmStr}${damageStr} MOT status and more.`,
+      : `Vehicle ${displayPlate}: ${name}${yearStr}. Fuel: ${fuel}. Color: ${color}.${kmStr}${damageStr} MOT status and more.`,
     alternates: { canonical: `${base}/vehicle-lookup/${plate}`, languages: langs },
     openGraph: {
       title: `${name}${yearStr} - ${displayPlate}`,
