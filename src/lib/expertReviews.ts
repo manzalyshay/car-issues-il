@@ -1159,24 +1159,6 @@ function computeNextScrapeAt(year: number | null | undefined, isKnowledgeOnly: b
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
-/** Remove Israel/Israeli/shekel references from English-language content (global site). */
-function stripIsraelEn(text: string): string {
-  return text
-    // Drop a whole parenthetical aside if it mentions NIS/shekels (e.g. "(starting
-    // price around 150,000 NIS)") - safer than trying to patch the number in place.
-    .replace(/\s*\([^)]*\b(?:NIS|shekels?)\b[^)]*\)/gi, '')
-    .replace(/[,;]?\s*(?:NIS|₪)\s*[\d,.]+/gi, '')
-    .replace(/[,;]?\s*[\d,.]+\s*(?:NIS|shekels?)\b/gi, '')
-    .replace(/\bIsrael's\b/gi, 'the local')
-    .replace(/\bIsraeli\b/gi, 'local')
-    .replace(/\bin Israel\b/gi, 'locally')
-    .replace(/\bIsrael\b/gi, '')
-    .replace(/\s{2,}/g, ' ')
-    .replace(/,\s*\./g, '.')
-    .replace(/\s+([.,!?])/g, '$1')
-    .trim();
-}
-
 function normalizeVisiblePunctuation<T>(value: T, key = ''): T {
   if (typeof value === 'string') {
     if (key === 'sourceUrl' || key === 'url' || key === 'sourcesList') return value;
@@ -1217,13 +1199,13 @@ function mapRow(r: any): ExpertReview {
     topScore: r.top_score != null ? parseFloat(r.top_score) : null,
     pros: (() => { try { return Array.isArray(r.pros) ? r.pros : JSON.parse(String(r.pros || '[]')); } catch { return []; } })(),
     cons: (() => { try { return Array.isArray(r.cons) ? r.cons : JSON.parse(String(r.cons || '[]')); } catch { return []; } })(),
-    prosEn: (() => { try { const arr = Array.isArray(r.pros_en) ? r.pros_en : JSON.parse(String(r.pros_en || '[]')); return arr.map(stripIsraelEn); } catch { return []; } })(),
-    consEn: (() => { try { const arr = Array.isArray(r.cons_en) ? r.cons_en : JSON.parse(String(r.cons_en || '[]')); return arr.map(stripIsraelEn); } catch { return []; } })(),
+    prosEn: (() => { try { const arr = Array.isArray(r.pros_en) ? r.pros_en : JSON.parse(String(r.pros_en || '[]')); return arr; } catch { return []; } })(),
+    consEn: (() => { try { const arr = Array.isArray(r.cons_en) ? r.cons_en : JSON.parse(String(r.cons_en || '[]')); return arr; } catch { return []; } })(),
     prosRu: (() => { try { const arr = Array.isArray(r.pros_ru) ? r.pros_ru : JSON.parse(String(r.pros_ru || '[]')); return Array.isArray(arr) ? arr.filter((x: unknown) => typeof x === 'string' && x) : []; } catch { return []; } })(),
     consRu: (() => { try { const arr = Array.isArray(r.cons_ru) ? r.cons_ru : JSON.parse(String(r.cons_ru || '[]')); return Array.isArray(arr) ? arr.filter((x: unknown) => typeof x === 'string' && x) : []; } catch { return []; } })(),
-    localSummaryEn: r.local_summary_en ? stripIsraelEn(r.local_summary_en) : null,
-    globalSummaryEn: r.global_summary_en ? stripIsraelEn(r.global_summary_en) : null,
-    summaryEn: r.summary_en ? stripIsraelEn(r.summary_en) : null,
+    localSummaryEn: r.local_summary_en || null,
+    globalSummaryEn: r.global_summary_en || null,
+    summaryEn: r.summary_en || null,
     localPostCount: r.local_post_count ?? 0,
     globalPostCount: r.global_post_count ?? 0,
     sourcesBreakdown: (() => { try { return Array.isArray(r.sources_breakdown) ? r.sources_breakdown : JSON.parse(String(r.sources_breakdown || '[]')); } catch { return []; } })(),

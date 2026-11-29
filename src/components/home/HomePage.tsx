@@ -23,14 +23,10 @@ import { getImagesForCar } from '@/lib/carImages';
 import { sizedImageUrl } from '@/lib/imageSizing';
 import type { Locale } from '@/lib/i18n';
 
-// Models sold only under an Israel-specific badge (not a globally-marketed car) -
-// excluded from the English homepage's "Top Model" spotlight.
-const ISRAEL_ONLY_MODELS = new Set(['hyundai/i25']);
-
 const HERO_MIN_IMAGES = 3;
 const HERO_REAR_TITLE = /\b(?:rear|back|heck)\b/i;
 
-async function getTopRanked(limit = 3, isEn = false) {
+async function getTopRanked(limit = 3) {
   const makes = await getAllMakes();
   const lookup = new Map<string, { makeHe: string; modelHe: string; makeEn: string; modelEn: string; logoUrl: string; leadingImageUrl: string | null }>();
   for (const make of makes)
@@ -71,7 +67,6 @@ async function getTopRanked(limit = 3, isEn = false) {
 
   const ranked: { makeSlug: string; modelSlug: string; makeHe: string; modelHe: string; makeEn: string; modelEn: string; logoUrl: string; aiScore: number; aiConfidence: 'high' | 'medium' | 'low'; avgRating: number | null; reviewCount: number; imageUrl: string | null; sketchfabUid: string | null }[] = [];
   for (const [key, info] of lookup.entries()) {
-    if (isEn && ISRAEL_ONLY_MODELS.has(key)) continue;
     const ai = aiScores[key] ?? null;
     if (!ai) continue;
     const ratings = reviewMap.get(key) ?? [];
@@ -228,7 +223,7 @@ export default async function HomePage({ locale }: { locale: Locale }) {
   if (locale === 'ru') return <RuHome />;
   const [allMakes, topRanked, recentReviews, tickerItems, news, reviewTotal, recallTotal, homeIssues] = await Promise.all([
     getAllMakes().catch(() => []),
-    getTopRanked(3, locale === 'en').catch(() => []),
+    getTopRanked(3).catch(() => []),
     getRecentReviews(3, locale).catch(() => []),
     getTickerItems().catch(() => []),
     getLatestNews(12, 0, locale).catch(() => []),

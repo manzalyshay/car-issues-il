@@ -59,7 +59,6 @@ const STATIC_PAGES: { path: string; changeFrequency: 'daily' | 'weekly' | 'month
 ];
 
 /** Israeli-plate tools: Hebrew site only. */
-const IL_PLATE_PATHS = ['/vehicle-lookup', '/recall-check', '/motorcycle-check', '/disabled-tag-check'];
 
 // ── XML ──────────────────────────────────────────────────────────────────────────────
 
@@ -243,8 +242,7 @@ function enEntries(d: EnData): Record<EnChildSitemap, MetadataRoute.Sitemap> {
   const datedStatic: Record<string, string | undefined> = {
     '': catalogueLatest, '/cars': catalogueLatest, '/cars/compare': catalogueLatest, '/rankings': catalogueLatest, '/news': d.newsLatest,
   };
-  // The Israeli-license-plate checks are hidden on the English site.
-  const statics: MetadataRoute.Sitemap = [...STATIC_PAGES.filter((s) => !IL_PLATE_PATHS.some((p) => s.path.startsWith(p))), { path: '/embed', changeFrequency: 'monthly' as const, priority: 0.6 }].map((s) => ({
+  const statics: MetadataRoute.Sitemap = [...STATIC_PAGES, { path: '/embed', changeFrequency: 'monthly' as const, priority: 0.6 }].map((s) => ({
     url: `${BASE}${s.path}`, lastModified: datedStatic[s.path], changeFrequency: s.changeFrequency, priority: s.priority,
   }));
 
