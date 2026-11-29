@@ -29,8 +29,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       canonical: url,
       languages: {
         he: `https://carissues.co.il/cars/${make.slug}/problems`,
-        en: `https://carissues.net/cars/${make.slug}/problems`,
-        'x-default': `https://carissues.net/cars/${make.slug}/problems`,
+        en: `https://en.carissues.co.il/cars/${make.slug}/problems`,
+        'x-default': `https://en.carissues.co.il/cars/${make.slug}/problems`,
       },
     },
     openGraph: { title: isEn ? `${make.nameEn} Problems & Recalls` : `בעיות ב${make.nameHe}`, url },

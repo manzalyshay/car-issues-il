@@ -9,7 +9,7 @@ import type { Locale, Translations } from './translations';
 const EN_DOMAINS = ['carissues.net', 'en.carissues.co.il'];
 const HE_DOMAINS = ['carissues.co.il', 'www.carissues.co.il'];
 
-export const EN_SITE = 'https://carissues.net';
+export const EN_SITE = 'https://en.carissues.co.il';
 export const HE_SITE = 'https://carissues.co.il';
 
 function detectDomainLocale(): Locale | null {

@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAllMakes } from './lib/carsDb';
 import { RU_COMPARE_PATHS } from './data/ru-compare-pairs';
-import { legacyHostRedirect } from './lib/legacyHost';
+import { legacyHostRedirect, EN_HOST } from './lib/legacyHost';
 
 const HE_HOST = 'carissues.co.il';
-const EN_HOST = 'carissues.net';
 // Cookie name set when user explicitly toggles language - prevents geo-redirect loop
 const PREF_COOKIE = 'clang';
 // One year in seconds
@@ -61,14 +60,14 @@ export async function middleware(req: NextRequest) {
   const { pathname, searchParams } = req.nextUrl;
   const host = req.headers.get('host') ?? '';
   const isHeHost = host === HE_HOST || host === `www.${HE_HOST}`;
-  const isEnHost = host === EN_HOST || host === `www.${EN_HOST}`;
+  const isEnHost = host === EN_HOST;
 
-  // ── Legacy English host: en.carissues.co.il -> carissues.net (same path) ──
+  // ── Legacy English host: carissues.net -> en.carissues.co.il (same path) ──
   // Runs first so every path, /embed and /api included, moves in one hop.
   const legacyTarget = legacyHostRedirect(host, pathname, req.nextUrl.search);
   if (legacyTarget) return NextResponse.redirect(legacyTarget, { status: 301 });
 
-  // The embed tool is an English-only utility for carissues.net.
+  // The embed tool is an English-only utility for the English host.
   if (pathname.startsWith('/embed')) {
     if (isHeHost) return NextResponse.redirect(`https://${EN_HOST}${pathname}${req.nextUrl.search}`, { status: 308 });
     const res = NextResponse.next();

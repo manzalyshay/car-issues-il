@@ -119,7 +119,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       : `${make.nameHe} ${model.nameHe} ${year}${priceHook} – מחיר, חוות דעת ואמינות`,
     description: `${yearReviews.length > 0 ? `${yearReviews.length} ביקורות אמיתיות על` : 'כל מה שצריך לדעת על'} ${make.nameHe} ${model.nameHe} ${year} (${make.nameEn} ${model.nameEn})${avgRating ? ` - דירוג ממוצע ${avgRating.toFixed(1)}/5` : ''}.${priceDesc}${trimDesc}${recallPartHe} יתרונות, חסרונות ובעיות נפוצות מבעלי רכב בישראל.`.slice(0, 160),
     robots: indexable ? { index: true, follow: true } : { index: false, follow: true },
-    alternates: { canonical: url, languages: { he: url, en: `https://carissues.net/cars/${make.slug}/${model.slug}/${year}`, 'x-default': `https://carissues.net/cars/${make.slug}/${model.slug}/${year}` } },
+    alternates: { canonical: url, languages: { he: url, en: `https://en.carissues.co.il/cars/${make.slug}/${model.slug}/${year}`, 'x-default': `https://en.carissues.co.il/cars/${make.slug}/${model.slug}/${year}` } },
     openGraph: { title: `${make.nameHe} ${model.nameHe} ${year}${ratingStr} | CarIssues IL`, description: `ביקורות ואמינות - ${make.nameHe} ${model.nameHe} ${year}`, url, images: ogImages },
   };
 }

@@ -41,7 +41,7 @@ const GA4_HE = 'G-5YR8RTYL8T';
 const GA4_EN = 'G-QE080JL7Z0';
 
 const HE_URL = 'https://carissues.co.il';
-const EN_URL = 'https://carissues.net';
+const EN_URL = 'https://en.carissues.co.il';
 
 function isEnglishHost(host: string) {
   return host === 'carissues.net' || host === 'www.carissues.net' || host.startsWith('en.');

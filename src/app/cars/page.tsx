@@ -9,7 +9,7 @@ import CarsSearch from './CarsSearch';
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getHostLocale();
   const base = getBaseUrl(locale);
-  const langs = { he: 'https://carissues.co.il/cars', en: 'https://carissues.net/cars', 'x-default': 'https://carissues.net/cars' };
+  const langs = { he: 'https://carissues.co.il/cars', en: 'https://en.carissues.co.il/cars', 'x-default': 'https://en.carissues.co.il/cars' };
   return locale === 'en'
     ? { title: 'All Car Makes', description: 'Browse all car manufacturers. Select a make to see models, common issues and owner reviews.', alternates: { canonical: `${base}/cars`, languages: langs } }
     : { title: 'כל יצרני הרכב', description: 'רשימת כל יצרני הרכב הנמכרים בישראל.', alternates: { canonical: `${base}/cars`, languages: langs } };

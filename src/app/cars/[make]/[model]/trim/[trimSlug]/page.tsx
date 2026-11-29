@@ -60,10 +60,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // Trim names are often Hebrew (Israeli price list): English pages show the translation
   const trimName = isEn ? trimNameEn(trim.name) : trim.name;
   const url = isEn
-    ? `https://carissues.net/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}`
+    ? `https://en.carissues.co.il/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}`
     : `https://carissues.co.il/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}`;
 
-  const trimLangs = { he: `https://carissues.co.il/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}`, en: `https://carissues.net/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}`, 'x-default': `https://carissues.net/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}` };
+  const trimLangs = { he: `https://carissues.co.il/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}`, en: `https://en.carissues.co.il/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}`, 'x-default': `https://en.carissues.co.il/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}` };
   if (isEn) {
     const hpStr = trim.engineHp ? ` · ${trim.engineHp} hp` : '';
     return {
@@ -121,7 +121,7 @@ export default async function TrimPage({ params }: Props) {
   const FEATURE_GROUPS = isEn ? FEATURE_GROUPS_EN : FEATURE_GROUPS_HE;
 
   const pageUrl = isEn
-    ? `https://carissues.net/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}`
+    ? `https://en.carissues.co.il/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}`
     : `https://carissues.co.il/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}`;
   // Google rejects a Product without offers, review or aggregateRating (Search Console
   // "product snippets" critical issue). Trims have no owner reviews, so a Product is only

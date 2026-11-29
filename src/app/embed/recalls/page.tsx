@@ -35,7 +35,7 @@ export default async function EmbedRecallsPage({ searchParams }: Props) {
           {isHe ? 'לא נמצאו ריקולים במאגר.' : 'No recalls found in our database.'}
           {' '}
           <a
-            href={`https://carissues.net/cars?q=${encodeURIComponent(make)}`}
+            href={`https://en.carissues.co.il/cars?q=${encodeURIComponent(make)}`}
             target="_blank"
             rel="noopener noreferrer"
             style={{ color: '#2563eb' }}
@@ -111,7 +111,7 @@ function EmbedShell({
       {/* Attribution */}
       <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid #f3f4f6', textAlign: isHe ? 'right' : 'left' }}>
         <a
-          href="https://carissues.net"
+          href="https://en.carissues.co.il"
           target="_blank"
           rel="noopener noreferrer"
           style={{ fontSize: 11, color: '#9ca3af', textDecoration: 'none' }}

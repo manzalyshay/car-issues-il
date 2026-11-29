@@ -14,11 +14,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return locale === 'en' ? {
     title: 'Car Repair & Maintenance Costs',
     description: 'Real repair and maintenance prices for cars: brakes, service, engine, electrical and more - based on owner reports and forum data.',
-    alternates: { canonical: `${base}/repairs`, languages: { he: 'https://carissues.co.il/repairs', en: 'https://carissues.net/repairs', 'x-default': 'https://carissues.net/repairs' } },
+    alternates: { canonical: `${base}/repairs`, languages: { he: 'https://carissues.co.il/repairs', en: 'https://en.carissues.co.il/repairs', 'x-default': 'https://en.carissues.co.il/repairs' } },
   } : {
     title: 'עלויות תיקון ותחזוקה לרכב בישראל - מדריך מחירים',
     description: 'מחירי תיקון ותחזוקה לרכב בישראל: החלפת בלמים, טיפולים תקופתיים, מנוע, חשמל ועוד.',
-    alternates: { canonical: `${base}/repairs`, languages: { he: 'https://carissues.co.il/repairs', en: 'https://carissues.net/repairs', 'x-default': 'https://carissues.net/repairs' } },
+    alternates: { canonical: `${base}/repairs`, languages: { he: 'https://carissues.co.il/repairs', en: 'https://en.carissues.co.il/repairs', 'x-default': 'https://en.carissues.co.il/repairs' } },
   };
 }
 

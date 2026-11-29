@@ -16,8 +16,8 @@ export const VEHICLE_LOOKUP_LANGS = {
   he: 'https://carissues.co.il/vehicle-lookup',
   ru: 'https://carissues.co.il/ru/vehicle-lookup',
   'ru-IL': 'https://carissues.co.il/ru/vehicle-lookup',
-  en: 'https://carissues.net/vehicle-lookup',
-  'x-default': 'https://carissues.net/vehicle-lookup',
+  en: 'https://en.carissues.co.il/vehicle-lookup',
+  'x-default': 'https://en.carissues.co.il/vehicle-lookup',
 };
 
 const RU = {

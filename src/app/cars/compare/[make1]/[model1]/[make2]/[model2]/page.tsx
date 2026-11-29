@@ -57,8 +57,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         he: `https://carissues.co.il/cars/compare/${c1}/${c2}`,
         // Russian pilot page exists for the 50 pairs in RU_COMPARE_PAIRS
         ...(RU_COMPARE_PATHS.has(`/cars/compare/${c1}/${c2}`) ? { 'ru-IL': `https://carissues.co.il/ru/cars/compare/${c1}/${c2}` } : {}),
-        en: `https://carissues.net/cars/compare/${c1}/${c2}`,
-        'x-default': `https://carissues.net/cars/compare/${c1}/${c2}`,
+        en: `https://en.carissues.co.il/cars/compare/${c1}/${c2}`,
+        'x-default': `https://en.carissues.co.il/cars/compare/${c1}/${c2}`,
       },
     },
     // Share preview with both cars (./opengraph-image.tsx). Set explicitly: an `openGraph.images`

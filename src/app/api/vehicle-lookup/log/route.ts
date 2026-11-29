@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
       cf.latitude ?? null, cf.longitude ?? null, cf.timezone ?? null, cf.asOrganization ?? null,
       device, os, browser, ua.slice(0, 400), (req.headers.get('referer') ?? '').slice(0, 300) || null,
       (req.headers.get('accept-language') ?? '').slice(0, 40) || null,
-      host.includes('carissues.net') ? 'en' : 'he',
+      (host.includes('carissues.net') || host.startsWith('en.')) ? 'en' : 'he',
     );
     // Retention: occasionally purge rows older than RETENTION_DAYS (cheap, indexed on created_at)
     if (Math.random() < 0.02) {

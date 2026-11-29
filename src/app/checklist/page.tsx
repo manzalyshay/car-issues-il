@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
       : '40 נקודות בדיקה לפני קניית רכב יד שניה. בדיקת חוץ, פנים, מנוע, מסמכים ונסיעת מבחן - אל תגיעו לרכב בלי זה.',
     alternates: {
       canonical: url,
-      languages: { he: 'https://carissues.co.il/checklist', en: 'https://carissues.net/checklist', 'x-default': 'https://carissues.net/checklist' },
+      languages: { he: 'https://carissues.co.il/checklist', en: 'https://en.carissues.co.il/checklist', 'x-default': 'https://en.carissues.co.il/checklist' },
     },
   };
 }

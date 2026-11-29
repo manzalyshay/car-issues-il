@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: `${nameA} или ${nameB}? Сравнение для Израиля: цены по прайс-листу, расход, багажник, отзывы владельцев и отзывные кампании. Коротко о том, кому какой автомобиль подходит.`,
     alternates: {
       canonical: url,
-      languages: { 'he': `${BASE}${hePath}`, 'ru-IL': url, en: `https://carissues.net${hePath}`, 'x-default': `https://carissues.net${hePath}` },
+      languages: { 'he': `${BASE}${hePath}`, 'ru-IL': url, en: `https://en.carissues.co.il${hePath}`, 'x-default': `https://en.carissues.co.il${hePath}` },
     },
     openGraph: { title: `${nameA} или ${nameB}: что лучше?`, url, locale: 'ru_IL' },
   };

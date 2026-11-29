@@ -7,7 +7,7 @@ export const revalidate = 3600; // cache 1 hour
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getHostLocale();
   const base = getBaseUrl(locale);
-  const langs = { he: 'https://carissues.co.il/privacy', en: 'https://carissues.net/privacy', 'x-default': 'https://carissues.net/privacy' };
+  const langs = { he: 'https://carissues.co.il/privacy', en: 'https://en.carissues.co.il/privacy', 'x-default': 'https://en.carissues.co.il/privacy' };
   return locale === 'en' ? {
     title: 'Privacy Policy',
     description: 'Privacy policy for CarIssues - how we collect, use, and protect your information.',

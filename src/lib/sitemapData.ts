@@ -23,7 +23,7 @@ import { RU_COMPARE_PAIRS } from '@/data/ru-compare-pairs';
 import type { CarMake } from '@/data/cars';
 
 export const HE_BASE = 'https://carissues.co.il';
-export const EN_BASE = 'https://carissues.net';
+export const EN_BASE = 'https://en.carissues.co.il';
 
 /** A model without an expert review gets into the English sitemap with this many owner reviews. */
 export const EN_MIN_OWNER_REVIEWS = 1;

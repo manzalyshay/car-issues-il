@@ -12,7 +12,7 @@ import { CompareClient } from './CompareClient';
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getHostLocale();
   const base = getBaseUrl(locale);
-  const langs = { he: 'https://carissues.co.il/cars/compare', en: 'https://carissues.net/cars/compare', 'x-default': 'https://carissues.net/cars/compare' };
+  const langs = { he: 'https://carissues.co.il/cars/compare', en: 'https://en.carissues.co.il/cars/compare', 'x-default': 'https://en.carissues.co.il/cars/compare' };
   return locale === 'en' ? {
     title: 'Compare Cars - Reliability & Owner Reviews',
     description: 'Compare any two cars side by side: specs, owner reviews, recalls and common problems - with a clear verdict for each pair.',
