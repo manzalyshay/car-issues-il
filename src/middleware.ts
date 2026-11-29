@@ -250,12 +250,9 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(`https://${HE_HOST}${pathname}${req.nextUrl.search}`, { status: 302 });
   }
 
-  // Geo: carissues.co.il is NEVER auto-redirected (non-Israeli visitors get a dismissible
-  // client-side "English version" banner instead - see EnglishVersionBanner). Only Israeli
-  // humans landing on the bare carissues.net homepage are sent to the Hebrew site.
-  if (isEnHost && pathname === '/' && req.headers.get('cf-ipcountry') === 'IL') {
-    return NextResponse.redirect(`https://${HE_HOST}/${req.nextUrl.search}`, { status: 302 });
-  }
+  // No geo redirects: carissues.co.il shows non-Israeli visitors a dismissible "English
+  // version" banner (EnglishVersionBanner), and en.carissues.co.il always serves English,
+  // also to visitors in Israel who asked for it (e.g. by typing carissues.net).
 
   return NextResponse.next();
 }
