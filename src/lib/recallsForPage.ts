@@ -5,7 +5,7 @@
  * limited to the model years the site covers.
  */
 import type { Recall } from '@/app/api/recalls/route';
-import { getIsraeliRecalls, buildWindowOverlaps } from './israeliRecallsDb';
+import { getIsraeliRecalls, buildWindowOverlaps, IL_FAULT_TYPE_EN, IL_FIX_METHOD_EN } from './israeliRecallsDb';
 import { getRecallsFromCache } from './recallsDb';
 
 /** Stored components can be a full NHTSA path ("A:B:C") - keep the most specific part. */
@@ -19,25 +19,29 @@ export async function getRecallsForPage(
 ): Promise<Recall[]> {
   const isEn = locale === 'en';
   const [il, us] = await Promise.all([
-    isEn ? Promise.resolve([]) : getIsraeliRecalls(makeEn, modelEn).catch(() => []),
+    getIsraeliRecalls(makeEn, modelEn).catch(() => []),
     getRecallsFromCache(makeEn, modelEn).catch(() => []),
   ]);
-  const ilInRange = years.length
+  // English shows an Israeli notice only once its description is translated, so no Hebrew
+  // reaches the English page. recallType stays raw: it is only used for the safety count.
+  const ilInRange = (years.length
     ? il.filter((r) => buildWindowOverlaps(r, Math.min(...years), Math.max(...years)))
-    : il;
+    : il).filter((r) => !isEn || r.faultDescriptionEn);
+  const hasHebrew = (s: string | null) => !!s && /[\u0590-\u05FF]/.test(s);
 
   const ilRows: Recall[] = ilInRange.map((r) => ({
     id: r.id,
     year: null,
     date: '',
-    component: r.faultType ?? '',
-    componentEn: '',
-    summary: r.faultDescription ?? '',
+    component: isEn ? (IL_FAULT_TYPE_EN[r.faultType ?? ''] ?? '') : (r.faultType ?? ''),
+    componentEn: IL_FAULT_TYPE_EN[r.faultType ?? ''] ?? '',
+    summary: (isEn ? r.faultDescriptionEn : r.faultDescription) ?? '',
     consequence: '',
-    remedy: r.fixMethod ?? '',
+    remedy: isEn ? (IL_FIX_METHOD_EN[r.fixMethod ?? ''] ?? '') : (r.fixMethod ?? ''),
     manufacturer: r.manufacturer,
     source: 'il',
-    importer: r.importer,
+    // Importer names are registered in Hebrew; English leaves them out.
+    importer: isEn && hasHebrew(r.importer) ? null : r.importer,
     website: r.website,
     ilRecallYear: r.year,
     buildBegin: r.buildBegin,

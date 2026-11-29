@@ -1,6 +1,7 @@
 import { dbAll } from '@/lib/db';
 import { MAKE_ALIASES, degemMatches, normalizeForMatch } from './israeliRecallMatch';
 
+export { IL_FAULT_TYPE_EN, IL_FIX_METHOD_EN } from './issuesSummary';
 export { normalizeForMatch, degemSegmentMatches, degemMatches, buildWindowOverlaps } from './israeliRecallMatch';
 
 export interface IsraeliRecall {
@@ -12,6 +13,8 @@ export interface IsraeliRecall {
   recallType: string | null;
   faultType: string | null;
   faultDescription: string | null;
+  /** English translation of faultDescription (filled by /api/cron/translate-il-content); null until translated. */
+  faultDescriptionEn: string | null;
   fixMethod: string | null;
   importer: string | null;
   phone: string | null;
@@ -30,6 +33,7 @@ interface RecallIlRow {
   recall_type: string | null;
   fault_type: string | null;
   fault_description: string | null;
+  fault_description_en: string | null;
   fix_method: string | null;
   importer: string | null;
   phone: string | null;
@@ -63,6 +67,7 @@ export async function getIsraeliRecalls(makeEn: string, modelEn: string): Promis
     recallType: r.recall_type,
     faultType: r.fault_type,
     faultDescription: r.fault_description,
+    faultDescriptionEn: r.fault_description_en ?? null,
     fixMethod: r.fix_method,
     importer: r.importer,
     phone: r.phone,

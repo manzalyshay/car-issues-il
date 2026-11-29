@@ -72,7 +72,7 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
     getModelRepairCosts(makeSlug, modelSlug).catch(() => []),
     getTrimSpecs(makeSlug, modelSlug).catch(() => []),
     getRecallsFromCache(make.nameEn, model.nameEn).catch(() => []),
-    locale === 'en' ? Promise.resolve([]) : getIsraeliRecalls(make.nameEn, model.nameEn).catch(() => []),
+    getIsraeliRecalls(make.nameEn, model.nameEn).catch(() => []),
     getAiScore(makeSlug, modelSlug).catch(() => null),
     getProReviewScoreSets(makeSlug, modelSlug).catch(() => null),
   ]);

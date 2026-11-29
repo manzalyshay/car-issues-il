@@ -5,8 +5,34 @@
  */
 import type { IsraeliRecall } from './israeliRecallsDb';
 
-/** Ministry catch-all category - not informative enough to headline. */
-const OTHER_FAULT = 'אחר';
+/** The Ministry's fixed category lists, in English (every value in recalls_il as of 2026-11-29). */
+export const IL_FAULT_TYPE_EN: Record<string, string> = {
+  'אביזרים': 'Accessories',
+  'אחר': 'Other',
+  'בלמים': 'Brakes',
+  'היגוי ומתלים': 'Steering and suspension',
+  'חגורות בטיחות': 'Seat belts',
+  'חשמל אליקטרוניקה ומיזוג': 'Electrical, electronics and A/C',
+  'כריות אוויר': 'Airbags',
+  'מנוע ומערכותיו': 'Engine',
+  'מערכת הבטיחות': 'Safety systems',
+  'מערכת הדלק': 'Fuel system',
+  'מערכת העברת כוח': 'Drivetrain',
+  'מערכת הפליטה': 'Exhaust system',
+  'מערכת יציבות': 'Stability control',
+  'מרכב ושילדה': 'Body and chassis',
+};
+export const IL_FIX_METHOD_EN: Record<string, string> = {
+  'בדיקה': 'Inspection',
+  'החלפה': 'Part replacement',
+  'הידוק': 'Tightening',
+  'התקנת אביזר': 'Accessory installation',
+  'טיפול': 'Service',
+  'עדכון תוכנה': 'Software update',
+};
+
+/** Ministry catch-all category (Hebrew, or its English label) - not informative enough to headline. */
+const OTHER_FAULTS = new Set(['אחר', 'Other']);
 
 /** Ministry spellings tidied for display. */
 const FAULT_LABELS: Record<string, string> = {
@@ -46,7 +72,7 @@ export function summarizeIlRecalls(recalls: Pick<IsraeliRecall, 'year' | 'faultT
     if (r.year != null && (latestYear == null || r.year > latestYear)) latestYear = r.year;
     if ((r.recallType ?? '').includes('בטיחות')) safety++;
     const f = (r.faultType ?? '').trim();
-    if (f && f !== OTHER_FAULT) counts.set(f, (counts.get(f) ?? 0) + 1);
+    if (f && !OTHER_FAULTS.has(f)) counts.set(f, (counts.get(f) ?? 0) + 1);
   }
   const systems = [...counts.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'he'))
@@ -69,6 +95,16 @@ export function buildIssuesIntro(f: IssuesFacts, locale: 'he' | 'en'): string {
   const name = `${f.makeName} ${f.modelName}`;
   const parts: string[] = [];
   if (locale === 'en') {
+    if (f.il.total > 0) {
+      let s = `${f.il.total} Israeli recall notice${f.il.total === 1 ? ' has' : 's have'} been published for the ${name} by the Ministry of Transport`;
+      if (f.il.latestYear) s += `, the latest in ${f.il.latestYear}`;
+      parts.push(`${s}.`);
+      if (f.il.systems.length > 0) {
+        const en = (label: string) => IL_FAULT_TYPE_EN[label] ?? IL_FAULT_TYPE_EN[Object.keys(FAULT_LABELS).find((k) => FAULT_LABELS[k] === label) ?? ''] ?? label;
+        const top = f.il.systems.slice(0, 3).map((x) => (f.il.total > 1 ? `${en(x.label)} (${x.count})` : en(x.label)));
+        parts.push(`${f.il.systems.length === 1 ? 'System affected' : 'Most frequent systems'}: ${top.join(', ')}.`);
+      }
+    }
     if (f.usRecallCount > 0) {
       parts.push(`${f.usRecallCount} US safety recall${f.usRecallCount === 1 ? ' has' : 's have'} been recorded for the ${name}.`);
     }

@@ -178,9 +178,8 @@ export default function VerdictCard({
     ? (localSummary ?? globalSummary ?? null)
     : (curatedData?.summary_integrated ?? localSummary ?? globalSummary ?? null);
 
-  // Chips from batch data - Hebrew only (no English translation pipeline yet),
-  // so skip them entirely on the English site rather than show untranslated text.
-  const chips = isEn ? null : expertReview.chipsJson;
+  // Chips from batch data; English uses the stored translation (none until it is translated).
+  const chips = isEn ? (expertReview.chipsJsonEn ?? null) : expertReview.chipsJson;
   const chipItems: { label: string; color: string }[] = [];
   if (chips?.who_for_chip) chipItems.push({ label: chips.who_for_chip, color: '#1b4f8a' });
   if (chips?.safety_chip) chipItems.push({ label: chips.safety_chip, color: '#1b7a4b' });
