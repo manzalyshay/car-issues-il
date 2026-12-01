@@ -151,6 +151,9 @@ const EDGE_CACHE_HOSTS = new Set(["carissues.co.il", "carissues.net"]);
 
 function isEdgeCacheable(request, url) {
   if (request.method !== "GET") return false;
+  // Plain HTTP must reach middleware's 301 to HTTPS; the cache key is always https://,
+  // so a cached page (e.g. the home page) would otherwise be served over http.
+  if (url.protocol !== "https:") return false;
   if (!EDGE_CACHE_HOSTS.has(url.hostname)) return false;
   if (url.search) return false;
   const p = url.pathname;
