@@ -23,7 +23,7 @@ function timeAgo(iso: string | null, isHe: boolean): string {
   return isHe ? `לפני ${d} ימים` : `${d}d ago`;
 }
 
-export default function NewsGrid({ news, isHe }: { news: CarNewsItem[]; isHe: boolean }) {
+export default function NewsGrid({ news, isHe }: { news: (CarNewsItem & { href?: string })[]; isHe: boolean }) {
   const [shown, setShown] = useState(Math.min(PAGE, news.length));
   const sentinelRef = useRef<HTMLDivElement>(null);
 
@@ -48,7 +48,7 @@ export default function NewsGrid({ news, isHe }: { news: CarNewsItem[]; isHe: bo
         {news.slice(0, shown).map((item) => (
           <div key={item.id} style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
           <Link
-            href={newsPath(item)}
+            href={item.href ?? newsPath(item)}
             style={{ textDecoration: 'none', color: 'inherit', display: 'block', flex: 1 }}
           >
             <div className="card" style={{ height: '100%', overflow: 'hidden', padding: 0, display: 'flex', flexDirection: 'column', transition: 'border-color 0.15s, box-shadow 0.15s' }}>
