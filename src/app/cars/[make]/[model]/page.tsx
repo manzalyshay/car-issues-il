@@ -44,12 +44,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (locale === 'en') {
     const ratingStr = avgRating ? ` · ${avgRating.toFixed(1)}★` : '';
-    const reviewPart = reviews.length > 0
-      ? `${reviews.length} ${reviews.length === 1 ? 'review' : 'reviews'}${avgRating ? ` ⭐ ${avgRating.toFixed(1)}` : ''}`
-      : 'Reviews & Common Problems';
+    // Search-facing title/description lead with the words people search for ("review",
+    // "reliability", the current model year) rather than a small review count, and skip
+    // the make when the model name already carries it ("Mazda3", not "Mazda Mazda3").
+    const searchName = model.nameEn.toLowerCase().startsWith(make.nameEn.toLowerCase())
+      ? model.nameEn
+      : `${make.nameEn} ${model.nameEn}`;
+    const latestYear = model.years.length > 0 ? Math.max(...model.years) : null;
     return {
-      title: `${make.nameEn} ${model.nameEn}${yearSuffix}: ${reviewPart} | Pros & Cons`,
-      description: `${reviews.length > 0 ? `${reviews.length} real owner ${reviews.length === 1 ? 'review' : 'reviews'}` : 'Real owner reviews'} for the ${make.nameEn} ${model.nameEn}${yearRange ? ` (${yearRange})` : ''}${avgRating ? `. Average rating ${avgRating.toFixed(1)}/5` : ''}. Common problems, pros, cons and reliability from real car owners.`.slice(0, 160),
+      title: `${searchName} Reviews & Reliability${latestYear ? ` (${latestYear})` : ''} | Common Problems`,
+      description: `${searchName} reliability and real owner reviews${yearRange ? ` (${yearRange})` : ''}: common problems, pros and cons${avgRating ? `. Average owner rating ${avgRating.toFixed(1)}/5` : ''}.`.slice(0, 160),
       alternates: { canonical: url, languages: { he: `https://carissues.co.il/cars/${make.slug}/${model.slug}`, en: url, 'x-default': url } },
       openGraph: {
         title: `${make.nameEn} ${model.nameEn}${ratingStr} | CarIssues`,
