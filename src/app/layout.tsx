@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import { headers, cookies } from 'next/headers';
 import Script from 'next/script';
+// next/font/google downloads these fonts from Google Fonts at build time. If a deploy fails
+// with "next/font/google queries have exactly one entry" in this file, Google returned a bad
+// response during that build - it is transient; re-run the deploy, no code change needed.
 import { Heebo, Rubik, Assistant } from 'next/font/google';
 import './globals.css';
 import Header from '@/components/Header';
