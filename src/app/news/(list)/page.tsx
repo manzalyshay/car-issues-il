@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 import { getLatestNews, ensureNewsTable } from '@/lib/carNews';
+import { newsPath } from '@/lib/newsSlug';
 import NewsGrid from './NewsGrid';
 
 export const revalidate = 1800;
@@ -42,9 +43,11 @@ export default async function NewsPage({ searchParams }: Props) {
   // (and vice versa), even when it isn't actually rendered. On the English site,
   // also drop outlet-identifying fields (source, original_url) - that data stays
   // in the database only.
+  // href is computed before stripping: newsPath() slugs from title_en, which the
+  // Hebrew payload drops - without it links fall back to /news/car-news-<id> and 308.
   const news = newsRaw.map((n) => (isHe
-    ? { ...n, title_en: null, body_en: null }
-    : { ...n, title_he: null, body_he: null, source: '', original_url: '' }
+    ? { ...n, href: newsPath(n), title_en: null, body_en: null }
+    : { ...n, href: newsPath(n), title_he: null, body_he: null, source: '', original_url: '' }
   ));
 
   const PAGE = 40;
