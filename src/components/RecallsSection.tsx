@@ -187,7 +187,9 @@ export default function RecallsSection({ makeEn, modelEn, year, years, initialRe
               : rc.noneFound}
           </p>
           <p style={{ margin: '8px 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-            {isHe ? 'אין ריקולים רשומים לרכב זה.' : 'No recalls on record for this vehicle.'}
+            {isHe
+              ? 'נבדק במאגר הריקולים של משרד התחבורה ובמאגר הריקולים האמריקאי (NHTSA) - לא נמצאו קריאות לדגם זה.'
+              : 'Checked the Israeli Ministry of Transport and US (NHTSA) recall databases - no recalls found for this model.'}
           </p>
         </div>
       )}
