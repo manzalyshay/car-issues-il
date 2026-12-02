@@ -42,3 +42,34 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+
+      # Tell Bing and the other IndexNow engines which pages changed. A failure here is
+      # shown as a warning and never fails the deploy.
+      - name: Restore IndexNow snapshot
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: .indexnow/snapshot.json
+          key: indexnow-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: indexnow-
+
+      - name: Submit changed pages to IndexNow
+        id: indexnow
+        continue-on-error: true
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          mkdir -p .indexnow
+          : > .indexnow/files.txt
+          if [ -n "$BEFORE" ] && git fetch --depth=1 origin "$BEFORE"; then
+            git diff --name-only "$BEFORE" HEAD > .indexnow/files.txt
+          fi
+          node scripts/indexnow-deploy.mjs --snapshot .indexnow/snapshot.json --files .indexnow/files.txt
+
+      - name: Save IndexNow snapshot
+        if: steps.indexnow.conclusion == 'success' && hashFiles('.indexnow/snapshot.json') != ''
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: .indexnow/snapshot.json
+          key: indexnow-${{ github.run_id }}-${{ github.run_attempt }}
