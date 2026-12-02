@@ -1,0 +1,16 @@
+/**
+ * Warranty and service-centre info per make (Hebrew site), shown by MakeServiceBox on each
+ * model page, each model's issues page, and the make's problems page.
+ * Note in a code comment where each claim came from and whether it was verified.
+ */
+export interface MakeServiceInfo { warrantyHe: string; serviceUrl: string; serviceLabelHe: string }
+
+export const MAKE_SERVICE_INFO: Record<string, MakeServiceInfo> = {
+  // From an email on behalf of Jaecoo Israel, 2 Dec 2026. The warranty is also published for the
+  // Jaecoo 5 and 7 PHEV (queenoftheroad.co.il/?p=83535, ?p=82227); centres and parts % unverified.
+  jaecoo: {
+    warrantyHe: 'אחריות של 6 שנים או 150,000 ק"מ, 26 מרכזי שירות בארץ ו-95% זמינות חלפים. כדאי לוודא את תנאי האחריות לדגם שלכם מול היבואן.',
+    serviceUrl: 'https://jaecoo.co.il/service-centers/',
+    serviceLabelHe: 'רשימת מרכזי השירות באתר ג׳קו ישראל',
+  },
+};

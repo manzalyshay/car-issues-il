@@ -35,6 +35,8 @@ import { getIsraeliRecalls } from '@/lib/israeliRecallsDb';
 import { getAiScore } from '@/lib/aiScore';
 import { getProReviewScoreSets, scoreSetsForPageYear } from '@/lib/proReviewScores';
 import { ownerAggregateRating } from '@/lib/ownerRating';
+import MakeServiceBox from '@/components/MakeServiceBox';
+import { MAKE_SERVICE_INFO } from '@/data/make-service-info';
 
 
 interface ViewProps {
@@ -434,6 +436,8 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
           />
         </div>
 
+        {!issuesView && <MakeServiceBox makeSlug={make.slug} isEn={isEn} />}
+
         {/* ── FAQ ── */}
         <ModelFaq
           trimSpecs={trimSpecs}
@@ -639,6 +643,9 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
           }}
         />
       </CarSidebarLayout>
+
+      {/* The problems view opens on its own tab, so the box sits below the tabs there. */}
+      {issuesView && !isEn && MAKE_SERVICE_INFO[make.slug] && <div className="container" style={{ paddingTop: 8 }}><MakeServiceBox makeSlug={make.slug} isEn={isEn} /></div>}
 
       <ReviewNudge
         makeSlug={makeSlug}

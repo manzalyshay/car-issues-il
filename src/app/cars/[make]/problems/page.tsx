@@ -6,6 +6,7 @@ import { dbAll } from '@/lib/db';
 import MakeLogo from '@/components/MakeLogo';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 import { translations } from '@/lib/translations';
+import MakeServiceBox from '@/components/MakeServiceBox';
 
 export const revalidate = 86400;
 
@@ -193,7 +194,7 @@ export default async function MakeProblemsPage({ params }: Props) {
                           {name}
                         </Link>
                         {yearRange && (
-                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginInlineStart: 8 }}>{yearRange}</span>
+                          <span dir="ltr" style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '0 8px' }}>{yearRange}</span>
                         )}
                         <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
                           {m.recallCount > 0 && (
@@ -261,6 +262,8 @@ export default async function MakeProblemsPage({ params }: Props) {
             </div>
           </section>
         )}
+
+        <MakeServiceBox makeSlug={make.slug} isEn={isEn} />
 
         {/* CTAs */}
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', paddingTop: 8, borderTop: '1px solid var(--border)' }}>
