@@ -119,7 +119,7 @@ async function logVisit(env, request, url) {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(
       request.headers.get("cf-connecting-ip"),
-      url.hostname.includes("carissues.net") ? "en" : "he",
+      url.hostname.includes("carissues.net") || url.hostname.startsWith("en.") ? "en" : "he",
       url.pathname.slice(0, 500),
       url.search ? url.search.slice(0, 500) : null,
       (request.headers.get("referer") || "").slice(0, 300) || null,

@@ -240,13 +240,14 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
     consideringBuying: 'Considering buying this vehicle?', consideringBuyingDesc: 'A used-buying checklist - what to check at the garage before closing the deal.', checklistLink: 'Checklist →',
   };
 
-  // Record the search (plate, found, and visitor IP/location/device - see /api/vehicle-lookup/log).
+  // Record the search (plate, found, the car that came back, and visitor IP/location/device -
+  // see /api/vehicle-lookup/log). found = null: the registry did not answer.
   // Fire-and-forget: never blocks or breaks the lookup itself.
-  function logLookup(searched: string, found: boolean) {
+  function logLookup(searched: string, found: boolean | null, car?: Vehicle | null) {
     try {
       fetch('/api/vehicle-lookup/log', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plate: searched, found }), keepalive: true,
+        body: JSON.stringify({ plate: searched, found, vehicle: car ?? undefined }), keepalive: true,
       }).catch(() => {});
     } catch { /* ignore */ }
   }
@@ -255,10 +256,10 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
   const loggedInitialRef = useRef(false);
   useEffect(() => {
     if (loggedInitialRef.current || !initialPlate) return;
-    if (initialStatus !== 'found' && initialStatus !== 'not_found') return;
+    if (initialStatus !== 'found' && initialStatus !== 'not_found' && initialStatus !== 'error') return;
     loggedInitialRef.current = true;
-    logLookup(initialPlate, initialStatus === 'found');
-  }, [initialPlate, initialStatus]);
+    logLookup(initialPlate, initialStatus === 'error' ? null : initialStatus === 'found', initialVehicle);
+  }, [initialPlate, initialStatus, initialVehicle]);
 
   async function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -283,7 +284,8 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
       });
       const data = await res.json() as { vehicle?: Vehicle; modelInfo?: ModelInfo | null; error?: string };
       if (res.status === 404) logLookup(cleaned, false);
-      else if (res.ok && data.vehicle) logLookup(cleaned, true);
+      else if (res.ok && data.vehicle) logLookup(cleaned, true, data.vehicle);
+      else if (res.status !== 400) logLookup(cleaned, null);
       if (!res.ok || data.error) {
         setStatus(res.status === 404 ? 'not_found' : res.status === 400 ? 'invalid' : 'error');
       } else if (data.vehicle) {
@@ -294,6 +296,7 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     } catch {
+      logLookup(cleaned, null);
       // Covers network failure and the 20s timeout above - either way the
       // request can no longer resolve on its own, so surface a clear error
       // instead of leaving the "searching" state up forever. The form stays
