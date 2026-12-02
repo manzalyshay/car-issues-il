@@ -53,12 +53,14 @@ const STATIC_PAGES: { path: string; changeFrequency: 'daily' | 'weekly' | 'month
   { path: '/motorcycle-check', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/disabled-tag-check', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/israel-car-stats', changeFrequency: 'monthly', priority: 0.8 },
+  { path: '/about', changeFrequency: 'monthly', priority: 0.4 },
   { path: '/contact', changeFrequency: 'monthly', priority: 0.3 },
   { path: '/terms', changeFrequency: 'monthly', priority: 0.2 },
   { path: '/privacy', changeFrequency: 'monthly', priority: 0.2 },
 ];
 
-/** Israeli-plate tools: Hebrew site only. */
+/** Hebrew site only. */
+const HE_ONLY_PATHS = ['/about'];
 
 // ── XML ──────────────────────────────────────────────────────────────────────────────
 
@@ -242,7 +244,7 @@ function enEntries(d: EnData): Record<EnChildSitemap, MetadataRoute.Sitemap> {
   const datedStatic: Record<string, string | undefined> = {
     '': catalogueLatest, '/cars': catalogueLatest, '/cars/compare': catalogueLatest, '/rankings': catalogueLatest, '/news': d.newsLatest,
   };
-  const statics: MetadataRoute.Sitemap = [...STATIC_PAGES, { path: '/embed', changeFrequency: 'monthly' as const, priority: 0.6 }].map((s) => ({
+  const statics: MetadataRoute.Sitemap = [...STATIC_PAGES.filter((s) => !HE_ONLY_PATHS.includes(s.path)), { path: '/embed', changeFrequency: 'monthly' as const, priority: 0.6 }].map((s) => ({
     url: `${BASE}${s.path}`, lastModified: datedStatic[s.path], changeFrequency: s.changeFrequency, priority: s.priority,
   }));
 

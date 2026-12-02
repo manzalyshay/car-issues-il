@@ -117,6 +117,7 @@ export default function Footer() {
     {
       head: isEn ? 'Info' : 'מידע',
       links: [
+        ...(isEn ? [] : [{ href: '/about', label: 'אודות' }]),
         { href: '/privacy', label: isEn ? 'Privacy Policy' : 'מדיניות פרטיות' },
         { href: '/accessibility', label: isEn ? 'Accessibility' : 'הצהרת נגישות' },
         { href: '/news',    label: isEn ? 'News'           : 'חדשות' },
