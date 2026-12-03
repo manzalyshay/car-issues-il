@@ -511,7 +511,7 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                         {openRecalls && (openRecalls.length > 0
                           ? <a href="#open-recalls" style={{ textDecoration: 'none' }}><StatusChip ok={false} label={tr(`${openRecalls.length === 1 ? 'ריקול פתוח אחד' : `${openRecalls.length} ריקולים פתוחים`} לרכב הזה`, `${openRecalls.length} open recall${openRecalls.length === 1 ? '' : 's'} on this vehicle`, `Невыполненных отзывов: ${openRecalls.length}`)} /></a>
                           : regStatus === 'active' && <StatusChip ok label={tr('אין ריקול פתוח לרכב הזה', 'No open recall on this vehicle', 'Нет невыполненных отзывов')} />)}
-                        {kindLabel && <div style={{ padding: '5px 12px', borderRadius: 20, background: 'var(--surface)', border: '1px solid var(--border)', fontSize: '0.78rem', fontWeight: 700 }}>{kindLabel}</div>}
+                        {kindLabel && <div style={{ padding: '5px 12px', borderRadius: 20, background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.25)', fontSize: '0.78rem', fontWeight: 700, color: '#e2e8f0' }}>{kindLabel}</div>}
                         {v.disabledTag && <div style={{ padding: '5px 12px', borderRadius: 20, background: 'rgba(96,165,250,0.12)', border: '1px solid rgba(96,165,250,0.3)', fontSize: '0.78rem', fontWeight: 700, color: '#60a5fa' }}>♿ {tr('תג חניה לנכה רשום', 'Disabled parking tag registered', 'Зарегистрирован знак инвалида')}</div>}
                       </>
                     )}
