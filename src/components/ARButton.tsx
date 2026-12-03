@@ -15,9 +15,15 @@ import { useLocale } from '@/lib/localeContext';
 type Platform = 'ios' | 'android';
 
 function detectPlatform(): Platform | null {
+  const ua = navigator.userAgent;
   const a = document.createElement('a');
   if (a.relList?.supports?.('ar')) return 'ios';
-  if (/android/i.test(navigator.userAgent)) return 'android';
+  // Chrome, Edge, Firefox, the Google app and DuckDuckGo on iPhone/iPad run on WKWebView,
+  // which answers no to relList.supports('ar') yet still opens AR Quick Look for rel="ar"
+  // links (the same exception Google's <model-viewer> makes).
+  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isIOS && /CriOS\/|EdgiOS\/|FxiOS\/|GSA\/|DuckDuckGo\//.test(ua)) return 'ios';
+  if (/android/i.test(ua)) return 'android';
   return null;
 }
 
