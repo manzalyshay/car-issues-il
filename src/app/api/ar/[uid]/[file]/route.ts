@@ -6,8 +6,9 @@
  *   - check: which AR formats Sketchfab offers for this model ({ glb, usdz }). Only
  *     downloadable models have them. Asks for links but does not download any file.
  *   - glb (Android Scene Viewer) / usdz (iOS Quick Look): asks the Sketchfab Download API
- *     for a short-lived link and streams the file back from our own origin, so the AR
- *     viewers get a stable URL with the right content type.
+ *     for a short-lived link and returns the file from our own origin, so the AR viewers
+ *     get a stable URL with the right content type. The file is rescaled on the way to
+ *     the car's real length, upright and on the floor (src/lib/arScale.ts).
  * Files and check results are kept in the edge Cache API, so a model is pulled from
  * Sketchfab at most once per edge location while the cache holds it.
  * Needs the SKETCHFAB_TOKEN Worker secret (a Sketchfab API token).
@@ -15,6 +16,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { dbFirst } from '@/lib/db';
+import { carLengthForCategory, computeFit, fetchGlbJson, scaleGlbStream, scaleUsdz } from '@/lib/arScale';
 
 export const dynamic = 'force-dynamic';
 
@@ -61,14 +63,18 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ uid
     return NextResponse.json({ error: 'bad request' }, { status: 400 });
   }
 
-  // Only serve models this site shows, so the route is not an open Sketchfab proxy.
-  const known = await dbFirst<{ ok: number }>(
-    'SELECT 1 AS ok FROM car_3d_models WHERE sketchfab_uid = ? AND hidden IS NOT 1 LIMIT 1', uid,
+  // Only serve models this site shows, so the route is not an open Sketchfab proxy. The
+  // car's body type sets the real-world length the AR files are scaled to.
+  const known = await dbFirst<{ category: string | null }>(
+    `SELECT m.category AS category FROM car_3d_models t
+     LEFT JOIN car_models m ON m.make_slug = t.make_slug AND m.slug = t.model_slug
+     WHERE t.sketchfab_uid = ? AND t.hidden IS NOT 1 LIMIT 1`, uid,
   ).catch(() => null);
   if (!known) return NextResponse.json({ error: 'not found' }, { status: 404 });
 
   const cache = edgeCache();
-  const cacheKey = new Request(`https://ar-cache.carissues.internal/v1/${uid}.${format}`);
+  // v2: files are scaled to real size (v1 were Sketchfab's originals).
+  const cacheKey = new Request(`https://ar-cache.carissues.internal/v2/${uid}.${format}`);
   const cached = await cache?.match(cacheKey);
   if (cached) return cached;
 
@@ -95,17 +101,45 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ uid
     return NextResponse.json({ error: 'download failed' }, { status: 502 });
   }
 
+  const targetLength = carLengthForCategory(known.category);
   const headers = new Headers({
     'Content-Type': CONTENT_TYPES[format],
     'Cache-Control': `public, max-age=${FILE_TTL_S}, immutable`,
     'Content-Disposition': `inline; filename="${uid}.${format}"`,
     'Access-Control-Allow-Origin': '*',
   });
-  const len = upstream.headers.get('Content-Length');
-  if (len) headers.set('Content-Length', len);
 
-  if (!cache) return new Response(upstream.body, { headers });
-  const [toClient, toCache] = upstream.body.tee();
+  let body: ReadableStream<Uint8Array> | Uint8Array<ArrayBuffer>;
+  try {
+    if (format === 'glb') {
+      const scaled = await scaleGlbStream(upstream.body, targetLength);
+      body = scaled.stream;
+      headers.set('Content-Length', String(scaled.length));
+    } else {
+      // The USDZ is measured from the GLB's JSON (two small Range reads, not the whole GLB):
+      // below /scene/Meshes both files hold the same node tree.
+      const glbLink = links?.glb?.url;
+      if (!glbLink) throw new Error('no GLB to measure');
+      const [usdz, gltf] = await Promise.all([
+        upstream.arrayBuffer().then(b => new Uint8Array(b)),
+        fetchGlbJson(glbLink),
+      ]);
+      const fit = computeFit(gltf, targetLength);
+      if (!fit) throw new Error('could not measure model');
+      body = scaleUsdz(usdz, fit);
+      headers.set('Content-Length', String(body.length));
+    }
+  } catch (err) {
+    console.error('AR scale failed', uid, format, err);
+    return NextResponse.json({ error: 'could not prepare AR file' }, { status: 502 });
+  }
+
+  if (!cache) return new Response(body, { headers });
+  if (body instanceof Uint8Array) {
+    waitUntil(cache.put(cacheKey, new Response(body, { headers })));
+    return new Response(body, { headers });
+  }
+  const [toClient, toCache] = body.tee();
   waitUntil(cache.put(cacheKey, new Response(toCache, { headers })));
   return new Response(toClient, { headers });
 }
