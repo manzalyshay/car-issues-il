@@ -38,17 +38,44 @@ function waitUntil(p: Promise<unknown>) {
   try { getCloudflareContext().ctx.waitUntil(p); } catch { /* next dev: let it run */ }
 }
 
+// Sketchfab's API and file storage sometimes fail a request that works a moment later
+// (rate limits, timeouts, 5xx), so every call to them gets a few tries with backoff.
+const ATTEMPTS = 3;
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+const backoff = (attempt: number) => 400 * 2 ** attempt; // 400 ms, 800 ms
+
+async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try { return await fn(); } catch (err) {
+      if (attempt >= ATTEMPTS - 1) throw err;
+      await sleep(backoff(attempt));
+    }
+  }
+}
+
 /** Download links, {} when Sketchfab says the model is not downloadable, null when unknown. */
 async function getDownloadLinks(uid: string): Promise<DownloadLinks | null> {
   const token = process.env.SKETCHFAB_TOKEN;
   if (!token) return null;
-  const res = await fetch(`https://api.sketchfab.com/v3/models/${uid}/download`, {
-    headers: { Authorization: `Token ${token}`, Accept: 'application/json' },
-    signal: AbortSignal.timeout(10000),
-  });
-  if (res.status === 403 || res.status === 404) return {}; // a real "not downloadable"
-  if (!res.ok) return null; // rate limit / outage: unknown
-  return res.json() as Promise<DownloadLinks>;
+  for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+    if (attempt) await sleep(backoff(attempt - 1));
+    try {
+      const res = await fetch(`https://api.sketchfab.com/v3/models/${uid}/download`, {
+        headers: { Authorization: `Token ${token}`, Accept: 'application/json' },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (res.status === 403 || res.status === 404) return {}; // a real "not downloadable"
+      if (res.ok) return await res.json() as DownloadLinks;
+      // 429 / 5xx: wait as asked (if short) and try again.
+      const retryAfter = Number(res.headers.get('Retry-After'));
+      if (retryAfter > 0 && retryAfter <= 3) await sleep(retryAfter * 1000);
+    } catch { /* network error or timeout: try again */ }
+  }
+  return null; // still failing: unknown, not "not downloadable"
+}
+
+function tryAgain(message: string) {
+  return NextResponse.json({ error: message }, { status: 503, headers: { 'Retry-After': '2', 'Cache-Control': 'no-store' } });
 }
 
 // The file part ends in .glb / .usdz because AR viewers (Quick Look in particular) go by it.
@@ -65,11 +92,16 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ uid
 
   // Only serve models this site shows, so the route is not an open Sketchfab proxy. The
   // car's body type sets the real-world length the AR files are scaled to.
-  const known = await dbFirst<{ category: string | null }>(
-    `SELECT m.category AS category FROM car_3d_models t
-     LEFT JOIN car_models m ON m.make_slug = t.make_slug AND m.slug = t.model_slug
-     WHERE t.sketchfab_uid = ? AND t.hidden IS NOT 1 LIMIT 1`, uid,
-  ).catch(() => null);
+  let known: { category: string | null } | null;
+  try {
+    known = await withRetry(() => dbFirst<{ category: string | null }>(
+      `SELECT m.category AS category FROM car_3d_models t
+       LEFT JOIN car_models m ON m.make_slug = t.make_slug AND m.slug = t.model_slug
+       WHERE t.sketchfab_uid = ? AND t.hidden IS NOT 1 LIMIT 1`, uid,
+    ));
+  } catch {
+    return tryAgain('database unavailable, try again');
+  }
   if (!known) return NextResponse.json({ error: 'not found' }, { status: 404 });
 
   const cache = edgeCache();
@@ -93,12 +125,19 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ uid
     return res;
   }
 
-  const link = links?.[format]?.url;
+  if (!links) return tryAgain('Sketchfab did not answer, try again');
+  const link = links[format]?.url;
   if (!link) return NextResponse.json({ error: 'AR not available for this model' }, { status: 404 });
 
-  const upstream = await fetch(link, { signal: AbortSignal.timeout(60000) });
-  if (!upstream.ok || !upstream.body) {
-    return NextResponse.json({ error: 'download failed' }, { status: 502 });
+  let upstream: Response & { body: ReadableStream<Uint8Array> };
+  try {
+    upstream = await withRetry(async () => {
+      const res = await fetch(link, { signal: AbortSignal.timeout(60000) });
+      if (!res.ok || !res.body) throw new Error(`download ${res.status}`);
+      return res as Response & { body: ReadableStream<Uint8Array> };
+    });
+  } catch {
+    return tryAgain('download failed, try again');
   }
 
   const targetLength = carLengthForCategory(known.category);
@@ -122,7 +161,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ uid
       if (!glbLink) throw new Error('no GLB to measure');
       const [usdz, gltf] = await Promise.all([
         upstream.arrayBuffer().then(b => new Uint8Array(b)),
-        fetchGlbJson(glbLink),
+        withRetry(() => fetchGlbJson(glbLink)),
       ]);
       const fit = computeFit(gltf, targetLength);
       if (!fit) throw new Error('could not measure model');
