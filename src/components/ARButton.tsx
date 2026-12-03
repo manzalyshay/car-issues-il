@@ -93,9 +93,10 @@ export default function ARButton({ uid, modelName }: { uid: string; modelName: s
   if (!platform || !badge) return null;
 
   const base = `${window.location.origin}/api/ar/${uid}`;
+  // ?v=2: real-size files; phones may hold the old toy-size ones under the plain URL.
   const href = platform === 'ios'
-    ? `${base}/model.usdz`
-    : `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(`${base}/model.glb`)}` +
+    ? `${base}/model.usdz?v=2`
+    : `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(`${base}/model.glb?v=2`)}` +
       `&mode=ar_preferred&title=${encodeURIComponent(modelName)}` +
       `#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;` +
       `S.browser_fallback_url=${encodeURIComponent(window.location.href)};end;`;
