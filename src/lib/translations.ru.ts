@@ -431,6 +431,7 @@ export const ru = {
     hideReasonPlaceholder: 'например, не тот автомобиль, модель не совпадает...',
     hideConfirm: 'Скрыть',
     hideCancel: 'Отмена',
+    viewAr: 'Смотреть в AR',
   },
   notFound: {
     title: 'Страница не найдена',
