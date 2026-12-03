@@ -414,7 +414,8 @@ export const translations = {
       hideReasonPlaceholder: 'למשל: רכב שגוי, מודל לא מתאים...',
       hideConfirm: 'הסתר',
       hideCancel: 'ביטול',
-      viewAr: 'צפייה ב-AR',
+      viewAr: 'הצגת הרכב בגודל אמיתי אצלך (AR)',
+      arBadge: 'תראה אותו מולך',
     },
     notFound: {
       title: 'דף לא נמצא',
@@ -971,7 +972,8 @@ export const translations = {
       hideReasonPlaceholder: 'e.g. wrong car, model does not match...',
       hideConfirm: 'Hide',
       hideCancel: 'Cancel',
-      viewAr: 'View in AR',
+      viewAr: 'See this car life-size where you are (AR)',
+      arBadge: 'See it in front of you',
     },
     notFound: {
       title: 'Page Not Found',
@@ -1138,7 +1140,7 @@ export type Translations = {
   trimSpecs: { loading: string; noData: string; noDataSuffix: string; selectTrim: string; included: string; notIncluded: string; notListed: string; notListedInTrim: string; modelLevelNote: string; recommended: string; engine: string; interior: string; engineType: string; engineCc: string; engineHp: string; transmission: string; drive: string; upholstery: string; seats: string; screen: string; moreDetails: string; disclaimer: string; hp: string; cc: string; sections: Record<string, string>; engineTypes: Record<string, string>; transmissions: Record<string, string>; drives: Record<string, string>; upholsteries: Record<string, string> };
   firstReviewCta: { title: string; body: string; cta: string };
   carTabs: { reviews: string; specs: string; videos: string; images: string; loading: string };
-  viewer3d: { loading: string; clickToLoad: string; ariaLoad: string; hideModel: string; hideTitle: string; hideReasonLabel: string; hideReasonPlaceholder: string; hideConfirm: string; hideCancel: string; viewAr: string };
+  viewer3d: { loading: string; clickToLoad: string; ariaLoad: string; hideModel: string; hideTitle: string; hideReasonLabel: string; hideReasonPlaceholder: string; hideConfirm: string; hideCancel: string; viewAr: string; arBadge: string };
   notFound: { title: string; body: string; home: string };
   compareStaticPage: { breadcrumbHome: string; breadcrumbCompare: string; vsWord: string; subtitleCompare: string; scoresTitle: string; userRating: string; aiScore: string; testScoreNote: string; noMatchingScore: string; seeModelPage: string; reviews: string; prosAndConsTitle: string; verdictTitle: string; verdictWinnerPre: string; verdictWinnerMid: string; verdictHasPros: string; verdictTie: string; ctaTitle: string; ctaSubtitle: string; ctaButton: string; relatedTitle: string; modelPageLink: string; no3dModel: string; models3dTitle: string; vsGroup: string; performanceTitle: string; perfNoData: string; perfLowerBetter: string; perfHigherBetter: string };
   writeReview: { success: string; successBody: string; addAnother: string; cta: string; cancel: string };
