@@ -12,10 +12,8 @@
  *     get a stable URL with the right content type. The file is rescaled on the way to
  *     the car's real length, upright and on the floor (src/lib/arScale.ts).
  * Files and check results are kept in the edge Cache API. Scaled files are also stored in
- * Cloudinary (raw, ar-models/v2/), so after the first download a model is served from there
- * everywhere and never needs Sketchfab (or its download quota) again. Needs the
- * CLOUDINARY_URL Worker secret (cloudinary://key:secret@cloud); without it nothing is
- * stored. Files over Cloudinary's raw size limit (10 MB on the free plan) are not stored.
+ * R2 (ar-models/ in the Worker's existing bucket), so after the first download a model is
+ * served from R2 everywhere and never needs Sketchfab (or its download quota) again.
  * Needs the SKETCHFAB_TOKEN Worker secret (a Sketchfab API token).
  */
 import { NextRequest, NextResponse } from 'next/server';
@@ -40,46 +38,20 @@ const QUOTA_TTL_S = 15 * 60;
 const QUOTA_KEY = new Request('https://ar-cache.carissues.internal/quota-v1');
 const BROWSER_CHECK_TTL_S = 5 * 60;
 
-// ── Cloudinary storage for scaled AR files ─────────────────────────────────
-const CLD_MAX_BYTES = 10 * 1024 * 1024; // raw file limit on the free plan
-interface Cld { cloud: string; key: string; secret: string }
-function cloudinary(): Cld | null {
-  const m = /^cloudinary:\/\/([^:]+):([^@]+)@(.+)$/.exec(process.env.CLOUDINARY_URL ?? '');
-  return m ? { key: m[1], secret: m[2], cloud: m[3] } : null;
-}
-const cldPublicId = (uid: string, f: ArFormat) => `ar-models/v2/${uid}.${f}`;
-const cldUrl = (c: Cld, uid: string, f: ArFormat) =>
-  `https://res.cloudinary.com/${c.cloud}/raw/upload/${cldPublicId(uid, f)}`;
-
-async function sha1Hex(text: string) {
-  const d = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(text));
-  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+// Minimal R2 types (the project does not pull in @cloudflare/workers-types).
+interface R2Object { body: ReadableStream<Uint8Array>; size: number }
+interface R2Bucket {
+  get(key: string): Promise<R2Object | null>;
+  head(key: string): Promise<unknown | null>;
+  put(key: string, value: ArrayBuffer | Uint8Array, opts?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
 }
 
-async function cldUpload(c: Cld, uid: string, f: ArFormat, bytes: Uint8Array) {
-  if (bytes.byteLength > CLD_MAX_BYTES) return;
-  const params: Record<string, string> = {
-    overwrite: 'true', public_id: cldPublicId(uid, f), timestamp: String(Math.floor(Date.now() / 1000)),
-  };
-  const toSign = Object.keys(params).sort().map(k => `${k}=${params[k]}`).join('&');
-  const form = new FormData();
-  for (const [k, v] of Object.entries(params)) form.append(k, v);
-  form.append('api_key', c.key);
-  form.append('signature', await sha1Hex(toSign + c.secret));
-  form.append('file', new Blob([bytes as Uint8Array<ArrayBuffer>], { type: CONTENT_TYPES[f] }), `${uid}.${f}`);
-  const res = await fetch(`https://api.cloudinary.com/v1_1/${c.cloud}/raw/upload`, { method: 'POST', body: form });
-  if (!res.ok) console.error('AR Cloudinary upload failed', uid, f, res.status, (await res.text()).slice(0, 200));
+function arBucket(): R2Bucket | null {
+  try {
+    return (getCloudflareContext().env as unknown as { NEXT_INC_CACHE_R2_BUCKET?: R2Bucket }).NEXT_INC_CACHE_R2_BUCKET ?? null;
+  } catch { return null; }
 }
-
-/** Whether Cloudinary holds this file; a yes is remembered at the edge for 30 days. */
-async function cldHas(c: Cld, cache: Cache | null, uid: string, f: ArFormat) {
-  const key = new Request(`https://ar-cache.carissues.internal/cld-v1/${uid}.${f}`);
-  if (await cache?.match(key)) return true;
-  const res = await fetch(cldUrl(c, uid, f), { method: 'HEAD' }).catch(() => null);
-  const has = !!res?.ok;
-  if (has && cache) waitUntil(cache.put(key, new Response('1', { headers: { 'Cache-Control': `public, max-age=${FILE_TTL_S}` } })));
-  return has;
-}
+const r2Key = (uid: string, f: ArFormat) => `ar-models/v2/${uid}.${f}`;
 
 function edgeCache(): Cache | null {
   return typeof caches !== 'undefined' && 'default' in caches
@@ -217,22 +189,18 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ uid
         headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${ok === null ? CHECK_FAIL_TTL_S : CHECK_TTL_S}` },
       })) ?? Promise.resolve());
     }
-    // Files already cached here or stored in Cloudinary are served without Sketchfab, so the
-    // quota does not hide them. Cloudinary is asked only while downloads are blocked.
-    const cld = cloudinary();
-    const edgeHas = async (f: ArFormat) =>
-      !!(await cache?.match(new Request(`https://ar-cache.carissues.internal/v2/${uid}.${f}`)));
+    // Files already cached here or stored in R2 are served without Sketchfab, so the quota
+    // does not hide them.
+    const bucket = arBucket();
+    const isCached = async (f: ArFormat) =>
+      !!(await cache?.match(new Request(`https://ar-cache.carissues.internal/v2/${uid}.${f}`))) ||
+      !!(await bucket?.head(r2Key(uid, f)).catch(() => null));
     let glb = false, usdz = false;
     if (ok) {
-      [glb, usdz] = await Promise.all([edgeHas('glb'), edgeHas('usdz')]);
+      [glb, usdz] = await Promise.all([isCached('glb'), isCached('usdz')]);
       if (!glb || !usdz) {
-        if (!(await downloadsBlocked(cache, uid))) {
-          glb = usdz = true;
-        } else if (cld) {
-          [glb, usdz] = await Promise.all([
-            glb || cldHas(cld, cache, uid, 'glb'), usdz || cldHas(cld, cache, uid, 'usdz'),
-          ]);
-        }
+        const canDownload = !(await downloadsBlocked(cache, uid));
+        glb ||= canDownload; usdz ||= canDownload;
       }
     }
     return NextResponse.json({ glb, usdz }, {
@@ -252,16 +220,14 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ uid
     'Access-Control-Allow-Origin': '*',
   });
 
-  // Stored in Cloudinary by an earlier download: serve it and warm this location's cache.
-  const cld = cloudinary();
-  const stored = cld ? await fetch(cldUrl(cld, uid, format)).catch(() => null) : null;
-  if (stored?.ok && stored.body) {
+  // Stored in R2 by an earlier download: serve it and warm this location's cache.
+  const bucket = arBucket();
+  const stored = await bucket?.get(r2Key(uid, format)).catch(() => null);
+  if (stored) {
     const h = new Headers(headers);
-    const len = stored.headers.get('Content-Length');
-    if (len) h.set('Content-Length', len);
+    h.set('Content-Length', String(stored.size));
     const [toClient, toCache] = stored.body.tee();
     if (cache) waitUntil(cache.put(cacheKey, new Response(toCache, { headers: h })));
-    else toCache.cancel().catch(() => {});
     return new Response(toClient, { headers: h });
   }
 
@@ -311,19 +277,19 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ uid
     return NextResponse.json({ error: 'could not prepare AR file' }, { status: 502 });
   }
 
-  const store = (bytes: Uint8Array) => cld
-    ? cldUpload(cld, uid, format, bytes).catch(err => console.error('AR Cloudinary upload failed', uid, format, err))
-    : Promise.resolve();
+  const store = (bytes: Uint8Array | ArrayBuffer) =>
+    bucket?.put(r2Key(uid, format), bytes, { httpMetadata: { contentType: CONTENT_TYPES[format] } })
+      .catch(err => console.error('AR R2 put failed', uid, format, err));
   if (body instanceof Uint8Array) {
     if (cache) waitUntil(cache.put(cacheKey, new Response(body, { headers })));
-    waitUntil(store(body));
+    if (bucket) waitUntil(store(body) ?? Promise.resolve());
     return new Response(body, { headers });
   }
   const [toClient, rest] = body.tee();
-  const [toCache, toStore] = rest.tee();
+  const [toCache, toR2] = rest.tee();
   if (cache) waitUntil(cache.put(cacheKey, new Response(toCache, { headers })));
   else toCache.cancel().catch(() => {});
-  if (cld) waitUntil(new Response(toStore).arrayBuffer().then(b => store(new Uint8Array(b))));
-  else toStore.cancel().catch(() => {});
+  if (bucket) waitUntil(new Response(toR2).arrayBuffer().then(store));
+  else toR2.cancel().catch(() => {});
   return new Response(toClient, { headers });
 }
