@@ -7,8 +7,7 @@
  * Called by the lookup page after results are shown, so it captures every search even
  * when the lookup result itself is served from the CDN cache.
  *
- * Personal data: rows are kept with no automatic deletion (owner's decision, 2026-12-04;
- * the privacy policy says so).
+ * Personal data: rows are kept with no automatic deletion (owner's decision, 2026-12-04).
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
