@@ -12,6 +12,7 @@
  */
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { OWN_IMAGE_HOSTS } from '@/lib/imageSizing';
+import { dbFirst } from '@/lib/db';
 
 interface R2ObjectBody { body: ReadableStream<Uint8Array>; httpMetadata?: { contentType?: string } }
 interface R2Bucket {
@@ -25,6 +26,10 @@ const PRESET = 'leash_upload';     // unsigned preset (also used by review photo
 const PRESET_PREFIX = 'leash/';    // the preset puts every upload under this folder
 const STORED_WIDTH = 1280;         // the copy we keep in Cloudinary
 const SMALL_WIDTH = 480;           // the only other size we deliver (cards, thumbnails)
+// Free plan: 31 credits a month, 1 credit = 1,000 transformations. Each new photo makes up to
+// two (one per size), so 400 new photos a day is about 24 credits a month. Photos over the
+// day's quota load from Wikimedia as before and are stored on a later day.
+const DAILY_NEW_PHOTOS = 400;
 const UA = 'CarIssuesImageCache/1.0 (https://carissues.co.il)';
 const YEAR = 'public, max-age=31536000, immutable';
 // Images never run code, even an SVG logo opened directly.
@@ -62,6 +67,19 @@ function parseCommons(path: string) {
     thumb: `${base}/thumb/${h1}/${h2}/${file}/${STORED_WIDTH}px-${thumbName}`,
     original: `${base}/${h1}/${h2}/${file}`,
   };
+}
+
+/** Takes one of today's new-photo slots; false when the day's quota is used up. */
+async function claimDailySlot(): Promise<boolean> {
+  const key = `img-cld-new-${new Date().toISOString().slice(0, 10)}`;
+  const row = await dbFirst<{ value: string }>(
+    `INSERT INTO cron_state (key, value, updated_at) VALUES (?, '1', datetime('now'))
+     ON CONFLICT(key) DO UPDATE SET value = CAST(value AS INTEGER) + 1, updated_at = datetime('now')
+       WHERE CAST(cron_state.value AS INTEGER) < ?
+     RETURNING value`,
+    key, DAILY_NEW_PHOTOS,
+  ).catch(() => null);
+  return !!row;
 }
 
 async function uploadToCloudinary(file: string, publicId: string): Promise<boolean> {
@@ -108,13 +126,13 @@ export async function GET(req: Request) {
     const marker = `img-cld/${publicId}`;
 
     let stored = !!(await bucket?.head(marker).catch(() => null));
-    if (!stored) {
+    if (!stored && await claimDailySlot()) {
       stored = await uploadToCloudinary(commons.thumb, publicId)
         || await uploadToCloudinary(commons.original, publicId);
       if (stored) later(bucket?.put(marker, '1') ?? Promise.resolve());
     }
     if (!stored) {
-      // Cloudinary unavailable: send the browser to the source for now (not cached).
+      // Day's quota used, or Cloudinary unavailable: the source for now (not cached).
       return new Response(null, { status: 302, headers: { Location: `https://${host}/${path}`, 'Cache-Control': 'no-store' } });
     }
     const res = new Response(null, { status: 301, headers: { Location: target, 'Cache-Control': YEAR } });
