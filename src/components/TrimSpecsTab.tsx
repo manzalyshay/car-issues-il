@@ -6,6 +6,7 @@ import type { TrimSpec } from '@/data/cars';
 import { TRIM_FEATURES } from '@/data/cars';
 import { useLocale } from '@/lib/localeContext';
 import { trimDisplayName, trimShortLabels, trimValueLabel, driveKey, engineKey, transmissionKey, transmissionGears } from '@/lib/trimLabels';
+import { useUsdRate } from '@/lib/usdRateContext';
 
 function toTrimSlug(name: string) {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -56,11 +57,9 @@ const TRIM_PICKER_LABELS: Record<string, { choose: string; count: (n: number) =>
   ru: { choose: 'Выберите комплектацию', count: n => `Комплектаций: ${n}`, sorted: 'По типу двигателя и цене', noPrice: 'Нет цены', unpricedTitle: 'Без актуальной цены', unpricedSub: '', other: 'Другое', fullSpecs: 'Все характеристики', compare: 'Сравнить с другой моделью' },
 };
 
-// ILS → USD fixed rate (approximate)
-const ILS_TO_USD = 3.65;
-function fmtPrice(priceIls: number, locale: string) {
+function fmtPrice(priceIls: number, locale: string, usdRate: number) {
   if (locale === 'en') {
-    const usd = Math.round(priceIls / ILS_TO_USD);
+    const usd = Math.round(priceIls / usdRate);
     return `$${Math.round(usd / 1000)}K`;
   }
   return `₪${Math.round(priceIls / 1000)}K`;
@@ -68,6 +67,7 @@ function fmtPrice(priceIls: number, locale: string) {
 
 export default function TrimSpecsTab({ makeSlug, modelSlug, makeNameHe, modelNameHe, makeNameEn, modelNameEn, defaultYear, safetyHe, techComfortHe, mode = 'specs' }: Props) {
   const { t, locale } = useLocale();
+  const usdRate = useUsdRate();
   const ts = t.trimSpecs;
   const [allTrims, setAllTrims] = useState<TrimWithYear[] | null>(null);
   const [loading, setLoading] = useState(true);
@@ -222,7 +222,7 @@ export default function TrimSpecsTab({ makeSlug, modelSlug, makeNameHe, modelNam
               {shortLabels[i]}
               {t.priceIls && (
                 <span style={{ fontSize: '0.72rem', opacity: on ? 0.85 : 0.6 }}>
-                  {fmtPrice(t.priceIls, locale)}
+                  {fmtPrice(t.priceIls, locale, usdRate)}
                 </span>
               )}
             </button>
@@ -404,7 +404,7 @@ export default function TrimSpecsTab({ makeSlug, modelSlug, makeNameHe, modelNam
                       </span>
                       <span className="trim-card-price">
                         <span style={{ fontSize: 17, fontWeight: 800, color: t.priceIls ? 'var(--text)' : 'var(--text-muted)' }}>
-                          {t.priceIls ? fmtPrice(t.priceIls, locale) : '—'}
+                          {t.priceIls ? fmtPrice(t.priceIls, locale, usdRate) : '—'}
                         </span>
                         <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{t.priceIls ? ts.recommended : tl.noPrice}</span>
                       </span>
@@ -423,7 +423,7 @@ export default function TrimSpecsTab({ makeSlug, modelSlug, makeNameHe, modelNam
             <span style={{ fontSize: 22, fontWeight: 800, lineHeight: 1.25 }}>{trimDisplayName(trim.name, locale)}</span>
             {trim.priceIls && (
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 'clamp(28px,2.6vw,34px)', fontWeight: 800 }}>{locale === 'en' ? `$${Math.round(trim.priceIls / ILS_TO_USD).toLocaleString('en-US')}` : `₪${trim.priceIls.toLocaleString('he-IL')}`}</span>
+                <span style={{ fontSize: 'clamp(28px,2.6vw,34px)', fontWeight: 800 }}>{locale === 'en' ? `$${Math.round(trim.priceIls / usdRate).toLocaleString('en-US')}` : `₪${trim.priceIls.toLocaleString('he-IL')}`}</span>
                 <span style={{ fontSize: 14, color: '#c3cde3' }}>{ts.recommended}</span>
               </div>
             )}

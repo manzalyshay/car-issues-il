@@ -3,9 +3,9 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from '@/lib/localeContext';
+import { useUsdRate } from '@/lib/usdRateContext';
 
 const FUEL_PRICES = { petrol: 7.0, diesel: 6.8, hybrid: 7.0, electric: 0.7 };
-const RATE = 3.65;
 
 const CATEGORY_DEFAULTS: Record<string, { consumption: number; insurance: number; service: number; registration: number }> = {
   city:     { consumption: 13.3, insurance: 3800, service: 2500, registration: 1200 },
@@ -19,6 +19,7 @@ const DEPRECIATION_RATES = [0.18, 0.12, 0.10, 0.09, 0.08];
 
 export default function TcoCalculator() {
   const { t, locale } = useLocale();
+  const RATE = useUsdRate();
   const tc = t.tcoPage;
   const isEn = locale === 'en';
   const fmt = (ils: number) => isEn

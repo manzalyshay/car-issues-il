@@ -34,6 +34,7 @@ import ReviewsCompare from '@/components/ReviewsCompare';
 import DragRaceLazy from '@/components/DragRaceLazy';
 import { pickRaceCar, raceSummary, RACE_DISTANCE_M } from '@/lib/dragRace';
 import { ownerAggregateRating } from '@/lib/ownerRating';
+import { getUsdRate } from '@/lib/usdRate';
 
 function Score({ label, value, best }: { label: string; value: number | null; best: 'a' | 'b' | 'tie' | null }) {
   if (value === null) return <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>-</span>;
@@ -50,6 +51,7 @@ function Score({ label, value, best }: { label: string; value: number | null; be
 interface ViewProps { make1: string; model1: string; make2: string; model2: string; locale: Locale }
 
 export default async function ComparePageView({ make1, model1, make2, model2, locale }: ViewProps) {
+  const usdRate = await getUsdRate();
   const [mA, mB] = await Promise.all([getMakeBySlug(make1), getMakeBySlug(make2)]);
   if (!mA || !mB) notFound();
   const [modA, modB] = await Promise.all([getModelBySlug(make1, model1), getModelBySlug(make2, model2)]);
@@ -209,7 +211,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   const higherBetter = tr({ he: 'גבוה = טוב יותר', en: 'higher = better', ru: 'больше = лучше' });
 
   const allPerfStats: PerfStat[] = [
-    { key: 'price',    label: tr({ he: 'מחיר התחלתי', en: 'Starting Price', ru: 'Цена от' }),  unit: '', note: lowerBetter, lowerBetter: true,  format: (v: number) => v > 0 ? (isEn ? `$${Math.round(v / 3650)}K` : `₪${Math.round(v / 1000).toLocaleString()}K`) : noDataLabel },
+    { key: 'price',    label: tr({ he: 'מחיר התחלתי', en: 'Starting Price', ru: 'Цена от' }),  unit: '', note: lowerBetter, lowerBetter: true,  format: (v: number) => v > 0 ? (isEn ? `$${Math.round(v / usdRate / 1000)}K` : `₪${Math.round(v / 1000).toLocaleString()}K`) : noDataLabel },
     { key: 'hp',       label: tr({ he: 'הספק', en: 'Horsepower', ru: 'Мощность' }),            unit: tr({ he: 'כ"ס', en: 'hp', ru: 'л.с.' }), note: higherBetter, lowerBetter: false, format: (v: number) => Math.round(v).toString() },
     { key: 'torque',   label: tr({ he: 'מומנט', en: 'Torque', ru: 'Крутящий момент' }),        unit: tr({ he: 'ניוטון-מטר', en: 'Nm', ru: 'Н·м' }), note: higherBetter, lowerBetter: false, format: (v: number) => Math.round(v).toString() },
     { key: 'accel',    label: tr({ he: '0-100 קמ"ש', en: '0-100 km/h', ru: '0–100 км/ч' }),    unit: tr({ he: 'שנ\'', en: 'sec', ru: 'с' }), note: lowerBetter, lowerBetter: true,  format: (v: number) => v.toFixed(1) },
@@ -381,7 +383,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     { name: nameB, trims: trimsB, recalls: recallsB.length, reviewCount: reviewsB.length, reviewAvg: avgB },
   );
   const winName = (s: 'a' | 'b') => (s === 'a' ? nameA : nameB);
-  const money = (v: number) => (isEn ? `$${Math.round(v / 3650)}K` : ils(v));
+  const money = (v: number) => (isEn ? `$${Math.round(v / usdRate / 1000)}K` : ils(v));
   const useCases: { icon: string; label: string; name: string; why: string }[] = [];
   if (wins.budget) useCases.push({
     icon: '💰', label: tr({ he: 'לתקציב מוגבל', en: 'On a budget', ru: 'При ограниченном бюджете' }), name: winName(wins.budget.win),
