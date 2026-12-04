@@ -5,11 +5,11 @@
  *
  * Usage:
  *   node scripts/indexnow-submit.mjs            # co.il, all sitemap URLs
- *   node scripts/indexnow-submit.mjs net         # carissues.net
+ *   node scripts/indexnow-submit.mjs en          # en.carissues.co.il (English)
  *   node scripts/indexnow-submit.mjs co.il 500   # cap at 500 URLs
  */
 const KEY = '8201965612f7fe1c62dfa112a6909f61';
-const DOMAIN = process.argv[2] === 'net' ? 'carissues.net' : 'carissues.co.il';
+const DOMAIN = ['en', 'net'].includes(process.argv[2]) ? 'en.carissues.co.il' : 'carissues.co.il';
 const CAP = process.argv[3] ? parseInt(process.argv[3], 10) : Infinity;
 const BASE = `https://${DOMAIN}`;
 

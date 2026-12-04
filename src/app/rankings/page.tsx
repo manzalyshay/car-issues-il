@@ -213,7 +213,7 @@ export default async function RankingsPage({ searchParams }: { searchParams: Pro
         </p>
 
         <p style={{ marginTop: 8, fontSize: '0.8125rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-          {cp.home} · {isEn ? 'carissues.net' : 'carissues.co.il'}
+          {cp.home} · {isEn ? 'en.carissues.co.il' : 'carissues.co.il'}
         </p>
       </div>
     </div>

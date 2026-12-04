@@ -12,7 +12,7 @@ interface Props {
 }
 
 /** Article photo, or the site logo (as in the nav bar) when there is no usable photo. */
-export default function NewsImage({ src, alt = '', isHe, style, loading }: Props) {
+export default function NewsImage({ src, alt = '', style, loading }: Props) {
   if (isUsableNewsImage(src)) {
     return <img src={src} alt={alt} loading={loading} style={{ objectFit: 'cover', display: 'block', ...style }} />;
   }
@@ -23,7 +23,7 @@ export default function NewsImage({ src, alt = '', isHe, style, loading }: Props
       style={{ display: 'grid', placeItems: 'center', background: '#f1f4f9', boxSizing: 'border-box', padding: '0 12%', ...style }}
     >
       <img
-        src={isHe ? '/logo-light.png' : '/logo-net.png'}
+        src="/logo-light.png"
         alt=""
         style={{ width: '100%', maxWidth: 320, maxHeight: '60%', objectFit: 'contain', display: 'block' }}
       />

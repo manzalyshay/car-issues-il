@@ -141,7 +141,7 @@ export default function EmbedDocsPage() {
       <div style={{ borderTop: '1px solid #f3f4f6', paddingTop: 24, fontSize: 13, color: '#9ca3af' }}>
         Recall data sourced from official government records.
         Full car reviews and reliability data at{' '}
-        <a href="https://en.carissues.co.il" style={{ color: '#2563eb' }}>carissues.net</a>.
+        <a href="https://en.carissues.co.il" style={{ color: '#2563eb' }}>en.carissues.co.il</a>.
       </div>
     </div>
   );
