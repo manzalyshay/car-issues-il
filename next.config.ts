@@ -25,6 +25,12 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: '**' },
     ],
   },
+  // Put <title>, canonical, robots and hreflang in <head> for every request.
+  // Streamed metadata lands at the end of <body>, where crawlers that read the
+  // raw HTML ignore it; Google was choosing its own canonicals (?clang=1
+  // duplicates, carissues.net for en.* pages). Pages are edge-cached, so the
+  // cached copy must be crawler-safe whatever user agent rendered it.
+  htmlLimitedBots: /.*/,
   // Compress output
   compress: true,
   // Production logging
