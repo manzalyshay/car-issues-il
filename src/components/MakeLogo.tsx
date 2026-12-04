@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ownImageUrl } from '@/lib/imageSizing';
 
 interface Props {
   logoUrl: string;
@@ -37,7 +38,7 @@ export default function MakeLogo({ logoUrl, nameEn, size = 52 }: Props) {
     }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={logoUrl}
+        src={ownImageUrl(logoUrl)}
         alt={nameEn}
         onError={() => setError(true)}
         style={{ width: '100%', height: '100%', objectFit: 'contain' }}

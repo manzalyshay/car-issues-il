@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/authContext';
 import { useLocale } from '@/lib/localeContext';
 import { supabase } from '@/lib/supabase';
 import ARButton from './ARButton';
+import { ownImageUrl } from '@/lib/imageSizing';
 
 interface Props {
   uid: string;
@@ -59,7 +60,7 @@ export default function Car3DViewer({ uid, modelName, makeSlug, modelSlug, carIm
   // media.sketchfab.com's thumbnail endpoint returns 403 for these models - never use it.
   // The embed auto-loads itself (see shouldMount above); while it's loading, fall back to
   // the model's own gallery photo if we have one, otherwise show no preview image at all.
-  const previewImage = carImageUrl || null;
+  const previewImage = ownImageUrl(carImageUrl || null);
 
   // Build embed URL with all UI suppressed
   const embedUrl = `https://sketchfab.com/models/${uid}/embed?autostart=1&preload=1&ui_infos=0&ui_watermark=0&ui_watermark_link=0&ui_hint=0&ui_stop=0&ui_inspector=0&ui_vr=0&ui_ar=0&ui_help=0&ui_settings=0&ui_annotations=0&ui_controls=0&ui_fadeout=0&dnt=1&transparent=0&camera=0`;

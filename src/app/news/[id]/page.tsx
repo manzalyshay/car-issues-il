@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 import { getNewsArticleBySegment } from '@/lib/carNews';
-import { sizedImageUrl } from '@/lib/imageSizing';
+import { sizedImageUrl, sizedCommonsUrl } from '@/lib/imageSizing';
 import { newsPath, newsSegment } from '@/lib/newsSlug';
 import NewsAdminActions from '@/components/NewsAdminActions';
 import NewsImage from '@/components/NewsImage';
@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const desc  = isHe ? (article.body_he ?? article.body_en) : (article.body_en ?? article.body_he);
   // Only licensed (non-outlet-hotlinked) images get used as og:image - never the raw motor1/hearst feed photo.
   const licensedImage = (article.image_url && !article.image_url.includes('motor1.com') && !article.image_url.includes('hearstapps.com'))
-    ? sizedImageUrl(article.image_url, 1200)
+    ? sizedCommonsUrl(article.image_url, 1200)
     : null;
   return {
     title,

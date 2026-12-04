@@ -32,6 +32,24 @@ export function snapToThumbnailStep(width: number): number {
  * source of truth.
  */
 export function sizedImageUrl(url: string | null | undefined, width: number): string | null {
+  return ownImageUrl(sizedCommonsUrl(url, width));
+}
+
+/** Outside image hosts we keep our own copy of (served by /api/img, stored in R2). */
+export const OWN_IMAGE_HOSTS = ['upload.wikimedia.org', 'thumb.wikimedia.org', 'cdn.simpleicons.org'];
+const OWN_HOST_RE = new RegExp(`^https://(${OWN_IMAGE_HOSTS.map(h => h.replace(/\./g, '\\.')).join('|')})/(.+)$`);
+
+/**
+ * Points an outside image at our own copy: /api/img/<host>/<path>. The first view saves the
+ * image in R2, so it stays on the site even if the source removes it. Other URLs unchanged.
+ */
+export function ownImageUrl<T extends string | null | undefined>(url: T): T {
+  const m = url ? url.match(OWN_HOST_RE) : null;
+  return (m ? `/api/img/${m[1]}/${m[2]}` : url) as T;
+}
+
+/** sizedImageUrl, but the absolute Commons address - for og:image and other places read off-site. */
+export function sizedCommonsUrl(url: string | null | undefined, width: number): string | null {
   if (!url) return null;
   const step = snapToThumbnailStep(width);
   const thumbMatch = url.match(COMMONS_THUMB_RE);
