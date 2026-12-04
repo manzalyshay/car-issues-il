@@ -191,8 +191,29 @@ async function renderWithEdgeCache(request, env, ctx, url) {
   return res;
 }
 
+// ── Dev environment (car-issues-il-dev.manzaly-shay.workers.dev, wrangler env "dev") ──
+// Never indexed: robots.txt disallows everything and every response says noindex.
+// Optional password: set the Worker secret DEV_BASIC_AUTH to "user:password".
+async function devFetch(request, env, ctx) {
+  const url = new URL(request.url);
+  if (url.pathname === "/robots.txt") {
+    return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", "X-Robots-Tag": "noindex, nofollow" } });
+  }
+  if (env.DEV_BASIC_AUTH) {
+    const expected = "Basic " + btoa(env.DEV_BASIC_AUTH);
+    if (request.headers.get("Authorization") !== expected) {
+      return new Response("Dev environment", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="carissues dev"', "X-Robots-Tag": "noindex, nofollow" } });
+    }
+  }
+  const res = await openNextWorker.fetch(request, env, ctx);
+  const out = new Response(res.body, res);
+  out.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return out;
+}
+
 export default {
   async fetch(request, env, ctx) {
+    if (env.CARISSUES_ENV === "dev") return devFetch(request, env, ctx);
     let response;
     try {
       const url = new URL(request.url);

@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/authContext';
 import { useLocale } from '@/lib/localeContext';
 import { supabase } from '@/lib/supabase';
 import ARButton from './ARButton';
+import OwnModelViewer from './OwnModelViewer';
 import { ownImageUrl } from '@/lib/imageSizing';
 
 interface Props {
@@ -21,7 +22,7 @@ interface Props {
 
 export default function Car3DViewer({ uid, modelName, makeSlug, modelSlug, carImageUrl, onHidden }: Props) {
   const { isAdmin } = useAuth();
-  const { t, dir } = useLocale();
+  const { t, dir, locale } = useLocale();
   const iframeRef = useRef<HTMLIFrameElement>(null); // kept for potential future API use
   const [iframeReady, setIframeReady] = useState(false);
   const [showFlagMenu, setShowFlagMenu] = useState(false);
@@ -33,6 +34,18 @@ export default function Car3DViewer({ uid, modelName, makeSlug, modelSlug, carIm
   // competes with first paint (improves mobile LCP).
   const wrapRef = useRef<HTMLDivElement>(null);
   const [shouldMount, setShouldMount] = useState(false);
+  // Our own stored copy of the model (R2): when it exists, the page shows it instead of the
+  // Sketchfab embed. null = not known yet; the embed waits for the answer.
+  const [own, setOwn] = useState<{ glb: boolean; author: string | null } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/ar/${uid}/stored`)
+      .then(r => (r.ok ? r.json() : { glb: false, author: null }))
+      .catch(() => ({ glb: false, author: null }))
+      .then((d: { glb: boolean; author: string | null }) => { if (!cancelled) setOwn(d); });
+    return () => { cancelled = true; };
+  }, [uid]);
+  const useOwn = own?.glb === true;
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -90,7 +103,10 @@ export default function Car3DViewer({ uid, modelName, makeSlug, modelSlug, carIm
   return (
     <div ref={wrapRef} style={{ position: 'relative', width: '100%', height: '100%', minHeight: 220, overflow: 'hidden', background: '#111' }}>
       {/* iframe mounts after page load when on screen; hidden until ready */}
-      {shouldMount && <iframe
+      {useOwn && (
+        <OwnModelViewer uid={uid} modelName={modelName} author={own?.author ?? null} posterUrl={previewImage} isHe={locale !== 'en'} />
+      )}
+      {shouldMount && own !== null && !useOwn && <iframe
         ref={iframeRef}
         src={embedUrl}
         title={`${modelName} 3D`}
@@ -107,7 +123,7 @@ export default function Car3DViewer({ uid, modelName, makeSlug, modelSlug, carIm
         }}
       />}
       {/* Loading overlay shown while 3D model is being fetched */}
-      {!iframeReady && (
+      {!iframeReady && !useOwn && (
         <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
           {/* Car image background - only when we have the model's own gallery photo */}
           {previewImage && (

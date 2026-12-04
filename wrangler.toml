@@ -67,3 +67,50 @@ binding = "CF_VERSION_METADATA"
 
 [ai]
 binding = "AI"
+
+# ── Dev environment: https://car-issues-il-dev.manzaly-shay.workers.dev ────────────
+# A separate Worker with its own database copy and storage, so changes can be tried
+# without touching the live site. Deployed by .github/workflows/deploy-dev.yml (push to
+# the `dev` branch); the database is refreshed from production by dev-db-sync.yml.
+# Bindings are not inherited from the top level, so every one is listed again here.
+# No crons: dev doesn't fetch recalls/news on its own; refresh its data with dev-db-sync.
+# worker-entry.js marks every dev response noindex.
+[env.dev]
+name = "car-issues-il-dev"
+# Cloudflare's internal workers.dev address only; no route on the site's domains.
+workers_dev = true
+routes = []
+
+[env.dev.triggers]
+crons = []
+
+[env.dev.vars]
+NEXT_PUBLIC_SUPABASE_URL = "https://smzqfyqhiqwisvbsvchx.supabase.co"
+NEXT_PUBLIC_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNtenFmeXFoaXF3aXN2YnN2Y2h4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQxNzM0NDUsImV4cCI6MjA4OTc0OTQ0NX0.LttBMWlaunURkzQBx4k0xZk-oOINO67AUCvNExcRZcY"
+CARISSUES_ENV = "dev"
+
+[[env.dev.d1_databases]]
+binding = "DB"
+database_name = "car-issues-db-dev"
+database_id = "73365043-38f7-49b0-83ad-45a076e0359a"
+remote = true
+
+[[env.dev.d1_databases]]
+binding = "NEXT_TAG_CACHE_D1"
+database_name = "car-issues-db-dev"
+database_id = "73365043-38f7-49b0-83ad-45a076e0359a"
+remote = true
+
+[[env.dev.r2_buckets]]
+binding = "NEXT_INC_CACHE_R2_BUCKET"
+bucket_name = "car-issues-dev-cache"
+
+[[env.dev.services]]
+binding = "WORKER_SELF_REFERENCE"
+service = "car-issues-il-dev"
+
+[env.dev.version_metadata]
+binding = "CF_VERSION_METADATA"
+
+[env.dev.ai]
+binding = "AI"

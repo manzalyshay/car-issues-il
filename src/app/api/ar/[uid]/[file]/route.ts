@@ -147,8 +147,10 @@ function tryAgain(message: string) {
 }
 
 // The file part ends in .glb / .usdz because AR viewers (Quick Look in particular) go by it.
-const FILE_FORMATS: Record<string, 'check' | ArFormat> = {
-  check: 'check', 'model.glb': 'glb', 'model.usdz': 'usdz',
+// stored: whether our R2 copy of the GLB exists, so the page can show the model from our
+// own storage instead of the Sketchfab embed (an R2 HEAD; no Sketchfab call, no quota).
+const FILE_FORMATS: Record<string, 'check' | 'stored' | ArFormat> = {
+  check: 'check', stored: 'stored', 'model.glb': 'glb', 'model.usdz': 'usdz',
 };
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ uid: string; file: string }> }) {
@@ -160,10 +162,10 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ uid
 
   // Only serve models this site shows, so the route is not an open Sketchfab proxy. The
   // car's body type sets the real-world length the AR files are scaled to.
-  let known: { category: string | null } | null;
+  let known: { category: string | null; author: string | null } | null;
   try {
-    known = await withRetry(() => dbFirst<{ category: string | null }>(
-      `SELECT m.category AS category FROM car_3d_models t
+    known = await withRetry(() => dbFirst<{ category: string | null; author: string | null }>(
+      `SELECT m.category AS category, t.sketchfab_author AS author FROM car_3d_models t
        LEFT JOIN car_models m ON m.make_slug = t.make_slug AND m.slug = t.model_slug
        WHERE t.sketchfab_uid = ? AND t.hidden IS NOT 1 LIMIT 1`, uid,
     ));
@@ -171,6 +173,14 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ uid
     return tryAgain('database unavailable, try again');
   }
   if (!known) return NextResponse.json({ error: 'not found' }, { status: 404 });
+
+  if (format === 'stored') {
+    const head = await arBucket()?.head(r2Key(uid, 'glb')).catch(() => null);
+    // The author is shown under the model: the models are CC Attribution.
+    return NextResponse.json({ glb: !!head, author: known.author ?? null }, {
+      headers: { 'Cache-Control': `public, max-age=${BROWSER_CHECK_TTL_S}` },
+    });
+  }
 
   const cache = edgeCache();
 
