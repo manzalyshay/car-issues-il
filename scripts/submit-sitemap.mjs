@@ -4,7 +4,7 @@
 
 const sitemaps = [
   'https://carissues.co.il/sitemap.xml',
-  'https://carissues.net/sitemap.xml',
+  'https://en.carissues.co.il/sitemap.xml',
 ];
 
 async function ping(url) {

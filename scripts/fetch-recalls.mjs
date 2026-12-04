@@ -13,7 +13,7 @@ import { readFileSync } from 'fs';
 const args = process.argv.slice(2);
 const DRY_RUN = args.includes('--dry-run');
 const DELAY = parseInt(args[args.indexOf('--delay') + 1] ?? '4000') || 4000;
-const BASE_URL = 'https://carissues.net';
+const BASE_URL = 'https://en.carissues.co.il';
 
 function d1(sql) {
   const out = execSync(

@@ -134,7 +134,7 @@ export default function Footer() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', background: '#fff', borderRadius: 10, padding: '6px 10px', flexShrink: 0 }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={isEn ? '/logo-net.png' : '/logo-light.png'} alt={isEn ? 'carissues.net' : 'carissues.co.il'} style={{ height: isEn ? 48 : 28, width: 'auto', display: 'block' }} />
+              <img src="/logo-light.png" alt="carissues.co.il" style={{ height: 28, width: 'auto', display: 'block' }} />
             </span>
             <p style={{ fontSize: 13.5, lineHeight: 1.5, margin: 0, color: '#93a5c0' }} className="footer-tagline">
               {pick(locale, {

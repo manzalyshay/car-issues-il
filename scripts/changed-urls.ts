@@ -6,7 +6,7 @@
  *   node --experimental-strip-types scripts/changed-urls.ts toyota/corolla-cross kia/sportage
  *   node --experimental-strip-types scripts/changed-urls.ts --path /cars/compare --path /vehicle-lookup
  *   node --experimental-strip-types scripts/changed-urls.ts --curated     # every top + searched compare page
- *   add --host co.il or --host net to print one host only
+ *   add --host co.il or --host en to print one host only
  *
  * Model args print: model page, /issues, the current-year page and every curated
  * compare page involving that model. Year/compare pages for non-curated pairs are not
@@ -15,12 +15,12 @@
 import { TOP_COMPARE_PAIRS } from '../src/data/top-compare-pairs.ts';
 import { SEARCHED_COMPARE_PAIRS } from '../src/data/searched-compare-pairs.ts';
 
-const HOSTS = { 'co.il': 'https://carissues.co.il', net: 'https://carissues.net' } as const;
+const HOSTS = { 'co.il': 'https://carissues.co.il', en: 'https://en.carissues.co.il' } as const;
 const CURRENT_YEAR = new Date().getFullYear();
 
 const args = process.argv.slice(2);
 const paths = new Set<string>();
-let hosts: (keyof typeof HOSTS)[] = ['co.il', 'net'];
+let hosts: (keyof typeof HOSTS)[] = ['co.il', 'en'];
 const curated = [...TOP_COMPARE_PAIRS, ...SEARCHED_COMPARE_PAIRS];
 const comparePath = (a: string, b: string) => `/cars/compare/${[a, b].sort().join('/')}`;
 

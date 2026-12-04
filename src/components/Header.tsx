@@ -10,14 +10,12 @@ import { pick, localHref } from '@/lib/i18n';
 
 /* ── Real brand logo ── */
 function Logo() {
-  const { locale } = useLocale();
-  const isEn = locale === 'en';
   return (
     /* eslint-disable-next-line @next/next/no-img-element */
     <img
-      src={isEn ? '/logo-net.png' : '/logo-light.png'}
-      alt={isEn ? 'carissues.net' : 'carissues.co.il'}
-      style={{ height: isEn ? 56 : 34, width: 'auto', display: 'block' }}
+      src="/logo-light.png"
+      alt="carissues.co.il"
+      style={{ height: 34, width: 'auto', display: 'block' }}
     />
   );
 }

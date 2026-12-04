@@ -119,7 +119,7 @@ export default async function CompareOgImage({ params }: Props) {
           <div style={{ display: 'flex' }}>
             {t(isEn ? 'Reliability · Recalls · Owner reviews' : 'אמינות · ריקולים · ביקורות בעלי רכב')}
           </div>
-          <div style={{ display: 'flex' }}>{isEn ? 'carissues.net' : 'carissues.co.il'}</div>
+          <div style={{ display: 'flex' }}>{isEn ? 'en.carissues.co.il' : 'carissues.co.il'}</div>
         </div>
       </div>
     ),

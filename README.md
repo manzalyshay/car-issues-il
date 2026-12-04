@@ -7,7 +7,7 @@ Hebrew car review site for the Israeli market. Next.js (OpenNext) on Cloudflare 
 - **Framework**: Next.js (App Router) via OpenNext on Cloudflare Workers
 - **Database**: Cloudflare D1 (SQLite)
 - **Hosting**: Cloudflare Workers Paid plan
-- **Domains**: carissues.co.il (Hebrew) / carissues.net (English)
+- **Domains**: carissues.co.il (Hebrew) / en.carissues.co.il (English); carissues.net 301s to en.carissues.co.il
 
 ## Dev
 
