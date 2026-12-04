@@ -31,6 +31,22 @@ export const EN_MIN_OWNER_REVIEWS = 1;
 export const EN_CHILD_SITEMAPS = ['static', 'makes', 'models', 'compare'] as const;
 export type EnChildSitemap = (typeof EN_CHILD_SITEMAPS)[number];
 
+/** carissues.net / www.carissues.net: 301s every page to en.carissues.co.il since the move. */
+export function isLegacyNetHost(h: string) {
+  return h === 'carissues.net' || h === 'www.carissues.net';
+}
+
+/** When carissues.net started 301ing to en.carissues.co.il. */
+const NET_MOVED = '2026-11-29';
+
+/**
+ * The carissues.net sitemaps list the old carissues.net URLs (lastmod = the move date)
+ * so Google recrawls them, follows the 301s and passes their signals to en.carissues.co.il.
+ */
+export function toLegacyNet<T extends { url: string; lastModified?: unknown }>(entries: T[]): T[] {
+  return entries.map((e) => ({ ...e, url: e.url.replace(EN_BASE, 'https://carissues.net'), lastModified: NET_MOVED }));
+}
+
 export function isEnHost(h: string) {
   return h === 'carissues.net' || h === 'www.carissues.net' || h.startsWith('en.');
 }
