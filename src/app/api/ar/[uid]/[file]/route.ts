@@ -30,6 +30,12 @@ type DownloadLinks = Partial<Record<string, { url: string; size?: number }>>;
 const FILE_TTL_S = 30 * 24 * 3600;
 const CHECK_TTL_S = 7 * 24 * 3600;
 const CHECK_FAIL_TTL_S = 10 * 60;
+// While Sketchfab answers 429 (download quota used up) the button is hidden. Downloads are
+// tested again at most once per QUOTA_TTL_S per edge location, so the check costs almost
+// nothing from the quota.
+const QUOTA_TTL_S = 15 * 60;
+const QUOTA_KEY = new Request('https://ar-cache.carissues.internal/quota-v1');
+const BROWSER_CHECK_TTL_S = 5 * 60;
 
 function edgeCache(): Cache | null {
   return typeof caches !== 'undefined' && 'default' in caches
@@ -59,12 +65,14 @@ async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
 // Last Download API failure, reported in the "try again" reply so it can be diagnosed
 // from outside (status code only, nothing secret).
 let lastDownloadError = '';
+let lastDownloadStatus = 0;
 
 /** Download links, {} when Sketchfab says the model is not downloadable, null when unknown. */
-async function getDownloadLinks(uid: string): Promise<DownloadLinks | null> {
+async function getDownloadLinks(uid: string, attempts = ATTEMPTS): Promise<DownloadLinks | null> {
   const token = process.env.SKETCHFAB_TOKEN;
+  lastDownloadStatus = 0;
   if (!token) { lastDownloadError = 'no SKETCHFAB_TOKEN'; return null; }
-  for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
     if (attempt) await sleep(backoff(attempt - 1));
     try {
       const res = await fetch(`https://api.sketchfab.com/v3/models/${uid}/download`, {
@@ -74,8 +82,10 @@ async function getDownloadLinks(uid: string): Promise<DownloadLinks | null> {
       if (res.status === 403 || res.status === 404) return {}; // a real "not downloadable"
       if (res.ok) return await res.json() as DownloadLinks;
       lastDownloadError = `Sketchfab download API ${res.status}${res.headers.get('Retry-After') ? `, Retry-After ${res.headers.get('Retry-After')}` : ''}`;
+      lastDownloadStatus = res.status;
       console.warn(lastDownloadError, uid);
-      // 429 / 5xx: wait as asked (if short) and try again.
+      if (res.status === 429) return null; // quota used up: retrying only spends more
+      // 5xx: wait as asked (if short) and try again.
       const retryAfter = Number(res.headers.get('Retry-After'));
       if (retryAfter > 0 && retryAfter <= 3) await sleep(retryAfter * 1000);
     } catch (err) { lastDownloadError = `Sketchfab download API: ${(err as Error).name}`; }
@@ -98,6 +108,22 @@ async function isDownloadable(uid: string): Promise<boolean | null> {
     } catch { /* network error or timeout: try again */ }
   }
   return null;
+}
+
+async function setQuota(cache: Cache | null, state: 'blocked' | 'ok', ttl = QUOTA_TTL_S) {
+  if (!cache) return;
+  await cache.put(QUOTA_KEY, new Response(state, { headers: { 'Cache-Control': `public, max-age=${ttl}` } }));
+}
+
+/** Whether Sketchfab downloads are blocked by the quota; tests with one call when unknown. */
+async function downloadsBlocked(cache: Cache | null, uid: string): Promise<boolean> {
+  const hit = await cache?.match(QUOTA_KEY);
+  if (hit) return (await hit.text()) === 'blocked';
+  const links = await getDownloadLinks(uid, 1).catch(() => null);
+  const blocked = links === null && lastDownloadStatus === 429;
+  // A failure other than 429 does not hide the button; it is tested again sooner.
+  waitUntil(setQuota(cache, blocked ? 'blocked' : 'ok', links === null && !blocked ? CHECK_FAIL_TTL_S : QUOTA_TTL_S));
+  return blocked;
 }
 
 function tryAgain(message: string) {
@@ -131,29 +157,46 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ uid
   if (!known) return NextResponse.json({ error: 'not found' }, { status: 404 });
 
   const cache = edgeCache();
-  // v2: files are scaled to real size (v1 were Sketchfab's originals). check-v3: checks
-  // come from the model metadata, not the Download API.
-  const cacheKey = new Request(format === 'check'
-    ? `https://ar-cache.carissues.internal/check-v3/${uid}`
-    : `https://ar-cache.carissues.internal/v2/${uid}.${format}`);
+
+  if (format === 'check') {
+    // Whether the model is downloadable comes from its metadata, cached for days (check-v3).
+    // Sketchfab offers GLB and USDZ for downloadable models; the file routes answer 404 if
+    // one is missing after all. An unknown answer is cached for minutes, not days.
+    const checkKey = new Request(`https://ar-cache.carissues.internal/check-v3/${uid}`);
+    let ok: boolean | null;
+    const hit = await cache?.match(checkKey);
+    if (hit) {
+      ok = (await hit.json() as { glb: boolean }).glb;
+    } else {
+      ok = await isDownloadable(uid).catch(() => null);
+      waitUntil(cache?.put(checkKey, new Response(JSON.stringify({ glb: !!ok, usdz: !!ok }), {
+        headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${ok === null ? CHECK_FAIL_TTL_S : CHECK_TTL_S}` },
+      })) ?? Promise.resolve());
+    }
+    // Files already cached here are served without Sketchfab, so the quota does not hide them.
+    const isCached = async (f: ArFormat) =>
+      !!(await cache?.match(new Request(`https://ar-cache.carissues.internal/v2/${uid}.${f}`)));
+    let glb = false, usdz = false;
+    if (ok) {
+      [glb, usdz] = await Promise.all([isCached('glb'), isCached('usdz')]);
+      if (!glb || !usdz) {
+        const canDownload = !(await downloadsBlocked(cache, uid));
+        glb ||= canDownload; usdz ||= canDownload;
+      }
+    }
+    return NextResponse.json({ glb, usdz }, {
+      headers: { 'Cache-Control': `public, max-age=${BROWSER_CHECK_TTL_S}` },
+    });
+  }
+
+  // v2: files are scaled to real size (v1 were Sketchfab's originals).
+  const cacheKey = new Request(`https://ar-cache.carissues.internal/v2/${uid}.${format}`);
   const cached = await cache?.match(cacheKey);
   if (cached) return cached;
 
-  if (format === 'check') {
-    const ok = await isDownloadable(uid).catch(() => null);
-    // Sketchfab offers GLB and USDZ for downloadable models; the file routes answer 404 if
-    // one is missing after all. An unknown answer is cached for minutes, not days.
-    const res = new Response(JSON.stringify({ glb: !!ok, usdz: !!ok }), {
-      headers: {
-        'Content-Type': 'application/json',
-        'Cache-Control': `public, max-age=${ok === null ? CHECK_FAIL_TTL_S : CHECK_TTL_S}`,
-      },
-    });
-    if (cache) waitUntil(cache.put(cacheKey, res.clone()));
-    return res;
-  }
-
   const links = await getDownloadLinks(uid).catch(() => null);
+  if (links === null && lastDownloadStatus === 429) waitUntil(setQuota(cache, 'blocked'));
+  else if (links) waitUntil(setQuota(cache, 'ok'));
 
   if (!links) return tryAgain(`Sketchfab did not answer, try again (${lastDownloadError || 'unknown'})`);
   const link = links[format]?.url;
