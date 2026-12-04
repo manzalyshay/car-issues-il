@@ -141,11 +141,11 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
   // Key-fact tiles in the hero.
   const countryName = translations[locale].carsPage.countryNames[make.country] ?? make.country;
   const heroStats: { label: string; note?: string; value: string; ltr?: boolean }[] = [];
-  if (!isEn && model.activeVehiclesIl != null && model.activeVehiclesIl > 0) {
+  if (model.activeVehiclesIl != null && model.activeVehiclesIl > 0) {
     const asOf = model.activeVehiclesIlAsOf
-      ? new Date(`${model.activeVehiclesIlAsOf}T12:00:00Z`).toLocaleDateString('he-IL', { month: 'short', year: 'numeric', timeZone: 'Asia/Jerusalem' })
-      : 'אוק׳ 2026';
-    heroStats.push({ label: 'בכביש בישראל', note: `(${asOf})`, value: model.activeVehiclesIl.toLocaleString('he-IL') });
+      ? new Date(`${model.activeVehiclesIlAsOf}T12:00:00Z`).toLocaleDateString(isEn ? 'en-US' : 'he-IL', { month: 'short', year: 'numeric', timeZone: 'Asia/Jerusalem' })
+      : (isEn ? 'Oct 2026' : 'אוק׳ 2026');
+    heroStats.push({ label: isEn ? 'On the road in Israel' : 'בכביש בישראל', note: `(${asOf})`, value: model.activeVehiclesIl.toLocaleString(isEn ? 'en-US' : 'he-IL') });
   }
   if (yearRange) heroStats.push({ label: isEn ? 'Model years' : 'שנות ייצור', value: yearRange.replace('-', '–'), ltr: true });
   heroStats.push({ label: isEn ? 'Type · Country' : 'סוג · ארץ ייצור', value: `${getCategoryLabel(model.category, locale)} · ${countryName}` });
@@ -253,8 +253,8 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
               </div>
             )}
 
-            {!isEn && model.activeVehiclesIl === 0 && curatedModelData?.on_sale_il !== false && (
-              <div style={{ fontSize: 14, color: '#f0a050' }}>לא משווק כיום בישראל</div>
+            {model.activeVehiclesIl === 0 && curatedModelData?.on_sale_il !== false && (
+              <div style={{ fontSize: 14, color: '#f0a050' }}>{isEn ? 'Not currently sold in Israel' : 'לא משווק כיום בישראל'}</div>
             )}
             {!isEn && curatedModelData?.on_sale_il === false && curatedModelData.status_note && (
               <div style={{ fontSize: 14, color: '#f0a050', fontWeight: 700 }}>{curatedModelData.status_note}</div>
@@ -456,15 +456,13 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
 
         {/* ── Market value + Recalls bar charts ── */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16, marginTop: 40, marginBottom: 28 }}>
-          {!isEn && (
-            <SellerPriceChart
-              makeSlug={makeSlug}
-              modelSlug={modelSlug}
-              makeEn={make.nameEn}
-              modelEn={model.nameEn}
-              isEn={isEn}
-            />
-          )}
+          <SellerPriceChart
+            makeSlug={makeSlug}
+            modelSlug={modelSlug}
+            makeEn={make.nameEn}
+            modelEn={model.nameEn}
+            isEn={isEn}
+          />
           <RecallsBarChart
             makeEn={make.nameEn}
             modelEn={model.nameEn}

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbAll, dbFirst, dbRun } from '@/lib/db';
+import { getUsdRate } from '@/lib/usdRate';
 
 interface PriceRow {
   year: number;
@@ -79,9 +80,9 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  // For US locale: if we have ILS data but no USD, convert ILS÷3.7
+  // For US locale: if we have ILS data but no USD, convert at the current shekel/dollar rate
   if (locale === 'us' && !hasUsd && hasIls) {
-    const ILS_TO_USD = 3.7;
+    const ILS_TO_USD = await getUsdRate();
     const converted = cached
       .filter(r => r.price_ils != null)
       .map(r => ({

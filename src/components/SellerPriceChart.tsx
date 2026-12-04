@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
+import { useUsdRate } from '@/lib/usdRateContext';
 
 interface SellerRow {
   year: number;
@@ -19,8 +20,8 @@ interface Props {
   isEn: boolean;
 }
 
-function fmtK(n: number, isEn = false) {
-  if (isEn) return `$${Math.round(n / 3700)}K`;
+function fmtK(n: number, isEn: boolean, usdRate: number) {
+  if (isEn) return `$${Math.round(n / usdRate / 1000)}K`;
   return `₪${Math.round(n / 1000)}K`;
 }
 
@@ -28,6 +29,7 @@ const PRIVATE_COLOR = '#1b4f8a';  // blue
 const DEALER_COLOR  = '#f97316';  // orange
 
 export default function SellerPriceChart({ makeSlug, modelSlug, makeEn, modelEn, isEn }: Props) {
+  const usdRate = useUsdRate();
   const [rows, setRows] = useState<SellerRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [hoveredYear, setHoveredYear] = useState<number | null>(null);
@@ -97,7 +99,7 @@ export default function SellerPriceChart({ makeSlug, modelSlug, makeEn, modelEn,
   const numYTicks = compact ? 3 : 4;
   const yTicks = Array.from({ length: numYTicks }, (_, i) => {
     const t = i / (numYTicks - 1);
-    return { y: cH * (1 - t), label: fmtK(Math.round(minV + t * range), isEn) };
+    return { y: cH * (1 - t), label: fmtK(Math.round(minV + t * range), isEn, usdRate) };
   });
 
   const step = Math.max(1, Math.ceil(years.length / (compact ? 6 : 10)));
@@ -248,17 +250,17 @@ export default function SellerPriceChart({ makeSlug, modelSlug, makeEn, modelEn,
                     {/* Private */}
                     <circle cx={ttX + 12} cy={ttY + 29} r={4} fill={PRIVATE_COLOR} />
                     <text x={ttX + 22} y={ttY + 33} fontSize={11} fontWeight={600} fill={PRIVATE_COLOR} fontFamily="system-ui,sans-serif" direction="ltr">
-                      {fmtK(hovRow.private_avg!, isEn)}
+                      {fmtK(hovRow.private_avg!, isEn, usdRate)}
                     </text>
                     {/* Dealer */}
                     <circle cx={ttX + 12} cy={ttY + 47} r={4} fill={DEALER_COLOR} />
                     <text x={ttX + 22} y={ttY + 51} fontSize={11} fontWeight={600} fill={DEALER_COLOR} fontFamily="system-ui,sans-serif" direction="ltr">
-                      {fmtK(hovRow.dealer_avg!, isEn)}
+                      {fmtK(hovRow.dealer_avg!, isEn, usdRate)}
                     </text>
                     {/* Gap */}
                     <text x={ttX + ttW / 2} y={ttY + 63} textAnchor="middle"
                       fontSize={10} fill="#94a3b8" fontFamily="system-ui,sans-serif" direction="ltr">
-                      +{fmtK(gap, isEn)} ({gapPct}%)
+                      +{fmtK(gap, isEn, usdRate)} ({gapPct}%)
                     </text>
                   </g>
                 </>

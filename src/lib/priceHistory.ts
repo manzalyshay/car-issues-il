@@ -1,4 +1,5 @@
 import { dbFirst } from './db';
+import { getUsdRate } from '@/lib/usdRate';
 
 export interface PricePoint {
   year: number;
@@ -23,7 +24,6 @@ const DEPRECIATION = [
 ];
 
 const CURRENT_YEAR = 2026;
-const ILS_TO_USD = 3.7;
 
 /**
  * Returns estimated used-car market value for model years the car actually existed.
@@ -44,7 +44,7 @@ export async function getPriceHistory(makeSlug: string, modelSlug: string): Prom
   if (!trimRow?.price_ils) return [];
 
   const newIls = trimRow.price_ils;
-  const newUsd = Math.round(newIls / ILS_TO_USD);
+  const newUsd = Math.round(newIls / await getUsdRate());
 
   // Determine earliest year to show from the model's years list
   let firstYear = CURRENT_YEAR - DEPRECIATION.length + 1; // default: oldest in curve

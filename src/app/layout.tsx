@@ -14,6 +14,8 @@ import { LocaleProvider } from '@/lib/localeContext';
 import NavigationProgress from '@/components/NavigationProgress';
 import PageViewTracker from '@/components/PageViewTracker';
 import CollapsibleCards from '@/components/CollapsibleCards';
+import { getUsdRate } from '@/lib/usdRate';
+import { UsdRateProvider } from '@/lib/usdRateContext';
 
 const heebo = Heebo({
   subsets: ['latin', 'hebrew'],
@@ -100,6 +102,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const host = (await headers()).get('host') ?? '';
+  const usdRate = await getUsdRate();
   const isEnHost = isEnglishHost(host);
   const isHeHost = host === 'carissues.co.il' || host === 'www.carissues.co.il';
   // On unknown hosts (localhost/dev), fall back to the clang preference cookie
@@ -169,6 +172,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </>
         )}
         <LocaleProvider initialLocale={isEn ? 'en' : isRu ? 'ru' : 'he'}>
+          <UsdRateProvider rate={usdRate}>
           <AuthProvider>
             {!isEmbed && !isEn && <LangBoundary serverIsRu={isRu} />}
             {!isEmbed && <NavigationProgress />}
@@ -181,6 +185,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             {!isEmbed && <CollapsibleCards />}
             {!isEmbed && <Footer />}
           </AuthProvider>
+          </UsdRateProvider>
         </LocaleProvider>
       </body>
     </html>

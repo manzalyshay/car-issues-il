@@ -5,6 +5,8 @@
  * reuse one translation per Worker isolate lifetime instead of re-calling the
  * model every time.
  */
+import { readStored, writeStoredLater, storeKey, textId } from './r2Store';
+
 // Read env at call time: on Cloudflare Workers process.env isn't populated when the module loads.
 const geminiUrl = (key: string) => `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`;
 const MISTRAL_URL = 'https://api.mistral.ai/v1/chat/completions';
@@ -225,6 +227,12 @@ export function staticHebrewTitle(en: string): string | null {
 
 export async function translateTitlesToHebrew(items: string[]): Promise<string[]> {
   const c = cache();
+  // Translations saved by earlier requests (any Worker instance)
+  const notInMemory = [...new Set(items.filter((it) => it && !c.has(it)))];
+  await Promise.all(notInMemory.map(async (it) => {
+    const saved = await readStored<string>(storeKey('translations', 'he', await textId(it)));
+    if (saved) c.set(it, saved);
+  }));
   const missing = items.filter((it) => it && !c.has(it));
   if (missing.length) {
     let translated: string[] | null = null;
@@ -232,7 +240,13 @@ export async function translateTitlesToHebrew(items: string[]): Promise<string[]
     if (!translated) {
       try { translated = await translateViaMistral(missing); } catch { /* fall through - untranslated items keep their English title below */ }
     }
-    if (translated) missing.forEach((orig, i) => c.set(orig, translated![i]));
+    if (translated) {
+      await Promise.all(missing.map(async (orig, i) => {
+        const he = translated![i];
+        c.set(orig, he);
+        if (he && he !== orig) writeStoredLater(storeKey('translations', 'he', await textId(orig)), he);
+      }));
+    }
   }
   return items.map((it) => c.get(it) ?? it);
 }

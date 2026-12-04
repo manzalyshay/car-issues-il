@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbAll, dbRun, dbBatch } from '@/lib/db';
 import { runWorkersAI } from '@/lib/workersAi';
-import { getIsraeliRecalls, buildWindowOverlaps } from '@/lib/israeliRecallsDb';
-import { NHTSA_ALIASES, formatNhtsaDate, extractYear, dateSortKey, type NhtsaRecall } from '@/lib/nhtsaRecalls';
+import { getIsraeliRecalls, buildWindowOverlaps, IL_FAULT_TYPE_EN, IL_FIX_METHOD_EN } from '@/lib/israeliRecallsDb';
+import { NHTSA_ALIASES, formatNhtsaDate, extractYear, dateSortKey, fetchNhtsaYear, type NhtsaRecall } from '@/lib/nhtsaRecalls';
 
 export interface Recall {
   id: string;
@@ -107,7 +107,7 @@ async function translateRecalls(recalls: RecallFields[]): Promise<RecallFields[]
 
 /**
  * GET /api/recalls?make=&model=&years=|year=&locale=[&il=1]
- * US (NHTSA) recalls for the model; with il=1 (Hebrew site only) the Israeli
+ * US (NHTSA) recalls for the model; with il=1 the Israeli
  * manufacturer notices from data.gov.il are added first, each row tagged with
  * `source` so the UI can label them separately. Israeli rows are limited to
  * notices whose production window overlaps the requested model year(s).
@@ -115,7 +115,9 @@ async function translateRecalls(recalls: RecallFields[]): Promise<RecallFields[]
 export async function GET(req: NextRequest) {
   const res = await getUsRecalls(req);
   const sp = new URL(req.url).searchParams;
-  if (sp.get('il') !== '1' || (sp.get('locale') ?? 'he') === 'en') return res;
+  if (sp.get('il') !== '1') return res;
+  // English gets the same Israeli notices as the page: only those with an English description.
+  const isEn = (sp.get('locale') ?? 'he') === 'en';
 
   const body = await res.json().catch(() => null) as { recalls?: Recall[] } | null;
   const us = (body?.recalls ?? []).map(r => ({ ...r, source: 'us' as const }));
@@ -129,18 +131,19 @@ export async function GET(req: NextRequest) {
   const ilInRange = years.length
     ? il.filter(r => buildWindowOverlaps(r, Math.min(...years), Math.max(...years)))
     : il;
-  const ilRows: Recall[] = ilInRange.map(r => ({
+  const ilRows: Recall[] = ilInRange.filter(r => !isEn || r.faultDescriptionEn).map(r => ({
     id: r.id,
     year: null,
     date: '',
-    component: r.faultType ?? '',
-    componentEn: '',
-    summary: r.faultDescription ?? '',
+    component: isEn ? (IL_FAULT_TYPE_EN[r.faultType ?? ''] ?? '') : (r.faultType ?? ''),
+    componentEn: IL_FAULT_TYPE_EN[r.faultType ?? ''] ?? '',
+    summary: (isEn ? r.faultDescriptionEn : r.faultDescription) ?? '',
     consequence: '',
-    remedy: r.fixMethod ?? '',
+    remedy: isEn ? (IL_FIX_METHOD_EN[r.fixMethod ?? ''] ?? '') : (r.fixMethod ?? ''),
     manufacturer: r.manufacturer,
     source: 'il',
-    importer: r.importer,
+    // Importer names are registered in Hebrew; English leaves them out.
+    importer: isEn && /[\u0590-\u05FF]/.test(r.importer ?? '') ? null : r.importer,
     website: r.website,
     ilRecallYear: r.year,
     buildBegin: r.buildBegin,
@@ -177,28 +180,28 @@ async function getUsRecalls(req: NextRequest): Promise<NextResponse> {
     const nhtsaMake  = alias?.make  ?? make;
     const nhtsaModel = alias?.model ?? model;
 
-    // 1. Fetch raw recalls from NHTSA
-    let rawRecalls: NhtsaRecall[] = [];
-    if (yearParam) {
-      const url = `https://api.nhtsa.gov/recalls/recallsByVehicle?make=${encodeURIComponent(nhtsaMake)}&model=${encodeURIComponent(nhtsaModel)}&modelYear=${yearParam}`;
-      const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
-      if (res.ok) rawRecalls = ((await res.json()) as { results?: NhtsaRecall[] }).results ?? [];
-    } else {
-      const years = yearsParam
+    // 1. Fetch raw recalls from NHTSA, one request per model year
+    const queryYears = yearParam
+      ? [yearParam]
+      : yearsParam
         ? yearsParam.split(',').map(y => y.trim()).filter(Boolean)
         : Array.from({ length: 10 }, (_, i) => String(currentYear - i));
-      const batches = await Promise.all(
-        years.map(async (y) => {
-          try {
-            const url = `https://api.nhtsa.gov/recalls/recallsByVehicle?make=${encodeURIComponent(nhtsaMake)}&model=${encodeURIComponent(nhtsaModel)}&modelYear=${y}`;
-            const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
-            if (!res.ok) return [];
-            return ((await res.json()) as { results?: NhtsaRecall[] }).results ?? [];
-          } catch { return []; }
-        })
-      );
-      rawRecalls = batches.flat();
-    }
+    const batches = await Promise.all(queryYears.map(y => fetchNhtsaYear(nhtsaMake, nhtsaModel, y)));
+    const rawRecalls: NhtsaRecall[] = batches.flatMap(b => (b.ok ? b.results : []));
+    // A year NHTSA didn't answer would silently shrink the list; fill it from our own
+    // recalls_cache (synced hourly by the refresh-recalls cron) and don't CDN-cache it.
+    const partial = batches.some(b => !b.ok);
+    const yearNums = queryYears.map(y => parseInt(y)).filter(y => !isNaN(y));
+    const inYearRange = (y: number | null | undefined) =>
+      y == null || !yearNums.length || (y >= Math.min(...yearNums) && y <= Math.max(...yearNums));
+    const loadCached = () => dbAll<RecallCacheRow>(
+      `SELECT c.* FROM recalls_cache c
+       WHERE c.id IN (SELECT id FROM recalls_cache_models WHERE make = ? AND model = ?)
+          OR (c.make = ? AND c.model = ?)
+       ORDER BY c.date DESC`,
+      make.toLowerCase(), model.toLowerCase(), make.toLowerCase(), model.toLowerCase(),
+    ).catch(() => [] as RecallCacheRow[]);
+    const okCache = partial ? 'no-store' : 'public, s-maxage=86400, stale-while-revalidate=604800';
 
     // Deduplicate + sort newest first
     const seen = new Set<string>();
@@ -209,6 +212,22 @@ async function getUsRecalls(req: NextRequest): Promise<NextResponse> {
       if (!seen.has(id)) { seen.add(id); unique.push(r); }
     }
     // ReportReceivedDate is DD/MM/YYYY - sort on a YYYYMMDD key, not new Date().
+    if (partial && unique.length > 0) {
+      for (const c of await loadCached()) {
+        if (seen.has(c.id) || !inYearRange(c.recall_year)) continue;
+        seen.add(c.id);
+        unique.push({
+          NHTSACampaignNumber: c.id,
+          ModelYear: c.recall_year != null ? String(c.recall_year) : undefined,
+          ReportReceivedDate: c.date ?? '',
+          Component: c.component_en ?? '',
+          Summary: c.summary_en ?? '',
+          Consequence: c.consequence_en ?? '',
+          Remedy: c.remedy_en ?? '',
+          Manufacturer: c.manufacturer ?? '',
+        });
+      }
+    }
     unique.sort((a, b) =>
       dateSortKey(formatDate(b.ReportReceivedDate ?? '')).localeCompare(dateSortKey(formatDate(a.ReportReceivedDate ?? '')))
     );
@@ -216,19 +235,7 @@ async function getUsRecalls(req: NextRequest): Promise<NextResponse> {
     if (unique.length === 0) {
       // NHTSA returned nothing (or failed). Fall back to our own recalls_cache so the
       // tab stays consistent with the rest of the page, and never CDN-cache an empty result.
-      const yearFilter = yearParam
-        ? [parseInt(yearParam)]
-        : yearsParam ? yearsParam.split(',').map(y => parseInt(y.trim())).filter(Boolean) : [];
-      const fallback = await dbAll<RecallCacheRow>(
-        `SELECT c.* FROM recalls_cache c
-         WHERE c.id IN (SELECT id FROM recalls_cache_models WHERE make = ? AND model = ?)
-            OR (c.make = ? AND c.model = ?)
-         ORDER BY c.date DESC`,
-        make.toLowerCase(), model.toLowerCase(), make.toLowerCase(), model.toLowerCase(),
-      ).catch(() => [] as RecallCacheRow[]);
-      const rows = yearFilter.length
-        ? fallback.filter(r => r.recall_year == null || yearFilter.includes(r.recall_year))
-        : fallback;
+      const rows = (await loadCached()).filter(r => inYearRange(r.recall_year));
       const recalls: Recall[] = rows.map(c => {
         const isEnLoc = locale === 'en';
         const compEn = c.component_en || '';
@@ -318,7 +325,7 @@ async function getUsRecalls(req: NextRequest): Promise<NextResponse> {
         };
       });
       return NextResponse.json({ recalls }, {
-        headers: { 'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800' },
+        headers: { 'Cache-Control': okCache },
       });
     }
 
@@ -408,7 +415,7 @@ async function getUsRecalls(req: NextRequest): Promise<NextResponse> {
       });
 
     return NextResponse.json({ recalls }, {
-      headers: { 'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800' },
+      headers: { 'Cache-Control': okCache },
     });
   } catch (err) {
     console.error('[Recalls API]', err);

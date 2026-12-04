@@ -12,8 +12,7 @@ import { comparePairsForModel } from './comparePairs';
 import { aiSourceLabel } from './aiSource';
 import { getAiScore, blendWithOwnerRating, type AiConfidence } from './aiScore';
 import { getProReviewScoreSets, scoreSetsForPageYear } from './proReviewScores';
-import { getRecallsFromCache } from './recallsDb';
-import { getIsraeliRecalls } from './israeliRecallsDb';
+import { getRecallsForPage } from './recallsForPage';
 import { getModelRepairCosts, getRepairCosts } from './repairCostsDb';
 import { getReviewsForModel } from './reviewsDb';
 import type { Review } from '@/data/reviews';
@@ -64,7 +63,7 @@ export async function getModelInfo(
   const model = make?.models.find((m) => m.slug === modelSlug);
   if (!make || !model) return null;
 
-  const [rating, prices, expert, knownRaw, aiScore, recalls, israeliRecalls, modelRepairCosts, genericRepairCosts, allReviews, trims, proReviewScoreSets, fab] = await Promise.all([
+  const [rating, prices, expert, knownRaw, aiScore, pageRecalls, modelRepairCosts, genericRepairCosts, allReviews, trims, proReviewScoreSets, fab] = await Promise.all([
     dbFirst<{ n: number; avg: number | null }>(
       'SELECT COUNT(*) AS n, AVG(rating) AS avg FROM reviews WHERE make_slug = ? AND model_slug = ?', makeSlug, modelSlug,
     ).catch(() => null),
@@ -72,8 +71,8 @@ export async function getModelInfo(
     getExpertReviews(makeSlug, modelSlug).catch(() => []),
     getKnownIssues(makeSlug, modelSlug, 3, vehicleYear ?? undefined),
     getAiScore(makeSlug, modelSlug).catch(() => null),
-    getRecallsFromCache(make.nameEn, model.nameEn).catch(() => []),
-    getIsraeliRecalls(make.nameEn, model.nameEn).catch(() => []),
+    // The same list and year filter as the model page's recalls tab, so both show one number.
+    getRecallsForPage(make.nameEn, model.nameEn, model.years, locale).catch(() => []),
     getModelRepairCosts(makeSlug, modelSlug).catch(() => []),
     getRepairCosts(model.category).catch(() => []),
     getReviewsForModel(makeSlug, modelSlug).catch(() => []),
@@ -171,7 +170,7 @@ export async function getModelInfo(
     compares,
     aiScore: blendedScore,
     aiConfidence: aiScore?.confidence ?? null,
-    recallCount: recalls.length + israeliRecalls.length,
+    recallCount: pageRecalls.length,
     repairCostTeaser,
     recentReviews: allReviews.slice(0, 2),
     leadingImageUrl: model.leadingImageUrl ?? null,

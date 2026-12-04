@@ -41,8 +41,8 @@ export default function RecallsBarChart({ makeEn, modelEn, years, isEn }: Props)
     let cancelled = false;
     setLoading(true);
     const params = new URLSearchParams({ make: makeEn, model: modelEn, locale: isEn ? 'en' : 'he' });
-    // Hebrew site: add the Israeli notices (data.gov.il) to the US ones
-    if (!isEn) params.set('il', '1');
+    // Israeli notices (data.gov.il) next to the US ones, on both sites
+    params.set('il', '1');
     if (years?.length) params.set('years', years.join(','));
     fetch(`/api/recalls?${params}`)
       .then(r => r.json())
@@ -231,10 +231,10 @@ export default function RecallsBarChart({ makeEn, modelEn, years, isEn }: Props)
                   {hasIl ? (
                     <>
                       <text x={ttX + ttW / 2} y={ttY + 33} textAnchor="middle" fontSize={11} fill="#93c5fd" fontWeight={700} fontFamily="system-ui,sans-serif">
-                        {`ישראל: ${ilByYear.get(hoveredYear) ?? 0}`}
+                        {`${isEn ? 'Israel' : 'ישראל'}: ${ilByYear.get(hoveredYear) ?? 0}`}
                       </text>
                       <text x={ttX + ttW / 2} y={ttY + 50} textAnchor="middle" fontSize={11} fill="#fdba74" fontWeight={700} fontFamily="system-ui,sans-serif">
-                        {`ארה״ב: ${usByYear.get(hoveredYear) ?? 0}`}
+                        {`${isEn ? 'US' : 'ארה״ב'}: ${usByYear.get(hoveredYear) ?? 0}`}
                       </text>
                     </>
                   ) : (
@@ -252,8 +252,8 @@ export default function RecallsBarChart({ makeEn, modelEn, years, isEn }: Props)
         {/* Legend */}
         <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 10, fontSize: 11.5, color: '#5b6a86' }}>
           {(hasIl ? [
-            { color: IL_COLOR, label: 'ישראל (משרד התחבורה)' },
-            { color: US_COLOR, label: 'ארה״ב (NHTSA)' },
+            { color: IL_COLOR, label: isEn ? 'Israel (Ministry of Transport)' : 'ישראל (משרד התחבורה)' },
+            { color: US_COLOR, label: isEn ? 'US (NHTSA)' : 'ארה״ב (NHTSA)' },
           ] : [
             { color: '#f59e0b', label: isEn ? '1–2 recalls' : '1–2 ריקולים' },
             { color: '#f97316', label: isEn ? '3–4' : '3–4' },
@@ -273,10 +273,18 @@ export default function RecallsBarChart({ makeEn, modelEn, years, isEn }: Props)
           fontSize: 13, color: '#41506c',
         }}>
           {isEn
-            ? `${totalRecalls} total recall${totalRecalls !== 1 ? 's' : ''} · most in ${worstYear} (${countByYear.get(worstYear)})`
+            ? (hasIl || ilTotal > 0
+              ? `${ilTotal} Israeli and ${usTotal} US recalls · most in ${worstYear} (${countByYear.get(worstYear)})`
+              : `${totalRecalls} total recall${totalRecalls !== 1 ? 's' : ''} · most in ${worstYear} (${countByYear.get(worstYear)})`)
             : hasIl || ilTotal > 0
               ? `${ilTotal} קריאות שירות בישראל ו-${usTotal} בארה״ב · שנת הדגם עם הכי הרבה: ${worstYear} (${countByYear.get(worstYear)})`
               : `סה"כ ${totalRecalls === 1 ? 'ריקול אחד' : `${totalRecalls} ריקולים`} · שנה עם הכי הרבה: ${worstYear} (${countByYear.get(worstYear)})`}
+          {isEn && hasIl && (
+            <div style={{ marginTop: 6, fontSize: 11.5, color: '#5b6a86', lineHeight: 1.5 }}>
+              An Israeli notice counts in every model year of its production window, so one notice can appear in several years.
+              {ilUnplaced > 0 ? ` ${ilUnplaced === 1 ? 'One notice' : `${ilUnplaced} notices`} with a wide or unknown production window ${ilUnplaced === 1 ? 'is' : 'are'} not shown in the chart.` : ''}
+            </div>
+          )}
           {!isEn && hasIl && (
             <div style={{ marginTop: 6, fontSize: 11.5, color: '#5b6a86', lineHeight: 1.5 }}>
               קריאת שירות ישראלית נספרת בכל שנת דגם שבטווח הייצור שלה, ולכן אותה קריאה יכולה להופיע בכמה שנים.
@@ -299,7 +307,7 @@ function header(isEn: boolean, withIl = false) {
       <span style={{ fontSize: 15, fontWeight: 700, color: '#0d1b2f' }}>
         {isEn ? 'Recalls by Model Year' : 'ריקולים לפי שנת דגם'}
       </span>
-      <span style={{ fontSize: 12, color: '#5b6a86' }}>{isEn ? 'US' : withIl ? 'ישראל וארה״ב' : 'ארה״ב'}</span>
+      <span style={{ fontSize: 12, color: '#5b6a86' }}>{withIl ? (isEn ? 'Israel & US' : 'ישראל וארה״ב') : (isEn ? 'US' : 'ארה״ב')}</span>
     </div>
   );
 }

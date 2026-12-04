@@ -22,6 +22,7 @@ import { getHomeIssues } from '@/lib/homeIssues';
 import { getImagesForCar } from '@/lib/carImages';
 import { sizedImageUrl } from '@/lib/imageSizing';
 import type { Locale } from '@/lib/i18n';
+import { getUsdRate } from '@/lib/usdRate';
 
 const HERO_MIN_IMAGES = 3;
 const HERO_REAR_TITLE = /\b(?:rear|back|heck)\b/i;
@@ -151,6 +152,7 @@ const REPAIR_KEY_EN: Record<string, string> = {
 };
 
 async function getTickerItems(): Promise<TickerItem[]> {
+  const usdRate = await getUsdRate();
   const makes = await getAllMakes().catch(() => []);
   const lookup = new Map<string, { makeHe: string; modelHe: string; makeEn: string; modelEn: string }>();
   for (const make of makes)
@@ -185,7 +187,7 @@ async function getTickerItems(): Promise<TickerItem[]> {
     const info = lookup.get(`${r.make_slug}/${r.model_slug}`);
     if (!info) continue;
     const costHe = `₪${r.cost_ils.toLocaleString()}`;
-    const costEn = `$${Math.round(r.cost_ils / 3.65).toLocaleString()}`;
+    const costEn = `$${Math.round(r.cost_ils / usdRate).toLocaleString()}`;
     items.push({
       code: 'תיקון', codeEn: 'REPAIR', isRecall: false,
       textHe: `${info.makeHe} ${info.modelHe} · ${r.repair_name_he} ${costHe}`,
