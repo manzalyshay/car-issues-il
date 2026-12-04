@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import type { Recall } from '@/app/api/recalls/route';
-import { ilRecallYears } from '@/lib/recallYears';
+import { ilRecallYears, usRecallYears } from '@/lib/recallYears';
 
 interface Props {
   makeEn: string;
@@ -80,9 +80,12 @@ export default function RecallsBarChart({ makeEn, modelEn, years, isEn }: Props)
       const ys = ilRecallYears(r, covered);
       if (ys.length === 0) ilUnplaced++;
       for (const y of ys) ilByYear.set(y, (ilByYear.get(y) ?? 0) + 1);
-    } else if (r.year) {
+    } else {
+      // A US campaign counts in every model year it covers (e.g. 2013-2016 -> four bars)
+      const ys = usRecallYears(r);
+      if (!ys.length) continue;
       usTotal++;
-      usByYear.set(r.year, (usByYear.get(r.year) ?? 0) + 1);
+      for (const y of ys) usByYear.set(y, (usByYear.get(y) ?? 0) + 1);
     }
   }
   const hasIl = ilByYear.size > 0;

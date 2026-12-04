@@ -1,5 +1,6 @@
 import { dbAll } from '@/lib/db';
 import { dateSortKey } from '@/lib/nhtsaRecalls';
+import { parseModelYears } from '@/lib/recallYears';
 
 export interface CachedRecall {
   id: string;
@@ -16,6 +17,8 @@ export interface CachedRecall {
   summary_he: string | null;
   consequence_he: string | null;
   remedy_he: string | null;
+  /** Model years this campaign covers for this model ("2013,2014"), from recalls_cache_models. */
+  model_years: string | null;
 }
 
 /**
@@ -27,11 +30,22 @@ export async function getRecallsFromCache(makeEn: string, modelEn: string): Prom
   const make = makeEn.toLowerCase();
   const model = modelEn.toLowerCase();
   const rows = await dbAll<CachedRecall>(
-    `SELECT c.* FROM recalls_cache c
+    `SELECT c.*, (SELECT m.model_years FROM recalls_cache_models m
+                   WHERE m.id = c.id AND m.make = ? AND m.model = ?) AS model_years
+     FROM recalls_cache c
      WHERE c.id IN (SELECT id FROM recalls_cache_models WHERE make = ? AND model = ?)
         OR (c.make = ? AND c.model = ?)`,
-    make, model, make, model,
+    make, model, make, model, make, model,
   ).catch(() => [] as CachedRecall[]);
   // Stored dates are DD/MM/YYYY strings - sort on YYYYMMDD, not the raw string.
   return rows.sort((a, b) => dateSortKey(b.date).localeCompare(dateSortKey(a.date)));
+}
+
+/** Model years a cached campaign covers for this model; falls back to its single recall_year. */
+export function cachedRecallYears(c: Pick<CachedRecall, 'model_years' | 'recall_year'>, range?: number[]): number[] {
+  const ys = parseModelYears(c.model_years, range);
+  if (ys.length || c.model_years) return ys;
+  if (c.recall_year == null) return [];
+  if (range?.length && (c.recall_year < Math.min(...range) || c.recall_year > Math.max(...range))) return [];
+  return [c.recall_year];
 }

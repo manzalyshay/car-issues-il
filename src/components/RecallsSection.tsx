@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { ArticleFinding } from '@/lib/modelSynthesis';
 import type { Recall } from '@/app/api/recalls/route';
 import { useLocale } from '@/lib/localeContext';
+import { usRecallYears, usYearLabel } from '@/lib/recallYears';
 import CarDiagramRecalls, { classifyRecall, ZONE_LABELS, type ZoneId } from '@/components/CarDiagramRecalls';
 
 interface Props {
@@ -82,12 +83,12 @@ export default function RecallsSection({ makeEn, modelEn, year, years, initialRe
   // Collect unique years for the filter
   const availableYears = useMemo(() => {
     const ys = new Set<number>();
-    for (const r of recalls) { if (r.year) ys.add(r.year); }
+    for (const r of recalls) for (const y of usRecallYears(r)) ys.add(y);
     return Array.from(ys).sort((a, b) => b - a);
   }, [recalls]);
 
   const filtered = useMemo(() => recalls.filter(r =>
-    (filterYear === 'all' || r.year === filterYear)
+    (filterYear === 'all' || usRecallYears(r).includes(filterYear))
     && (filterSource === 'all' || (filterSource === 'il' ? r.source === 'il' : r.source !== 'il'))),
   [recalls, filterYear, filterSource]);
 
@@ -325,13 +326,13 @@ export default function RecallsSection({ makeEn, modelEn, year, years, initialRe
                   <div style={{ flex: 1, minWidth: 0 }}>
                     {/* Badges row */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 5, flexWrap: 'wrap' }}>
-                      {r.year && (
+                      {usYearLabel(r) && (
                         <span style={{
                           fontSize: '0.7rem', fontWeight: 700,
                           background: 'var(--bg-muted)', color: 'var(--text-muted)',
                           padding: '1px 7px', borderRadius: 4,
                         }}>
-                          {r.year}
+                          {usYearLabel(r)}
                         </span>
                       )}
                       {r.date && (

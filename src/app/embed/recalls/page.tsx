@@ -1,4 +1,4 @@
-import { getRecallsFromCache } from '@/lib/recallsDb';
+import { getRecallsFromCache, cachedRecallYears } from '@/lib/recallsDb';
 
 interface Props {
   searchParams: Promise<{ make?: string; model?: string; year?: string; lang?: string }>;
@@ -23,7 +23,7 @@ export default async function EmbedRecallsPage({ searchParams }: Props) {
   const allRecalls = await getRecallsFromCache(make, model);
   const yearNum = year ? parseInt(year) : null;
   const recalls = yearNum
-    ? allRecalls.filter(r => r.recall_year === yearNum || r.recall_year === null)
+    ? allRecalls.filter(r => cachedRecallYears(r).includes(yearNum) || (r.recall_year === null && !r.model_years))
     : allRecalls;
 
   const carLabel = yearNum ? `${yearNum} ${make} ${model}` : `${make} ${model}`;

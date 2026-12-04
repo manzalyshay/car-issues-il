@@ -6,7 +6,7 @@
  */
 import type { Recall } from '@/app/api/recalls/route';
 import { getIsraeliRecalls, buildWindowOverlaps, IL_FAULT_TYPE_EN, IL_FIX_METHOD_EN } from './israeliRecallsDb';
-import { getRecallsFromCache } from './recallsDb';
+import { getRecallsFromCache, cachedRecallYears } from './recallsDb';
 
 /** Stored components can be a full NHTSA path ("A:B:C") - keep the most specific part. */
 const lastSegment = (raw: string | null | undefined): string => {
@@ -49,16 +49,18 @@ export async function getRecallsForPage(
     recallType: r.recallType,
   }));
 
-  // Only recalls for model years the site covers; a recall with no recorded year is kept.
-  const usInRange = years.length
-    ? us.filter((c) => c.recall_year == null || (c.recall_year >= Math.min(...years) && c.recall_year <= Math.max(...years)))
-    : us;
+  // Only recalls covering a model year the site covers (any of the campaign's model years,
+  // not just the first); a recall with no recorded year is kept.
+  const usInRange = us
+    .map((c) => ({ c, ys: cachedRecallYears(c, years) }))
+    .filter(({ c, ys }) => ys.length > 0 || (c.recall_year == null && !c.model_years));
 
-  const usRows: Recall[] = usInRange.map((c) => {
+  const usRows: Recall[] = usInRange.map(({ c, ys }) => {
     const compEn = lastSegment(c.component_en);
     return {
       id: c.id,
-      year: c.recall_year ?? null,
+      year: ys[0] ?? c.recall_year ?? null,
+      years: ys,
       date: c.date ?? '',
       component: isEn ? compEn : (lastSegment(c.component_he) || compEn),
       componentEn: compEn,
