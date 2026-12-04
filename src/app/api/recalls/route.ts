@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbAll, dbRun, dbBatch } from '@/lib/db';
 import { runWorkersAI } from '@/lib/workersAi';
-import { getIsraeliRecalls, buildWindowOverlaps } from '@/lib/israeliRecallsDb';
+import { getIsraeliRecalls, buildWindowOverlaps, IL_FAULT_TYPE_EN, IL_FIX_METHOD_EN } from '@/lib/israeliRecallsDb';
 import { NHTSA_ALIASES, formatNhtsaDate, extractYear, dateSortKey, type NhtsaRecall } from '@/lib/nhtsaRecalls';
 
 export interface Recall {
@@ -107,7 +107,7 @@ async function translateRecalls(recalls: RecallFields[]): Promise<RecallFields[]
 
 /**
  * GET /api/recalls?make=&model=&years=|year=&locale=[&il=1]
- * US (NHTSA) recalls for the model; with il=1 (Hebrew site only) the Israeli
+ * US (NHTSA) recalls for the model; with il=1 the Israeli
  * manufacturer notices from data.gov.il are added first, each row tagged with
  * `source` so the UI can label them separately. Israeli rows are limited to
  * notices whose production window overlaps the requested model year(s).
@@ -115,7 +115,9 @@ async function translateRecalls(recalls: RecallFields[]): Promise<RecallFields[]
 export async function GET(req: NextRequest) {
   const res = await getUsRecalls(req);
   const sp = new URL(req.url).searchParams;
-  if (sp.get('il') !== '1' || (sp.get('locale') ?? 'he') === 'en') return res;
+  if (sp.get('il') !== '1') return res;
+  // English gets the same Israeli notices as the page: only those with an English description.
+  const isEn = (sp.get('locale') ?? 'he') === 'en';
 
   const body = await res.json().catch(() => null) as { recalls?: Recall[] } | null;
   const us = (body?.recalls ?? []).map(r => ({ ...r, source: 'us' as const }));
@@ -129,18 +131,19 @@ export async function GET(req: NextRequest) {
   const ilInRange = years.length
     ? il.filter(r => buildWindowOverlaps(r, Math.min(...years), Math.max(...years)))
     : il;
-  const ilRows: Recall[] = ilInRange.map(r => ({
+  const ilRows: Recall[] = ilInRange.filter(r => !isEn || r.faultDescriptionEn).map(r => ({
     id: r.id,
     year: null,
     date: '',
-    component: r.faultType ?? '',
-    componentEn: '',
-    summary: r.faultDescription ?? '',
+    component: isEn ? (IL_FAULT_TYPE_EN[r.faultType ?? ''] ?? '') : (r.faultType ?? ''),
+    componentEn: IL_FAULT_TYPE_EN[r.faultType ?? ''] ?? '',
+    summary: (isEn ? r.faultDescriptionEn : r.faultDescription) ?? '',
     consequence: '',
-    remedy: r.fixMethod ?? '',
+    remedy: isEn ? (IL_FIX_METHOD_EN[r.fixMethod ?? ''] ?? '') : (r.fixMethod ?? ''),
     manufacturer: r.manufacturer,
     source: 'il',
-    importer: r.importer,
+    // Importer names are registered in Hebrew; English leaves them out.
+    importer: isEn && /[\u0590-\u05FF]/.test(r.importer ?? '') ? null : r.importer,
     website: r.website,
     ilRecallYear: r.year,
     buildBegin: r.buildBegin,

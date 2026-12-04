@@ -20,7 +20,7 @@ interface Props {
 }
 
 function fmtK(n: number, isEn = false) {
-  if (isEn) return `$${Math.round(n / 3700)}K`;
+  if (isEn) return `$${Math.round(n / 3650)}K`;
   return `₪${Math.round(n / 1000)}K`;
 }
 
