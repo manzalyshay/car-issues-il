@@ -3,8 +3,10 @@
  *
  * On-demand AR files for a Sketchfab model in car_3d_models. Nothing is fetched until a
  * visitor taps "View in AR":
- *   - check: which AR formats Sketchfab offers for this model ({ glb, usdz }). Only
- *     downloadable models have them. Asks for links but does not download any file.
+ *   - check: whether AR files exist for this model ({ glb, usdz }), from the model's public
+ *     metadata (isDownloadable). It runs on every phone visit to a model page, so it must
+ *     not use the Download API: that has a quota, and spending it on page views once left
+ *     every model without AR. Failures are cached briefly so they do not multiply.
  *   - glb (Android Scene Viewer) / usdz (iOS Quick Look): asks the Sketchfab Download API
  *     for a short-lived link and returns the file from our own origin, so the AR viewers
  *     get a stable URL with the right content type. The file is rescaled on the way to
@@ -27,6 +29,7 @@ type DownloadLinks = Partial<Record<string, { url: string; size?: number }>>;
 
 const FILE_TTL_S = 30 * 24 * 3600;
 const CHECK_TTL_S = 7 * 24 * 3600;
+const CHECK_FAIL_TTL_S = 10 * 60;
 
 function edgeCache(): Cache | null {
   return typeof caches !== 'undefined' && 'default' in caches
@@ -53,10 +56,14 @@ async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+// Last Download API failure, reported in the "try again" reply so it can be diagnosed
+// from outside (status code only, nothing secret).
+let lastDownloadError = '';
+
 /** Download links, {} when Sketchfab says the model is not downloadable, null when unknown. */
 async function getDownloadLinks(uid: string): Promise<DownloadLinks | null> {
   const token = process.env.SKETCHFAB_TOKEN;
-  if (!token) return null;
+  if (!token) { lastDownloadError = 'no SKETCHFAB_TOKEN'; return null; }
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     if (attempt) await sleep(backoff(attempt - 1));
     try {
@@ -66,12 +73,31 @@ async function getDownloadLinks(uid: string): Promise<DownloadLinks | null> {
       });
       if (res.status === 403 || res.status === 404) return {}; // a real "not downloadable"
       if (res.ok) return await res.json() as DownloadLinks;
+      lastDownloadError = `Sketchfab download API ${res.status}${res.headers.get('Retry-After') ? `, Retry-After ${res.headers.get('Retry-After')}` : ''}`;
+      console.warn(lastDownloadError, uid);
       // 429 / 5xx: wait as asked (if short) and try again.
       const retryAfter = Number(res.headers.get('Retry-After'));
       if (retryAfter > 0 && retryAfter <= 3) await sleep(retryAfter * 1000);
-    } catch { /* network error or timeout: try again */ }
+    } catch (err) { lastDownloadError = `Sketchfab download API: ${(err as Error).name}`; }
   }
   return null; // still failing: unknown, not "not downloadable"
+}
+
+/** true/false from the model's public metadata (no token, no download quota), null when unknown. */
+async function isDownloadable(uid: string): Promise<boolean | null> {
+  for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+    if (attempt) await sleep(backoff(attempt - 1));
+    try {
+      const res = await fetch(`https://api.sketchfab.com/v3/models/${uid}`, {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (res.status === 404) return false;
+      if (res.ok) return !!(await res.json() as { isDownloadable?: boolean }).isDownloadable;
+      console.warn('Sketchfab model API', uid, res.status);
+    } catch { /* network error or timeout: try again */ }
+  }
+  return null;
 }
 
 function tryAgain(message: string) {
@@ -105,27 +131,31 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ uid
   if (!known) return NextResponse.json({ error: 'not found' }, { status: 404 });
 
   const cache = edgeCache();
-  // v2: files are scaled to real size (v1 were Sketchfab's originals).
-  const cacheKey = new Request(`https://ar-cache.carissues.internal/v2/${uid}.${format}`);
+  // v2: files are scaled to real size (v1 were Sketchfab's originals). check-v3: checks
+  // come from the model metadata, not the Download API.
+  const cacheKey = new Request(format === 'check'
+    ? `https://ar-cache.carissues.internal/check-v3/${uid}`
+    : `https://ar-cache.carissues.internal/v2/${uid}.${format}`);
   const cached = await cache?.match(cacheKey);
   if (cached) return cached;
 
-  const links = await getDownloadLinks(uid).catch(() => null);
-
   if (format === 'check') {
-    const body = JSON.stringify({ glb: !!links?.glb?.url, usdz: !!links?.usdz?.url });
-    // A missing token or a Sketchfab hiccup is not cached, only real answers.
-    const res = new Response(body, {
+    const ok = await isDownloadable(uid).catch(() => null);
+    // Sketchfab offers GLB and USDZ for downloadable models; the file routes answer 404 if
+    // one is missing after all. An unknown answer is cached for minutes, not days.
+    const res = new Response(JSON.stringify({ glb: !!ok, usdz: !!ok }), {
       headers: {
         'Content-Type': 'application/json',
-        'Cache-Control': links ? `public, max-age=${CHECK_TTL_S}` : 'no-store',
+        'Cache-Control': `public, max-age=${ok === null ? CHECK_FAIL_TTL_S : CHECK_TTL_S}`,
       },
     });
-    if (cache && links) waitUntil(cache.put(cacheKey, res.clone()));
+    if (cache) waitUntil(cache.put(cacheKey, res.clone()));
     return res;
   }
 
-  if (!links) return tryAgain('Sketchfab did not answer, try again');
+  const links = await getDownloadLinks(uid).catch(() => null);
+
+  if (!links) return tryAgain(`Sketchfab did not answer, try again (${lastDownloadError || 'unknown'})`);
   const link = links[format]?.url;
   if (!link) return NextResponse.json({ error: 'AR not available for this model' }, { status: 404 });
 
