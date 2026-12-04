@@ -56,10 +56,14 @@ async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+// Last Download API failure, reported in the "try again" reply so it can be diagnosed
+// from outside (status code only, nothing secret).
+let lastDownloadError = '';
+
 /** Download links, {} when Sketchfab says the model is not downloadable, null when unknown. */
 async function getDownloadLinks(uid: string): Promise<DownloadLinks | null> {
   const token = process.env.SKETCHFAB_TOKEN;
-  if (!token) return null;
+  if (!token) { lastDownloadError = 'no SKETCHFAB_TOKEN'; return null; }
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     if (attempt) await sleep(backoff(attempt - 1));
     try {
@@ -69,11 +73,12 @@ async function getDownloadLinks(uid: string): Promise<DownloadLinks | null> {
       });
       if (res.status === 403 || res.status === 404) return {}; // a real "not downloadable"
       if (res.ok) return await res.json() as DownloadLinks;
-      console.warn('Sketchfab download API', uid, res.status);
+      lastDownloadError = `Sketchfab download API ${res.status}${res.headers.get('Retry-After') ? `, Retry-After ${res.headers.get('Retry-After')}` : ''}`;
+      console.warn(lastDownloadError, uid);
       // 429 / 5xx: wait as asked (if short) and try again.
       const retryAfter = Number(res.headers.get('Retry-After'));
       if (retryAfter > 0 && retryAfter <= 3) await sleep(retryAfter * 1000);
-    } catch { /* network error or timeout: try again */ }
+    } catch (err) { lastDownloadError = `Sketchfab download API: ${(err as Error).name}`; }
   }
   return null; // still failing: unknown, not "not downloadable"
 }
@@ -150,7 +155,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ uid
 
   const links = await getDownloadLinks(uid).catch(() => null);
 
-  if (!links) return tryAgain('Sketchfab did not answer, try again');
+  if (!links) return tryAgain(`Sketchfab did not answer, try again (${lastDownloadError || 'unknown'})`);
   const link = links[format]?.url;
   if (!link) return NextResponse.json({ error: 'AR not available for this model' }, { status: 404 });
 
