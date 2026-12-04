@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbAll, dbRun, dbBatch } from '@/lib/db';
 import { runWorkersAI } from '@/lib/workersAi';
+import { parseModelYears } from '@/lib/recallYears';
 import { getIsraeliRecalls, buildWindowOverlaps, IL_FAULT_TYPE_EN, IL_FIX_METHOD_EN } from '@/lib/israeliRecallsDb';
 import { NHTSA_ALIASES, formatNhtsaDate, extractYear, dateSortKey, fetchNhtsaYear, type NhtsaRecall } from '@/lib/nhtsaRecalls';
 
 export interface Recall {
   id: string;
   year: number | null;
+  /** US recalls: every model year the campaign covers (within the asked range). `year` is the first. */
+  years?: number[];
   date: string;
   component: string;
   componentEn?: string;
@@ -65,6 +68,7 @@ interface RecallCacheRow {
   model?: string;
   manufacturer?: string;
   recall_year?: number | null;
+  model_years?: string | null;
 }
 
 async function translateRecalls(recalls: RecallFields[]): Promise<RecallFields[]> {
@@ -195,12 +199,43 @@ async function getUsRecalls(req: NextRequest): Promise<NextResponse> {
     const inYearRange = (y: number | null | undefined) =>
       y == null || !yearNums.length || (y >= Math.min(...yearNums) && y <= Math.max(...yearNums));
     const loadCached = () => dbAll<RecallCacheRow>(
-      `SELECT c.* FROM recalls_cache c
+      `SELECT c.*, (SELECT m.model_years FROM recalls_cache_models m
+                     WHERE m.id = c.id AND m.make = ? AND m.model = ?) AS model_years
+       FROM recalls_cache c
        WHERE c.id IN (SELECT id FROM recalls_cache_models WHERE make = ? AND model = ?)
           OR (c.make = ? AND c.model = ?)
        ORDER BY c.date DESC`,
       make.toLowerCase(), model.toLowerCase(), make.toLowerCase(), model.toLowerCase(),
+      make.toLowerCase(), model.toLowerCase(),
     ).catch(() => [] as RecallCacheRow[]);
+
+    // Every model year each campaign covers. NHTSA lists a campaign once per model year it
+    // affects, so a 2013-2016 recall must count in all four years, not only the first.
+    const yearsById = new Map<string, Set<number>>();
+    const addYears = (id: string, ys: number[]) => {
+      if (!yearsById.has(id)) yearsById.set(id, new Set());
+      for (const y of ys) yearsById.get(id)!.add(y);
+    };
+    batches.forEach((b, i) => {
+      if (!b.ok) return;
+      for (const rec of b.results) {
+        const y = parseInt(rec.ModelYear || queryYears[i]);
+        if (rec.NHTSACampaignNumber && !isNaN(y)) addYears(rec.NHTSACampaignNumber, [y]);
+      }
+    });
+    // Cached campaigns: the model years the hourly cron stored for this model.
+    const cachedYears = (c: RecallCacheRow): number[] => {
+      const ys = parseModelYears(c.model_years, yearNums);
+      if (ys.length || c.model_years) return ys;
+      return c.recall_year != null && inYearRange(c.recall_year) ? [c.recall_year] : [];
+    };
+    const keepCached = (c: RecallCacheRow) => cachedYears(c).length > 0 || (c.recall_year == null && !c.model_years);
+    const withYears = (list: Recall[]): Recall[] => list.map(rc => {
+      const set = yearsById.get(rc.id);
+      if (!set?.size) return rc;
+      const ys = [...set].sort((a, b) => a - b);
+      return { ...rc, year: ys[0], years: ys };
+    });
     const okCache = partial ? 'no-store' : 'public, s-maxage=86400, stale-while-revalidate=604800';
 
     // Deduplicate + sort newest first
@@ -214,8 +249,9 @@ async function getUsRecalls(req: NextRequest): Promise<NextResponse> {
     // ReportReceivedDate is DD/MM/YYYY - sort on a YYYYMMDD key, not new Date().
     if (partial && unique.length > 0) {
       for (const c of await loadCached()) {
-        if (seen.has(c.id) || !inYearRange(c.recall_year)) continue;
+        if (seen.has(c.id) || !keepCached(c)) continue;
         seen.add(c.id);
+        addYears(c.id, cachedYears(c));
         unique.push({
           NHTSACampaignNumber: c.id,
           ModelYear: c.recall_year != null ? String(c.recall_year) : undefined,
@@ -235,7 +271,8 @@ async function getUsRecalls(req: NextRequest): Promise<NextResponse> {
     if (unique.length === 0) {
       // NHTSA returned nothing (or failed). Fall back to our own recalls_cache so the
       // tab stays consistent with the rest of the page, and never CDN-cache an empty result.
-      const rows = (await loadCached()).filter(r => inYearRange(r.recall_year));
+      const rows = (await loadCached()).filter(keepCached);
+      for (const c of rows) addYears(c.id, cachedYears(c));
       const recalls: Recall[] = rows.map(c => {
         const isEnLoc = locale === 'en';
         const compEn = c.component_en || '';
@@ -251,7 +288,7 @@ async function getUsRecalls(req: NextRequest): Promise<NextResponse> {
           manufacturer: c.manufacturer ?? '',
         };
       });
-      return NextResponse.json({ recalls }, { headers: { 'Cache-Control': 'no-store' } });
+      return NextResponse.json({ recalls: withYears(recalls) }, { headers: { 'Cache-Control': 'no-store' } });
     }
 
     // Link every campaign NHTSA listed for this model to it, so campaigns shared by
@@ -324,7 +361,7 @@ async function getUsRecalls(req: NextRequest): Promise<NextResponse> {
           manufacturer: r.Manufacturer  ?? '',
         };
       });
-      return NextResponse.json({ recalls }, {
+      return NextResponse.json({ recalls: withYears(recalls) }, {
         headers: { 'Cache-Control': okCache },
       });
     }
@@ -414,7 +451,7 @@ async function getUsRecalls(req: NextRequest): Promise<NextResponse> {
         };
       });
 
-    return NextResponse.json({ recalls }, {
+    return NextResponse.json({ recalls: withYears(recalls) }, {
       headers: { 'Cache-Control': okCache },
     });
   } catch (err) {

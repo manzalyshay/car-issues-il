@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import type { Recall } from '@/app/api/recalls/route';
-import { ilRecallYears } from '@/lib/recallYears';
+import { ilRecallYears, usRecallYears, usYearLabel } from '@/lib/recallYears';
 
 const COLOR_A = '#22d3ee'; // cyan
 const COLOR_B = '#a78bfa'; // purple
@@ -32,7 +32,7 @@ function RecallsYearChart({ recalls1, recalls2, name1, name2, isHe }: {
     const covered = lastYears();
     for (const r of recalls) {
       // Israeli notices have a production window instead of a model year
-      const ys = r.source === 'il' ? ilRecallYears(r, covered) : r.year ? [r.year] : [];
+      const ys = r.source === 'il' ? ilRecallYears(r, covered) : usRecallYears(r);
       for (const y of ys) m.set(y, (m.get(y) ?? 0) + 1);
     }
     return m;
@@ -246,7 +246,7 @@ export default function RecallsCompare({ make1, model1, name1, make2, model2, na
                         fontSize: '0.72rem', lineHeight: 1.4,
                       }}>
                         <div style={{ fontWeight: 700, color: 'var(--text)', marginBottom: 2 }}>
-                          {r.source === 'il' ? 'ישראל · ' : r.year ? `${r.year} · ` : ''}{r.source === 'il' && (!r.component || r.component === 'אחר') && r.summary
+                          {r.source === 'il' ? 'ישראל · ' : usYearLabel(r) ? `${usYearLabel(r)} · ` : ''}{r.source === 'il' && (!r.component || r.component === 'אחר') && r.summary
                             // "אחר" (other) says nothing - show the start of the fault text instead
                             ? (r.summary.length > 60 ? `${r.summary.slice(0, 60).replace(/\s+\S*$/, '')}…` : r.summary)
                             : r.component || (isHe ? 'קריאת שירות' : 'Recall')}

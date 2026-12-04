@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { Recall } from '@/app/api/recalls/route';
 import { useLocale } from '@/lib/localeContext';
+import { usYearLabel } from '@/lib/recallYears';
 
 export type ZoneId = 'engine' | 'cabin' | 'rear' | 'brakes' | 'electrical';
 
@@ -296,7 +297,7 @@ export default function CarDiagramRecalls({ recalls }: Props) {
               {activeRecalls.slice(0, 5).map(r => (
                 <li key={r.id} style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'flex', gap: 6, alignItems: 'flex-start' }}>
                   <span style={{ color: 'var(--accent)', flexShrink: 0, marginTop: 1 }}>›</span>
-                  <span>{r.component}{r.year ? ` (${r.year})` : ''}</span>
+                  <span>{r.component}{usYearLabel(r) ? ` (${usYearLabel(r)})` : ''}</span>
                 </li>
               ))}
               {activeRecalls.length > 5 && (
