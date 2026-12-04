@@ -8,7 +8,7 @@ import { searchCars } from '@/lib/carSearch';
 import { useMotoSearchIndex, toSearchable, searchHitHref } from '@/lib/motoSearch';
 import { newsPath } from '@/lib/newsSlug';
 import NewsImage from '@/components/NewsImage';
-import { sizedImageUrl } from '@/lib/imageSizing';
+import { sizedImageUrl, ownImageUrl } from '@/lib/imageSizing';
 import { pick, localHref } from '@/lib/i18n';
 import type { HomeIssue } from '@/lib/homeIssues';
 
@@ -533,7 +533,7 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
                     {/* Logo */}
                     <span style={{ flexShrink: 0, width: 40, height: 40, borderRadius: 10, border: '1px solid #e4e9f2', background: '#f7f9fd', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
                       {rv.logoUrl
-                        ? <img src={rv.logoUrl} alt={rv.makeEn} style={{ width: 28, height: 28, objectFit: 'contain' }} />
+                        ? <img src={ownImageUrl(rv.logoUrl)} alt={rv.makeEn} style={{ width: 28, height: 28, objectFit: 'contain' }} />
                         : <span style={{ fontSize: 18 }}>🚗</span>
                       }
                     </span>
@@ -636,7 +636,7 @@ function CarAvatar({ src: photo, logoUrl, size, ring, border }: { src: string | 
     <span style={{ flex: 'none', width: size, height: size, borderRadius: '50%', padding: ring ? 2 : 0, background: ring ?? 'transparent', display: 'block', boxSizing: 'border-box' }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={src ?? logoUrl}
+        src={ownImageUrl(src ?? logoUrl)}
         onError={() => setFailed(true)}
         alt=""
         loading="lazy"

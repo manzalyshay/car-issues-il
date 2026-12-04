@@ -1,5 +1,5 @@
 import { dbAll } from './db';
-import { sizedImageUrl, scaledHeight, snapToThumbnailStep } from './imageSizing';
+import { sizedCommonsUrl, scaledHeight, snapToThumbnailStep } from './imageSizing';
 
 export interface CarImage {
   id: string;
@@ -234,7 +234,7 @@ export async function getOgImage(makeSlug: string, modelSlug: string, year?: num
   const img = images[0];
   if (!img) return null;
   const actualWidth = snapToThumbnailStep(OG_WIDTH);
-  const url = sizedImageUrl(img.thumbnail_url ?? img.url, OG_WIDTH) ?? img.url;
+  const url = sizedCommonsUrl(img.thumbnail_url ?? img.url, OG_WIDTH) ?? img.url;
   const height = (img.width && img.height) ? scaledHeight(img.width, img.height, actualWidth) : 630;
   return { url, width: actualWidth, height };
 }

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/authContext';
 import { useLocale } from '@/lib/localeContext';
 import { supabase } from '@/lib/supabase';
+import { ownImageUrl } from '@/lib/imageSizing';
 
 interface CarImageData {
   id: string;
@@ -42,7 +43,7 @@ export default function YearHero({ makeSlug, modelSlug, year, makeNameHe, modelN
 
   // Pick the first non-hidden image
   const current = images.find(img => !hiddenIds.has(img.id));
-  const imgUrl = current ? (current.thumbnail_url ?? current.url) : null;
+  const imgUrl = current ? ownImageUrl(current.thumbnail_url ?? current.url) : null;
 
   const handleFlag = async (reason: string) => {
     if (!current) return;

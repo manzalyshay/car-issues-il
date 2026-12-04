@@ -5,7 +5,7 @@ import type { CarImage } from '@/lib/carImages';
 import { useAuth } from '@/lib/authContext';
 import { supabase } from '@/lib/supabase';
 import { useLocale } from '@/lib/localeContext';
-import { sizedImageUrl } from '@/lib/imageSizing';
+import { sizedImageUrl, ownImageUrl } from '@/lib/imageSizing';
 
 const GRID_WIDTH = 460;
 const LIGHTBOX_WIDTH = 1920;
@@ -159,7 +159,7 @@ export default function CarImagesTab({ images: initialImages, makeNameHe, modelN
             <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={flagTarget.thumbnail_url ?? flagTarget.url}
+                src={ownImageUrl(flagTarget.thumbnail_url ?? flagTarget.url)}
                 alt=""
                 style={{ width: 80, height: 60, objectFit: 'cover', borderRadius: 6, flexShrink: 0 }}
               />

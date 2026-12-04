@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Car3DViewer from './Car3DViewer';
 import type { SketchfabModel } from '@/lib/sketchfab';
 import type { CarImage } from '@/lib/carImages';
+import { ownImageUrl } from '@/lib/imageSizing';
 
 interface Props {
   sketchfabModel: SketchfabModel | null;
@@ -41,7 +42,7 @@ export default function GalleryViewer({ sketchfabModel, carImages, makeSlug, mod
         ) : active !== 'fab' && hasImages ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={carImages[active as number].thumbnail_url ?? carImages[active as number].url}
+            src={ownImageUrl(carImages[active as number].thumbnail_url ?? carImages[active as number].url)}
             alt={altText}
             loading="lazy"
             style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
@@ -97,7 +98,7 @@ export default function GalleryViewer({ sketchfabModel, carImages, makeSlug, mod
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={item.img.thumbnail_url ?? item.img.url}
+                  src={ownImageUrl(item.img.thumbnail_url ?? item.img.url)}
                   alt=""
                   loading="lazy"
                   style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
