@@ -1,5 +1,5 @@
 import { headers } from 'next/headers';
-import { EN_CHILD_SITEMAPS, enChildSitemap, isEnHost, urlsetXml, xmlResponse, ruSitemapEntries, type EnChildSitemap } from '@/lib/sitemapData';
+import { EN_CHILD_SITEMAPS, enChildSitemap, isEnHost, isLegacyNetHost, toLegacyNet, urlsetXml, xmlResponse, ruSitemapEntries, type EnChildSitemap } from '@/lib/sitemapData';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,5 +13,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ name: s
   if (!isEnHost(host) || !name.endsWith('.xml') || !EN_CHILD_SITEMAPS.includes(child)) {
     return new Response('Not found', { status: 404 });
   }
-  return xmlResponse(urlsetXml(await enChildSitemap(child)));
+  const entries = await enChildSitemap(child);
+  return xmlResponse(urlsetXml(isLegacyNetHost(host) ? toLegacyNet(entries) : entries));
 }
