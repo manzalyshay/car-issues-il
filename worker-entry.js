@@ -30,7 +30,7 @@ async function recordDispatch(env, cron, path, status, ok, note) {
 // ── Page-view log (internal analytics, D1 page_visits) ──────────────────────
 // Logs human HTML page views only: GET document requests, no /api, /_next, files or bots.
 // Written in ctx.waitUntil so it never delays the response; failures are swallowed.
-const VISIT_RETENTION_DAYS = 90;
+// Rows are kept with no automatic deletion (owner's decision, 2026-12-04).
 const VISIT_BOT_UA = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|whatsapp|telegram|curl|wget|python|go-http|axios|node-fetch|httpclient|java\/|monitor|uptime|lightpanda|carissues-qa/i;
 const VISIT_HOSTS = /(^|\.)carissues\.(co\.il|net)$/;
 
@@ -129,10 +129,6 @@ async function logVisit(env, request, url) {
       device, os, browser, ua.slice(0, 400),
       (request.headers.get("accept-language") || "").slice(0, 40) || null,
     ).run();
-    if (Math.random() < 0.005) {
-      await env.DB.prepare(`DELETE FROM page_visits WHERE created_at < datetime('now', ?)`)
-        .bind(`-${VISIT_RETENTION_DAYS} days`).run();
-    }
   } catch (err) {
     console.error("[page_visits] log failed", err);
   }
