@@ -11,8 +11,9 @@
  *     for a short-lived link and returns the file from our own origin, so the AR viewers
  *     get a stable URL with the right content type. The file is rescaled on the way to
  *     the car's real length, upright and on the floor (src/lib/arScale.ts).
- * Files and check results are kept in the edge Cache API, so a model is pulled from
- * Sketchfab at most once per edge location while the cache holds it.
+ * Files and check results are kept in the edge Cache API. Scaled files are also stored in
+ * R2 (ar-models/ in the Worker's existing bucket), so after the first download a model is
+ * served from R2 everywhere and never needs Sketchfab (or its download quota) again.
  * Needs the SKETCHFAB_TOKEN Worker secret (a Sketchfab API token).
  */
 import { NextRequest, NextResponse } from 'next/server';
@@ -36,6 +37,21 @@ const CHECK_FAIL_TTL_S = 10 * 60;
 const QUOTA_TTL_S = 15 * 60;
 const QUOTA_KEY = new Request('https://ar-cache.carissues.internal/quota-v1');
 const BROWSER_CHECK_TTL_S = 5 * 60;
+
+// Minimal R2 types (the project does not pull in @cloudflare/workers-types).
+interface R2Object { body: ReadableStream<Uint8Array>; size: number }
+interface R2Bucket {
+  get(key: string): Promise<R2Object | null>;
+  head(key: string): Promise<unknown | null>;
+  put(key: string, value: ArrayBuffer | Uint8Array, opts?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
+}
+
+function arBucket(): R2Bucket | null {
+  try {
+    return (getCloudflareContext().env as unknown as { NEXT_INC_CACHE_R2_BUCKET?: R2Bucket }).NEXT_INC_CACHE_R2_BUCKET ?? null;
+  } catch { return null; }
+}
+const r2Key = (uid: string, f: ArFormat) => `ar-models/v2/${uid}.${f}`;
 
 function edgeCache(): Cache | null {
   return typeof caches !== 'undefined' && 'default' in caches
@@ -173,9 +189,12 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ uid
         headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${ok === null ? CHECK_FAIL_TTL_S : CHECK_TTL_S}` },
       })) ?? Promise.resolve());
     }
-    // Files already cached here are served without Sketchfab, so the quota does not hide them.
+    // Files already cached here or stored in R2 are served without Sketchfab, so the quota
+    // does not hide them.
+    const bucket = arBucket();
     const isCached = async (f: ArFormat) =>
-      !!(await cache?.match(new Request(`https://ar-cache.carissues.internal/v2/${uid}.${f}`)));
+      !!(await cache?.match(new Request(`https://ar-cache.carissues.internal/v2/${uid}.${f}`))) ||
+      !!(await bucket?.head(r2Key(uid, f)).catch(() => null));
     let glb = false, usdz = false;
     if (ok) {
       [glb, usdz] = await Promise.all([isCached('glb'), isCached('usdz')]);
@@ -193,6 +212,24 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ uid
   const cacheKey = new Request(`https://ar-cache.carissues.internal/v2/${uid}.${format}`);
   const cached = await cache?.match(cacheKey);
   if (cached) return cached;
+
+  const headers = new Headers({
+    'Content-Type': CONTENT_TYPES[format],
+    'Cache-Control': `public, max-age=${FILE_TTL_S}, immutable`,
+    'Content-Disposition': `inline; filename="${uid}.${format}"`,
+    'Access-Control-Allow-Origin': '*',
+  });
+
+  // Stored in R2 by an earlier download: serve it and warm this location's cache.
+  const bucket = arBucket();
+  const stored = await bucket?.get(r2Key(uid, format)).catch(() => null);
+  if (stored) {
+    const h = new Headers(headers);
+    h.set('Content-Length', String(stored.size));
+    const [toClient, toCache] = stored.body.tee();
+    if (cache) waitUntil(cache.put(cacheKey, new Response(toCache, { headers: h })));
+    return new Response(toClient, { headers: h });
+  }
 
   const links = await getDownloadLinks(uid).catch(() => null);
   if (links === null && lastDownloadStatus === 429) waitUntil(setQuota(cache, 'blocked'));
@@ -214,12 +251,6 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ uid
   }
 
   const targetLength = carLengthForCategory(known.category);
-  const headers = new Headers({
-    'Content-Type': CONTENT_TYPES[format],
-    'Cache-Control': `public, max-age=${FILE_TTL_S}, immutable`,
-    'Content-Disposition': `inline; filename="${uid}.${format}"`,
-    'Access-Control-Allow-Origin': '*',
-  });
 
   let body: ReadableStream<Uint8Array> | Uint8Array<ArrayBuffer>;
   try {
@@ -246,12 +277,19 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ uid
     return NextResponse.json({ error: 'could not prepare AR file' }, { status: 502 });
   }
 
-  if (!cache) return new Response(body, { headers });
+  const store = (bytes: Uint8Array | ArrayBuffer) =>
+    bucket?.put(r2Key(uid, format), bytes, { httpMetadata: { contentType: CONTENT_TYPES[format] } })
+      .catch(err => console.error('AR R2 put failed', uid, format, err));
   if (body instanceof Uint8Array) {
-    waitUntil(cache.put(cacheKey, new Response(body, { headers })));
+    if (cache) waitUntil(cache.put(cacheKey, new Response(body, { headers })));
+    if (bucket) waitUntil(store(body) ?? Promise.resolve());
     return new Response(body, { headers });
   }
-  const [toClient, toCache] = body.tee();
-  waitUntil(cache.put(cacheKey, new Response(toCache, { headers })));
+  const [toClient, rest] = body.tee();
+  const [toCache, toR2] = rest.tee();
+  if (cache) waitUntil(cache.put(cacheKey, new Response(toCache, { headers })));
+  else toCache.cancel().catch(() => {});
+  if (bucket) waitUntil(new Response(toR2).arrayBuffer().then(store));
+  else toR2.cancel().catch(() => {});
   return new Response(toClient, { headers });
 }
