@@ -1,4 +1,5 @@
 import { dbAll, dbFirst, dbRun } from './db';
+import { readStored, writeStoredLater, storeKey } from './r2Store';
 
 const DATA_GOV_URL       = 'https://data.gov.il/api/3/action/datastore_search';
 const RESOURCE_ID        = '053cea08-09bc-40ec-8f7a-156f0677aff3';
@@ -510,7 +511,27 @@ async function lookupFallback(plate: string, plateNum: number): Promise<Vehicle 
   };
 }
 
+/**
+ * Looks the plate up live; every vehicle found is also kept in our store, and served from
+ * there when data.gov.il fails, so a lookup that worked once keeps working.
+ */
 export async function lookupVehicle(rawPlate: string): Promise<LookupResult> {
+  const plate = rawPlate.replace(/\D/g, '');
+  const result = await lookupVehicleLive(rawPlate);
+  if (plate.length < 5 || plate.length > 8) return result;
+  const key = storeKey('vehicle-lookup', 'v1', plate);
+  if (result.status === 'found') {
+    writeStoredLater(key, { savedAt: new Date().toISOString(), vehicle: result.vehicle });
+    return result;
+  }
+  if (result.status === 'error') {
+    const stored = await readStored<{ vehicle: Extract<LookupResult, { status: 'found' }>['vehicle'] }>(key);
+    if (stored?.vehicle) return { status: 'found', vehicle: stored.vehicle };
+  }
+  return result;
+}
+
+async function lookupVehicleLive(rawPlate: string): Promise<LookupResult> {
   const plate = rawPlate.replace(/\D/g, '');
   if (plate.length < 5 || plate.length > 8) return { status: 'not_found' };
 

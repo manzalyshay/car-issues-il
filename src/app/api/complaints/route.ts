@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { readStored, writeStoredLater, storeKey } from '@/lib/r2Store';
 
 export interface NHTSAComplaint {
   odiNumber: number;
@@ -38,9 +39,16 @@ export async function GET(request: Request) {
           `https://api.nhtsa.gov/complaints/complaintsByVehicle?make=${encodeURIComponent(make)}&model=${encodeURIComponent(model)}&modelYear=${year}`,
           { signal: AbortSignal.timeout(8000) }
         )
-          .then(r => r.json())
-          .then(d => (d.results ?? []) as NHTSAComplaint[])
-          .catch(() => [] as NHTSAComplaint[])
+          .then(async r => {
+            // NHTSA answers "no complaints" with HTTP 400 and Count 0; anything else non-2xx failed
+            const d = await r.json() as { Count?: number; results?: NHTSAComplaint[] };
+            if (!r.ok && d?.Count !== 0) throw new Error(`HTTP ${r.status}`);
+            const list = d.results ?? [];
+            writeStoredLater(storeKey('complaints', 'v1', make, model, year), list);
+            return list;
+          })
+          // NHTSA down or slow: use our saved copy of this model year
+          .catch(async () => (await readStored<NHTSAComplaint[]>(storeKey('complaints', 'v1', make, model, year))) ?? [])
       )
     );
 
