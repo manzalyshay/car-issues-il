@@ -3,11 +3,12 @@
 /**
  * Shows a car's 3D model from our own copy (the GLB stored in R2 by the AR route) instead of
  * the Sketchfab embed, so the model stays on the page even if Sketchfab removes it.
- * The GLB is 10-15MB, so nothing loads until the visitor taps: the car photo and a button
- * fill the slot meanwhile. The viewer is Google's <model-viewer>, loaded on that tap from a
+ * It loads by itself once the viewer is on screen and the page has finished loading (the
+ * parent sets autoStart then, as it did for the Sketchfab embed); the car photo fills the
+ * slot meanwhile. A failed load shows a retry button. The viewer is Google's <model-viewer>, loaded on that tap from a
  * pinned CDN build (it bundles its own three.js, so it doesn't clash with the site's).
  */
-import { createElement, useState } from 'react';
+import { createElement, useEffect, useState } from 'react';
 
 const MODEL_VIEWER_SRC = 'https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js';
 let loading: Promise<void> | null = null;
@@ -32,9 +33,11 @@ interface Props {
   author: string | null;
   posterUrl: string | null;
   isHe: boolean;
+  /** Start loading (the parent sets it when the viewer is on screen after page load). */
+  autoStart: boolean;
 }
 
-export default function OwnModelViewer({ uid, modelName, author, posterUrl, isHe }: Props) {
+export default function OwnModelViewer({ uid, modelName, author, posterUrl, isHe, autoStart }: Props) {
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
 
   const start = () => {
@@ -42,11 +45,20 @@ export default function OwnModelViewer({ uid, modelName, author, posterUrl, isHe
     loadModelViewer().then(() => setState('ready'), () => setState('error'));
   };
 
+  useEffect(() => {
+    if (!autoStart) return;
+    let cancelled = false;
+    loadModelViewer().then(() => !cancelled && setState('ready'), () => !cancelled && setState('error'));
+    return () => { cancelled = true; };
+  }, [autoStart]);
+
   return (
     <div style={{ position: 'absolute', inset: 0 }}>
       {state === 'ready' && createElement('model-viewer', {
         src: `/api/ar/${uid}/model.glb`,
         alt: `${modelName} 3D`,
+        // The car photo stays up while the 10-15MB model downloads
+        ...(posterUrl ? { poster: posterUrl } : {}),
         'camera-controls': true,
         'auto-rotate': true,
         'touch-action': 'pan-y',
@@ -59,11 +71,11 @@ export default function OwnModelViewer({ uid, modelName, author, posterUrl, isHe
         <button
           type="button"
           onClick={start}
-          disabled={state === 'loading'}
+          disabled={state !== 'error'}
           aria-label={isHe ? `הצג את ${modelName} בתלת מימד` : `View ${modelName} in 3D`}
           style={{
             position: 'absolute', inset: 0, width: '100%', height: '100%', padding: 0,
-            border: 'none', cursor: state === 'loading' ? 'wait' : 'pointer', background: '#111',
+            border: 'none', cursor: state === 'error' ? 'pointer' : 'default', background: '#111',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}
         >
@@ -77,11 +89,9 @@ export default function OwnModelViewer({ uid, modelName, author, posterUrl, isHe
             padding: '10px 18px', borderRadius: 999, background: 'rgba(0,0,0,0.65)',
             border: '1px solid rgba(255,255,255,0.25)', color: '#fff', fontWeight: 700, fontSize: '0.9rem',
           }}>
-            {state === 'loading'
-              ? (isHe ? 'טוען מודל…' : 'Loading model…')
-              : state === 'error'
-                ? (isHe ? 'לא נטען, נסו שוב' : "Couldn't load, try again")
-                : (isHe ? '🔷 הצג בתלת מימד' : '🔷 View in 3D')}
+            {state === 'error'
+              ? (isHe ? 'לא נטען, נסו שוב' : "Couldn't load, try again")
+              : `🔷 ${modelName}`}
           </span>
         </button>
       )}

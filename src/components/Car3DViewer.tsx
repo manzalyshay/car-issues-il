@@ -104,7 +104,7 @@ export default function Car3DViewer({ uid, modelName, makeSlug, modelSlug, carIm
     <div ref={wrapRef} style={{ position: 'relative', width: '100%', height: '100%', minHeight: 220, overflow: 'hidden', background: '#111' }}>
       {/* iframe mounts after page load when on screen; hidden until ready */}
       {useOwn && (
-        <OwnModelViewer uid={uid} modelName={modelName} author={own?.author ?? null} posterUrl={previewImage} isHe={locale !== 'en'} />
+        <OwnModelViewer uid={uid} modelName={modelName} author={own?.author ?? null} posterUrl={previewImage} isHe={locale !== 'en'} autoStart={shouldMount} />
       )}
       {shouldMount && own !== null && !useOwn && <iframe
         ref={iframeRef}
