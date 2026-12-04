@@ -125,7 +125,7 @@ export default async function PrivacyPage() {
             <div style={SECTION_STYLE}>
               <h2 style={H2_STYLE}>9. Data Retention</h2>
               <p style={P_STYLE}>
-                We retain personal information as long as the account is active, or as required for managing legal disputes, enforcing agreements, and complying with legal requirements. Upon account deletion, personally identifying information will be removed within 30 days. Vehicle-lookup records (including IP address and location) are deleted automatically after 90 days.
+                We retain personal information as long as the account is active, or as required for managing legal disputes, enforcing agreements, and complying with legal requirements. Upon account deletion, personally identifying information will be removed within 30 days. Vehicle-lookup records and page-visit records (including IP address and location) are retained for usage statistics and to protect the service, with no fixed deletion date.
               </p>
             </div>
 
@@ -260,7 +260,7 @@ export default async function PrivacyPage() {
             <p style={P_STYLE}>
               אנו שומרים מידע אישי כל עוד החשבון פעיל, או כנדרש לצורך ניהול סכסוכים משפטיים,
               אכיפת הסכמים ועמידה בדרישות חוקיות. עם מחיקת חשבון, מידע אישי מזהה יוסר תוך 30 יום.
-              רשומות של בדיקות רכב (כולל כתובת IP ומיקום) נמחקות אוטומטית לאחר 90 יום.
+              רשומות של בדיקות רכב ושל ביקורים באתר (כולל כתובת IP ומיקום) נשמרות לצורך סטטיסטיקות שימוש והגנה על השירות, ללא מועד מחיקה קבוע.
             </p>
           </div>
 

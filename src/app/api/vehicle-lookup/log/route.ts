@@ -7,7 +7,8 @@
  * Called by the lookup page after results are shown, so it captures every search even
  * when the lookup result itself is served from the CDN cache.
  *
- * Personal data: rows are deleted after RETENTION_DAYS (see privacy policy).
+ * Personal data: rows are kept with no automatic deletion (owner's decision, 2026-12-04;
+ * the privacy policy says so).
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
@@ -16,7 +17,6 @@ import { loggedVehicle } from '@/lib/lookupLogVehicle';
 
 export const dynamic = 'force-dynamic';
 
-const RETENTION_DAYS = 90;
 const BOT_UA = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|whatsapp|telegram/i;
 
 function parseUa(ua: string) {
@@ -76,10 +76,6 @@ export async function POST(req: NextRequest) {
       (host.includes('carissues.net') || host.startsWith('en.')) ? 'en' : 'he',
       car.make, car.model, car.year, car.json,
     );
-    // Retention: occasionally purge rows older than RETENTION_DAYS (cheap, indexed on created_at)
-    if (Math.random() < 0.02) {
-      await dbRun(`DELETE FROM vehicle_lookup_log WHERE created_at < datetime('now', ?)`, `-${RETENTION_DAYS} days`);
-    }
   } catch (err) {
     console.error('[vehicle-lookup/log]', err);
     return NextResponse.json({ ok: false }, { status: 500 });
