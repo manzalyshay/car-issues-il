@@ -6,7 +6,8 @@
  *
  * - Wikimedia car photos: stored once in Cloudinary (a compressed 1280px copy), then the
  *   request is redirected to a Cloudinary URL resized and compressed for the asked width
- *   (q_auto, f_auto: WebP/AVIF). Only two widths are made per photo, to stay inside the
+ *   (q_auto, f_auto: WebP/AVIF). We download the photo and send the file itself, because
+ *   Wikimedia rate-limits Cloudinary's fetcher. Only two widths are made per photo, to stay inside the
  *   free plan's transformation credits.
  * - Make logos (simpleicons SVG): small, so we keep them in R2 and serve them directly.
  */
@@ -82,9 +83,22 @@ async function claimDailySlot(): Promise<boolean> {
   return !!row;
 }
 
-async function uploadToCloudinary(file: string, publicId: string): Promise<boolean> {
+/** Wikimedia rate-limits Cloudinary's own fetcher (429), so we download the photo ourselves. */
+async function download(url: string): Promise<Blob | null> {
+  try {
+    const res = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15000) });
+    const type = res.headers.get('content-type') ?? '';
+    if (!res.ok || !type.startsWith('image/')) return null;
+    const blob = await res.blob();
+    return blob.size > 0 && blob.size <= 10 * 1024 * 1024 ? blob : null;  // free plan: 10MB max
+  } catch {
+    return null;
+  }
+}
+
+async function uploadToCloudinary(file: Blob, publicId: string): Promise<boolean> {
   const form = new FormData();
-  form.append('file', file);
+  form.append('file', file, 'image');
   form.append('upload_preset', PRESET);
   form.append('public_id', publicId);
   try {
@@ -126,10 +140,13 @@ export async function GET(req: Request) {
     const marker = `img-cld/${publicId}`;
 
     let stored = !!(await bucket?.head(marker).catch(() => null));
-    if (!stored && await claimDailySlot()) {
-      stored = await uploadToCloudinary(commons.thumb, publicId)
-        || await uploadToCloudinary(commons.original, publicId);
-      if (stored) later(bucket?.put(marker, '1') ?? Promise.resolve());
+    if (!stored) {
+      const file = await download(commons.thumb) ?? await download(commons.original);
+      // A slot is only taken for a photo we actually have in hand
+      if (file && await claimDailySlot()) {
+        stored = await uploadToCloudinary(file, publicId);
+        if (stored) later(bucket?.put(marker, '1') ?? Promise.resolve());
+      }
     }
     if (!stored) {
       // Day's quota used, or Cloudinary unavailable: the source for now (not cached).
