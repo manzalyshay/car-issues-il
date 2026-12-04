@@ -222,7 +222,16 @@ export async function middleware(req: NextRequest) {
 
   // Never redirect crawlers / AI agents / SEO tools - they see the page they requested
   const ua = req.headers.get('user-agent') ?? '';
-  if (!ua || BOT_UA.test(ua)) return NextResponse.next();
+  if (!ua || BOT_UA.test(ua)) {
+    // ?clang=1 only sets the visitor's language cookie. Google indexed ~40 such duplicates;
+    // send crawlers to the clean URL so they fold into the canonical page.
+    if (searchParams.has('clang')) {
+      const clean = req.nextUrl.clone();
+      clean.searchParams.delete('clang');
+      return NextResponse.redirect(clean, { status: 301 });
+    }
+    return NextResponse.next();
+  }
 
   // If user explicitly toggled language (?clang=1), set a preference cookie and
   // serve the page directly (no redirect). Client-side JS cleans up the param.
