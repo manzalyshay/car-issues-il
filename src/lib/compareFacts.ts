@@ -38,6 +38,53 @@ const positiveMax = (trims: TrimSpecWithYear[], key: 'cargoLiters' | 'engineHp')
   return v.length ? Math.max(...v) : null;
 };
 
+/**
+ * Trunk figures that can be compared like for like. A 7-seater's listed trunk is usually the
+ * space behind the third row (e.g. Outlander 137 L) while a 5-seat version of another model
+ * lists the full boot (e.g. X-Trail e-Power 575 L), so the largest figure of each model is not
+ * comparable. Compare the versions with a seat count both models offer (the smallest such
+ * count); with no shared seat count there is no like-for-like figure.
+ */
+export interface ComparableCargo {
+  a: number | null;
+  b: number | null;
+  /** Seat count of the versions compared; null when seat counts are unknown. */
+  seats: number | null;
+  /** 6+ seats and both figures under 300 L: measured with every seat in use (third row up). */
+  allSeatsUp: boolean;
+  comparable: boolean;
+}
+
+export function comparableCargo(a: TrimSpecWithYear[], b: TrimSpecWithYear[]): ComparableCargo {
+  const bySeats = (trims: TrimSpecWithYear[]) => {
+    const m = new Map<number, number>();
+    for (const t of trims) {
+      if (typeof t.cargoLiters !== 'number' || t.cargoLiters <= 0 || typeof t.seatCount !== 'number' || t.seatCount <= 0) continue;
+      m.set(t.seatCount, Math.max(m.get(t.seatCount) ?? 0, t.cargoLiters));
+    }
+    return m;
+  };
+  const ma = bySeats(a), mb = bySeats(b);
+  const common = [...ma.keys()].filter((s) => mb.has(s)).sort((x, y) => x - y);
+  if (common.length) {
+    const seats = common[0];
+    const va = ma.get(seats)!, vb = mb.get(seats)!;
+    return { a: va, b: vb, seats, allSeatsUp: seats >= 6 && Math.max(va, vb) < 300, comparable: true };
+  }
+  const maxA = positiveMax(a, 'cargoLiters'), maxB = positiveMax(b, 'cargoLiters');
+  // Both seat counts known but different (a 5-seater vs a 7-seater): show each, crown neither
+  const comparable = !(ma.size && mb.size);
+  return { a: maxA, b: maxB, seats: null, allSeatsUp: false, comparable };
+}
+
+/** Short note on which versions a cargo comparison uses, e.g. "7 seats, all in use". */
+export function cargoBasisNote(c: ComparableCargo, lang: 'he' | 'en' | 'ru'): string | null {
+  if (!c.comparable) return { he: 'מספר מושבים שונה, אין השוואה ישירה', en: 'Different seat counts; not directly comparable', ru: 'Разное число мест, прямое сравнение невозможно' }[lang];
+  if (c.seats == null) return null;
+  if (c.allSeatsUp) return { he: `${c.seats} מושבים, כולם בשימוש`, en: `${c.seats} seats, all in use`, ru: `${c.seats} мест, все заняты` }[lang];
+  return { he: `גרסאות ${c.seats} מושבים`, en: `${c.seats}-seat versions`, ru: `версии на ${c.seats} мест` }[lang];
+}
+
 /** Relative difference below this counts as "about the same". */
 const NEAR = 0.02;
 const differ = (a: number, b: number, threshold = NEAR) => Math.abs(a - b) / Math.max(a, b) >= threshold;
@@ -58,7 +105,7 @@ export interface SideData {
 export interface UseCaseWinners {
   budget?: { win: 'a' | 'b'; cheap: number; dear: number };
   economy?: { win: 'a' | 'b'; kind: Consumption['kind']; best: number };
-  space?: { win: 'a' | 'b'; big: number; small: number };
+  space?: { win: 'a' | 'b'; big: number; small: number; basis: ComparableCargo };
   power?: { win: 'a' | 'b'; hp: number; otherHp: number };
   recalls?: { win: 'a' | 'b'; few: number; many: number };
   owners?: { win: 'a' | 'b'; avg: number; count: number };
@@ -76,8 +123,9 @@ export function useCaseWinners(a: SideData, b: SideData): UseCaseWinners {
     out.economy = { win: aWins ? 'a' : 'b', kind: w.kind, best: w.kind === 'electric' ? w.min : w.max };
   }
 
-  const sa = positiveMax(a.trims, 'cargoLiters'), sb = positiveMax(b.trims, 'cargoLiters');
-  if (sa && sb && differ(sa, sb, 0.05)) out.space = sa > sb ? { win: 'a', big: sa, small: sb } : { win: 'b', big: sb, small: sa };
+  const cargo = comparableCargo(a.trims, b.trims);
+  const sa = cargo.a, sb = cargo.b;
+  if (cargo.comparable && sa && sb && differ(sa, sb, 0.05)) out.space = sa > sb ? { win: 'a', big: sa, small: sb, basis: cargo } : { win: 'b', big: sb, small: sa, basis: cargo };
 
   const ha = positiveMax(a.trims, 'engineHp'), hb = positiveMax(b.trims, 'engineHp');
   if (ha && hb && differ(ha, hb, 0.08)) out.power = ha > hb ? { win: 'a', hp: ha, otherHp: hb } : { win: 'b', hp: hb, otherHp: ha };
@@ -123,9 +171,13 @@ export function compareSnippet(a: SideData, b: SideData, isEn: boolean): string 
   if (facts.length < 2 && w.recalls) facts.push(isEn
     ? { win: w.recalls.win, full: `the ${nm(w.recalls.win)} has fewer recalls (${w.recalls.few} vs ${w.recalls.many})`, also: `has fewer recalls (${w.recalls.few} vs ${w.recalls.many})` }
     : { win: w.recalls.win, full: `ל${nm(w.recalls.win)} פחות ריקולים (${w.recalls.few} מול ${w.recalls.many})`, also: `גם עם פחות ריקולים (${w.recalls.few} מול ${w.recalls.many})` });
-  if (facts.length < 2 && w.space) facts.push(isEn
-    ? { win: w.space.win, full: `the ${nm(w.space.win)} has the bigger trunk (${Math.round(w.space.big)} L)`, also: `has the bigger trunk (${Math.round(w.space.big)} L)` }
-    : { win: w.space.win, full: `ל${nm(w.space.win)} תא מטען גדול יותר (${Math.round(w.space.big)} ליטר)`, also: `גם בעל תא מטען גדול יותר (${Math.round(w.space.big)} ליטר)` });
+  if (facts.length < 2 && w.space) {
+    const basis = cargoBasisNote(w.space.basis, isEn ? 'en' : 'he');
+    const v = isEn ? `${Math.round(w.space.big)} L${basis ? `, ${basis}` : ''}` : `${Math.round(w.space.big)} ליטר${basis ? `, ${basis}` : ''}`;
+    facts.push(isEn
+      ? { win: w.space.win, full: `the ${nm(w.space.win)} has the bigger trunk (${v})`, also: `has the bigger trunk (${v})` }
+      : { win: w.space.win, full: `ל${nm(w.space.win)} תא מטען גדול יותר (${v})`, also: `גם בעל תא מטען גדול יותר (${v})` });
+  }
   if (facts.length < 2 && w.owners) facts.push(isEn
     ? { win: w.owners.win, full: `owners rate the ${nm(w.owners.win)} higher (${w.owners.avg.toFixed(1)}★, ${w.owners.count} reviews)`, also: `is rated higher by owners (${w.owners.avg.toFixed(1)}★)` }
     : { win: w.owners.win, full: `בעלי ${nm(w.owners.win)} מדרגים אותו גבוה יותר (${w.owners.avg.toFixed(1)}★, ${w.owners.count} ביקורות)`, also: `גם מדורג גבוה יותר בידי בעליו (${w.owners.avg.toFixed(1)}★)` });

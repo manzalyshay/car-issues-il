@@ -17,7 +17,7 @@ import { getTrimSpecs } from '@/lib/trimSpecsDb';
 import { getRecallsFromCache } from '@/lib/recallsDb';
 import { realItems } from '@/lib/faqData';
 import type { TrimSpecWithYear } from '@/lib/trimSpecsDb';
-import { consumptionOf, useCaseWinners, MIN_REVIEWS_TO_QUOTE } from '@/lib/compareFacts';
+import { consumptionOf, useCaseWinners, comparableCargo, cargoBasisNote, MIN_REVIEWS_TO_QUOTE } from '@/lib/compareFacts';
 import { getBaseUrl } from '@/lib/hostLocale';
 import { RU_COMPARE_PAIRS } from '@/data/ru-compare-pairs';
 import { resolvePairs } from '@/lib/comparePairs';
@@ -150,6 +150,9 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
 
   const consumptionA = consumptionOf(trimsA);
   const consumptionB = consumptionOf(trimsB);
+  // Trunk: like for like (same seat count), see comparableCargo
+  const cargoCmp = comparableCargo(trimsA, trimsB);
+  const cargoNote = cargoBasisNote(cargoCmp, isRu ? 'ru' : isEn ? 'en' : 'he');
   const fuelComparable = consumptionA !== null && consumptionB !== null && consumptionA.kind === consumptionB.kind;
   const fuelLowerBetter = consumptionA?.kind === 'electric' && consumptionB?.kind === 'electric';
   const formatConsumption = (value: NonNullable<typeof consumptionA>) => dec(value.min === value.max
@@ -162,7 +165,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     accel:    minVal(trimsA, 'acceleration'),
     topSpeed: maxVal(trimsA, 'topSpeedKmh'),
     fuel:     consumptionA?.score ?? null,
-    cargo:    maxVal(trimsA, 'cargoLiters'),
+    cargo:    cargoCmp.a,
     weight:   minVal(trimsA, 'curbWeightKg'),
     price:    minVal(trimsA, 'priceIls'),
   };
@@ -172,7 +175,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     accel:    minVal(trimsB, 'acceleration'),
     topSpeed: maxVal(trimsB, 'topSpeedKmh'),
     fuel:     consumptionB?.score ?? null,
-    cargo:    maxVal(trimsB, 'cargoLiters'),
+    cargo:    cargoCmp.b,
     weight:   minVal(trimsB, 'curbWeightKg'),
     price:    minVal(trimsB, 'priceIls'),
   };
@@ -217,7 +220,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     { key: 'accel',    label: tr({ he: '0-100 קמ"ש', en: '0-100 km/h', ru: '0–100 км/ч' }),    unit: tr({ he: 'שנ\'', en: 'sec', ru: 'с' }), note: lowerBetter, lowerBetter: true,  format: (v: number) => v.toFixed(1) },
     { key: 'topSpeed', label: tr({ he: "מהירות מקס'", en: 'Top Speed', ru: 'Макс. скорость' }), unit: tr({ he: 'קמ"ש', en: 'km/h', ru: 'км/ч' }), note: higherBetter, lowerBetter: false, format: (v: number) => Math.round(v).toString() },
     { key: 'fuel',     label: fuelLabel, unit: '', note: fuelComparable ? (fuelLowerBetter ? lowerBetter : higherBetter) : tr({ he: 'יחידות שונות, אין השוואה ישירה', en: 'Different units; not directly comparable', ru: 'Разные единицы, прямое сравнение невозможно' }), lowerBetter: fuelLowerBetter, format: (v: number) => v.toFixed(1) /* overridden in render */ },
-    { key: 'cargo',    label: tr({ he: 'תא מטען', en: 'Cargo Space', ru: 'Багажник' }),        unit: tr({ he: "ל'", en: 'L', ru: 'л' }), note: higherBetter, lowerBetter: false, format: (v: number) => Math.round(v).toString() },
+    { key: 'cargo',    label: tr({ he: 'תא מטען', en: 'Cargo Space', ru: 'Багажник' }),        unit: tr({ he: "ל'", en: 'L', ru: 'л' }), note: cargoNote ?? higherBetter, lowerBetter: false, format: (v: number) => Math.round(v).toString() },
     { key: 'weight',   label: tr({ he: 'משקל', en: 'Curb Weight', ru: 'Снаряжённая масса' }),  unit: tr({ he: 'ק"ג', en: 'kg', ru: 'кг' }), note: lowerBetter, lowerBetter: true,  format: (v: number) => Math.round(v).toString() },
   ];
   // Show rows even if only one side has data (show "אין נתון" for the other)
@@ -312,28 +315,30 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     return { sentence: a, faq: { q, a } };
   })() : null;
 
-  const spaceFact: Fact | null = cargoA !== null && cargoB !== null ? (() => {
+  const spaceFact: Fact | null = cargoA !== null && cargoB !== null && cargoCmp.comparable ? (() => {
     const q = tr({ he: `מי מרווח יותר, ${nameA} או ${nameB}?`, en: `Which is roomier, the ${nameA} or the ${nameB}?`, ru: `Кто просторнее: ${nameA} или ${nameB}?` });
+    // Seating configuration behind the figures, e.g. " (7 seats, all in use)"
+    const cfg = cargoNote ? ` (${cargoNote})` : '';
     const l = (v: number) => tr({ he: `${Math.round(v)} ליטר`, en: `${Math.round(v)} L`, ru: `${Math.round(v)} л` });
     if (nearlyEqual(cargoA, cargoB)) {
       const a = tr({
-        he: `תא המטען כמעט זהה בגודלו: ${l(cargoA)} ב${nameA} ו-${l(cargoB)} ב${nameB}.`,
-        en: `Their trunks are about the same size: ${l(cargoA)} in the ${nameA} and ${l(cargoB)} in the ${nameB}.`,
-        ru: `Багажники почти одинаковые: ${l(cargoA)} у ${nameA} и ${l(cargoB)} у ${nameB}.`,
+        he: `תא המטען כמעט זהה בגודלו${cfg}: ${l(cargoA)} ב${nameA} ו-${l(cargoB)} ב${nameB}.`,
+        en: `Their trunks are about the same size${cfg}: ${l(cargoA)} in the ${nameA} and ${l(cargoB)} in the ${nameB}.`,
+        ru: `Багажники почти одинаковые${cfg}: ${l(cargoA)} у ${nameA} и ${l(cargoB)} у ${nameB}.`,
       });
       return { sentence: a, faq: { q, a } };
     }
     const aWins = cargoA > cargoB;
     const [wn, wv, ln, lv] = aWins ? [nameA, cargoA, nameB, cargoB] : [nameB, cargoB, nameA, cargoA];
     const a = tr({
-      he: `לפי נפח תא המטען, ${wn} מרווח יותר: ${l(wv)} לעומת ${l(lv)} ב${ln}.`,
-      en: `By trunk volume, the ${wn} is roomier: ${l(wv)} compared with ${l(lv)} in the ${ln}.`,
-      ru: `По объёму багажника ${wn} просторнее: ${l(wv)} против ${l(lv)} у ${ln}.`,
+      he: `לפי נפח תא המטען${cfg}, ${wn} מרווח יותר: ${l(wv)} לעומת ${l(lv)} ב${ln}.`,
+      en: `By trunk volume${cfg}, the ${wn} is roomier: ${l(wv)} compared with ${l(lv)} in the ${ln}.`,
+      ru: `По объёму багажника${cfg} ${wn} просторнее: ${l(wv)} против ${l(lv)} у ${ln}.`,
     });
     const sentence = tr({
-      he: `ל${wn} תא מטען גדול יותר (${l(wv)} לעומת ${l(lv)}).`,
-      en: `The ${wn} has the bigger trunk (${l(wv)} vs ${l(lv)}).`,
-      ru: `У ${wn} багажник больше (${l(wv)} против ${l(lv)}).`,
+      he: `ל${wn} תא מטען גדול יותר (${l(wv)} לעומת ${l(lv)}${cargoNote ? `, ${cargoNote}` : ''}).`,
+      en: `The ${wn} has the bigger trunk (${l(wv)} vs ${l(lv)}${cargoNote ? `, ${cargoNote}` : ''}).`,
+      ru: `У ${wn} багажник больше (${l(wv)} против ${l(lv)}${cargoNote ? `, ${cargoNote}` : ''}).`,
     });
     return { sentence, faq: { q, a } };
   })() : null;
@@ -400,7 +405,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   }
   if (wins.space) useCases.push({
     icon: '🧳', label: tr({ he: 'למשפחה ולמטען', en: 'Family and luggage', ru: 'Для семьи и багажа' }), name: winName(wins.space.win),
-    why: tr({ he: `תא מטען גדול יותר (${Math.round(wins.space.big)} לעומת ${Math.round(wins.space.small)} ליטר)`, en: `bigger trunk (${Math.round(wins.space.big)} vs ${Math.round(wins.space.small)} L)`, ru: `багажник больше (${Math.round(wins.space.big)} против ${Math.round(wins.space.small)} л)` }),
+    why: tr({ he: `תא מטען גדול יותר (${Math.round(wins.space.big)} לעומת ${Math.round(wins.space.small)} ליטר${cargoNote ? `, ${cargoNote}` : ''})`, en: `bigger trunk (${Math.round(wins.space.big)} vs ${Math.round(wins.space.small)} L${cargoNote ? `, ${cargoNote}` : ''})`, ru: `багажник больше (${Math.round(wins.space.big)} против ${Math.round(wins.space.small)} л${cargoNote ? `, ${cargoNote}` : ''})` }),
   });
   if (wins.power) useCases.push({
     icon: '🏁', label: tr({ he: 'לביצועים', en: 'Performance', ru: 'Для динамики' }), name: winName(wins.power.win),
@@ -679,7 +684,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
                   const vA = perfA[stat.key];
                   const vB = perfB[stat.key];
                   // Don't award trophy if either side has no data
-                  const comparable = stat.key !== 'fuel' || fuelComparable;
+                  const comparable = stat.key === 'fuel' ? fuelComparable : stat.key === 'cargo' ? cargoCmp.comparable : true;
                   const winA = comparable && vA != null && vB != null && (stat.lowerBetter ? vA < vB : vA > vB);
                   const winB = comparable && vA != null && vB != null && (stat.lowerBetter ? vB < vA : vB > vA);
                   const tie  = comparable && vA != null && vB != null && vA === vB;

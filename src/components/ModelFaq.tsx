@@ -92,12 +92,30 @@ export function buildFaqs(props: Props): FaqItem[] {
   }
 
   // ── Cargo ────────────────────────────────────────────────────────────────────
-  const cargoVals = cur.map(t => t.cargoLiters).filter((v): v is number => within(v, PLAUSIBLE.cargoLiters));
+  // Stated per seat count: a 7-seater's listed trunk is the space behind the third row
+  // (e.g. 120 L) while a 5-seat version lists the full boot (e.g. 575 L).
+  const cargoTrims = cur.filter(t => within(t.cargoLiters, PLAUSIBLE.cargoLiters));
+  const cargoVals = cargoTrims.map(t => t.cargoLiters!);
+  /** 6+ seats and under 300 L: measured with every seat in use. */
+  const isAllSeatsUp = (seats: number | undefined, liters: number) => (seats ?? 0) >= 6 && liters < 300;
   if (cargoVals.length) {
-    const val = range(cargoVals);
+    const bySeats = new Map<number | null, number[]>();
+    for (const t of cargoTrims) {
+      const k = t.seatCount ?? null;
+      bySeats.set(k, [...(bySeats.get(k) ?? []), t.cargoLiters!]);
+    }
+    const groups = [...bySeats.entries()].sort((x, y) => (y[0] ?? 0) - (x[0] ?? 0));
+    const part = ([seats, vals]: [number | null, number[]]) => {
+      const val = range(vals);
+      if (seats == null) return isEn ? `${val} liters` : `${val} ליטר`;
+      if (vals.every(v => isAllSeatsUp(seats, v))) return isEn ? `${val} liters with all ${seats} seats in use` : `${val} ליטר כשכל ${seats} המושבים בשימוש`;
+      return isEn ? `${val} liters in the ${seats}-seat versions` : `${val} ליטר בגרסאות ${seats} המושבים`;
+    };
+    const parts = groups.map(part);
+    const joined = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')}${isEn ? ' and ' : ' ו-'}${parts[parts.length - 1]}`;
     faqs.push(isEn
-      ? { q: `What is the trunk/cargo size of the ${carEn}?`, a: `The ${carEn} has a cargo capacity of ${val} liters.` }
-      : { q: `מה גודל תא המטען של ה${carHe}?`, a: `נפח תא המטען של ה${carHe} הוא ${val} ליטר.` }
+      ? { q: `What is the trunk/cargo size of the ${carEn}?`, a: `The ${carEn} has a cargo capacity of ${joined}.` }
+      : { q: `מה גודל תא המטען של ה${carHe}?`, a: `נפח תא המטען של ה${carHe} הוא ${joined}.` }
     );
   }
 
@@ -147,7 +165,9 @@ export function buildFaqs(props: Props): FaqItem[] {
   const notFamilyCats = ['coupe', 'convertible', 'sports'];
   const isFamily = familyCats.includes(category);
   const notFamily = notFamilyCats.includes(category);
-  const minCargo = cargoVals.length ? Math.min(...cargoVals) : null;
+  // A 7-seater's all-seats-up figure says nothing about its 5-seat boot: no trunk figure then
+  const hasThirdRowFigure = cargoTrims.some(t => isAllSeatsUp(t.seatCount, t.cargoLiters!));
+  const minCargo = cargoVals.length && !hasThirdRowFigure ? Math.min(...cargoVals) : null;
 
   if (isFamily || notFamily || minCargo !== null) {
     let answer: string;
