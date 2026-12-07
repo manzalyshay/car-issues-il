@@ -13,8 +13,10 @@ import type { ArticleFinding } from '@/lib/modelSynthesis';
 import { useLocale } from '@/lib/localeContext';
 import type { CarVideo } from '@/lib/youtubeVideos';
 import type { CarImage } from '@/lib/carImages';
+import ModelTimelineTab from '@/components/ModelTimelineTab';
+import type { ModelTimeline } from '@/lib/modelTimeline';
 
-type Tab = 'reviews' | 'specs' | 'safety' | 'videos' | 'images' | 'recalls';
+type Tab = 'reviews' | 'specs' | 'history' | 'safety' | 'videos' | 'images' | 'recalls';
 
 interface Props {
   makeSlug: string;
@@ -43,18 +45,20 @@ interface Props {
   recallsIntro?: string;
   /** Weaknesses found in published road tests, each with its source. */
   articleFindings?: ArticleFinding[];
+  /** Model history (generations, engine changes). Only passed in development for now. */
+  timeline?: ModelTimeline | null;
   children: React.ReactNode;
 }
 
 /* ── Section anchor IDs used by the main content ── */
 const ANCHORS = ['reviews', 'specs', 'trims', 'repair', 'compare'] as const;
-const VALID_TABS: Tab[] = ['reviews', 'specs', 'safety', 'videos', 'images', 'recalls'];
+const VALID_TABS: Tab[] = ['reviews', 'specs', 'history', 'safety', 'videos', 'images', 'recalls'];
 
 function resolveTab(raw?: string): Tab {
   return VALID_TABS.includes(raw as Tab) ? raw as Tab : 'reviews';
 }
 
-export default function CarSidebarLayout({ makeSlug, modelSlug, makeNameHe, modelNameHe, makeNameEn, modelNameEn, makeEn, modelEn, modelYears, defaultYear, hasSpecs = true, hasTrimEquipment = false, hasImages = true, hasVideos = true, hasRepairCosts = true, sketchfabModel, initialTab, year, safetyHe, techComfortHe, initialRecalls, recallsIntro, articleFindings, children }: Props) {
+export default function CarSidebarLayout({ makeSlug, modelSlug, makeNameHe, modelNameHe, makeNameEn, modelNameEn, makeEn, modelEn, modelYears, defaultYear, hasSpecs = true, hasTrimEquipment = false, hasImages = true, hasVideos = true, hasRepairCosts = true, sketchfabModel, initialTab, year, safetyHe, techComfortHe, initialRecalls, recallsIntro, articleFindings, timeline, children }: Props) {
   const hasSafety = hasTrimEquipment || !!(safetyHe || techComfortHe);
   const { t, locale } = useLocale();
   const s = t.sidebar;
@@ -171,6 +175,7 @@ export default function CarSidebarLayout({ makeSlug, modelSlug, makeNameHe, mode
   const subnavItems: { id: string; label: string; icon: string; isTab?: Tab; isAnchor?: boolean }[] = [
     { id: 'reviews', label: s.reviews, icon: '⭐', isAnchor: true },
     ...(hasSpecs ? [{ id: 'specs', label: s.specs, icon: '📋', isTab: 'specs' as Tab }] : []),
+    ...(timeline ? [{ id: 'history', label: locale === 'en' ? 'Model history' : 'היסטוריית הדגם', icon: '🕓', isTab: 'history' as Tab }] : []),
     ...(hasSafety ? [{ id: 'safety', label: locale === 'en' ? 'Safety' : 'בטיחות ואבזור', icon: '🛡️', isTab: 'safety' as Tab }] : []),
     ...(hasRepairCosts ? [{ id: 'repair', label: s.tco, icon: '🔧', isAnchor: true }] : []),
     { id: 'recalls', label: s.issues, icon: '⚠️', isTab: 'recalls' as Tab },
@@ -250,6 +255,15 @@ export default function CarSidebarLayout({ makeSlug, modelSlug, makeNameHe, mode
             <div>
               <TrimSpecsTab makeSlug={makeSlug} modelSlug={modelSlug} makeNameHe={makeNameHe} modelNameHe={modelNameHe} makeNameEn={makeNameEn} modelNameEn={modelNameEn} defaultYear={defaultYear} mode="specs" />
             </div>
+          )}
+
+          {/* Model history tab */}
+          {tab === 'history' && timeline && (
+            <ModelTimelineTab
+              timeline={timeline}
+              isEn={locale === 'en'}
+              carName={locale === 'en' ? `${makeNameEn ?? ''} ${modelNameEn ?? ''}`.trim() : `${makeNameHe} ${modelNameHe}`}
+            />
           )}
 
           {/* Safety & Equipment tab - uses TrimSpecsTab in safety mode */}

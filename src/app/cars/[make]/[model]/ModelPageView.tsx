@@ -37,6 +37,9 @@ import { getProReviewScoreSets, scoreSetsForPageYear } from '@/lib/proReviewScor
 import { ownerAggregateRating } from '@/lib/ownerRating';
 import MakeServiceBox from '@/components/MakeServiceBox';
 import { MAKE_SERVICE_INFO } from '@/data/make-service-info';
+import { getModelTimeline } from '@/lib/modelTimeline';
+import { isDevEnvironment } from '@/lib/devEnv';
+import ModelTimelineStrip from '@/components/ModelTimelineStrip';
 
 
 interface ViewProps {
@@ -95,6 +98,13 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
   // older generation of the same nameplate - restrict to whichever generation
   // this page's own years actually cover, the same way year pages already do
   // via filterScoreSetsForYear.
+  // Model history timeline: dev site and local dev only for now, so production never queries or shows it.
+  const timeline = !issuesView && await isDevEnvironment()
+    ? await getModelTimeline(makeSlug, modelSlug, (proReviewScoreSets ?? []).map(set => ({
+        name: locale === 'en' ? (set.generationEn ?? set.generation) : set.generation,
+        years: set.years,
+      }))).catch(() => null)
+    : null;
   const relevantProReviewScoreSets = proReviewScoreSets && model.years.length
     ? scoreSetsForPageYear(proReviewScoreSets, Math.max(...model.years), Math.max(...model.years))
     : proReviewScoreSets;
@@ -353,6 +363,7 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
         initialRecalls={pageRecalls}
         recallsIntro={recallsIntro}
         articleFindings={articleFindings}
+        timeline={timeline}
         safetyHe={safetyHeForClient}
         techComfortHe={techComfortHeForClient}
       >
@@ -435,6 +446,8 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
             recallCount={recallCount}
           />
         </div>
+
+        {timeline && <ModelTimelineStrip timeline={timeline} isEn={isEn} />}
 
         {!issuesView && <MakeServiceBox makeSlug={make.slug} isEn={isEn} />}
 
