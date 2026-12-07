@@ -264,7 +264,13 @@ function enEntries(d: EnData): Record<EnChildSitemap, MetadataRoute.Sitemap> {
     url: `${BASE}${s.path}`, lastModified: datedStatic[s.path], changeFrequency: s.changeFrequency, priority: s.priority,
   }));
 
-  return { static: statics, makes, models, compare };
+  // Every en. page changed on the move date: its rel=canonical stopped pointing at carissues.net
+  // and started pointing at itself. Google crawled most of them before that (Nov 7-10, canonical
+  // = .net) and still files them as "Alternate page with proper canonical tag" / "Google chose
+  // carissues.net". A lastmod older than the move gives it no reason to come back, so none may be.
+  const sinceMove = (entries: MetadataRoute.Sitemap) =>
+    entries.map((e) => ({ ...e, lastModified: maxDate(e.lastModified as string | undefined, NET_MOVED) }));
+  return { static: sinceMove(statics), makes: sinceMove(makes), models: sinceMove(models), compare: sinceMove(compare) };
 }
 
 export async function enSitemapIndex(): Promise<{ url: string; lastModified?: string }[]> {
