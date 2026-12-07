@@ -14,6 +14,34 @@ interface Props {
   modelNameEn?: string;
 }
 
+const HE_UNITS: Record<string, [string, string]> = {
+  second: ['שנייה', 'שניות'],
+  minute: ['דקה', 'דקות'],
+  hour: ['שעה', 'שעות'],
+  day: ['יום', 'ימים'],
+  week: ['שבוע', 'שבועות'],
+  month: ['חודש', 'חודשים'],
+  year: ['שנה', 'שנים'],
+};
+
+/** published_at holds YouTube's relative text ("3 years ago"), a date, or ''. */
+function formatPublished(raw: string | null | undefined, isEn: boolean): string | null {
+  const s = (raw ?? '').trim();
+  if (!s) return null;
+  const rel = s.match(/^(\d+)\s+(second|minute|hour|day|week|month|year)s?\s+ago$/i);
+  if (rel) {
+    if (isEn) return s;
+    const n = Number(rel[1]);
+    const [one, many] = HE_UNITS[rel[2].toLowerCase()];
+    return n === 1 ? `לפני ${one}` : `לפני ${n} ${many}`;
+  }
+  if (!/ago/i.test(s)) {
+    const t = Date.parse(s);
+    if (!Number.isNaN(t)) return String(new Date(t).getFullYear());
+  }
+  return s;
+}
+
 export default function CarVideosTab({ initialVideos, makeSlug, modelSlug, makeNameHe, modelNameHe, makeNameEn, modelNameEn }: Props) {
   const [videos] = useState<CarVideo[]>(initialVideos);
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
@@ -117,7 +145,7 @@ export default function CarVideosTab({ initialVideos, makeSlug, modelSlug, makeN
                 {v.title}
               </div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                {v.channel} · {new Date(v.published_at).getFullYear()}
+                {v.channel}{(() => { const label = formatPublished(v.published_at, isEn); return label ? ` · ${label}` : ''; })()}
               </div>
             </div>
           </button>
