@@ -6,14 +6,8 @@ import { ilRecallYears, usRecallYears, usYearLabel } from '@/lib/recallYears';
 const COLOR_A = '#22d3ee'; // cyan
 const COLOR_B = '#a78bfa'; // purple
 
-/** The last six model years, newest first - the window this comparison covers. */
-function lastYears(): number[] {
-  const y = new Date().getFullYear();
-  return Array.from({ length: 6 }, (_, i) => y - i);
-}
-
-function RecallsYearChart({ recalls1, recalls2, name1, name2, isHe }: {
-  recalls1: Recall[]; recalls2: Recall[]; name1: string; name2: string; isHe: boolean;
+function RecallsYearChart({ recalls1, recalls2, years1, years2, name1, name2, isHe }: {
+  recalls1: Recall[]; recalls2: Recall[]; years1: number[]; years2: number[]; name1: string; name2: string; isHe: boolean;
 }) {
   const [hoveredYear, setHoveredYear] = useState<number | null>(null);
   const [compact, setCompact] = useState(false);
@@ -27,9 +21,8 @@ function RecallsYearChart({ recalls1, recalls2, name1, name2, isHe }: {
     return () => obs.disconnect();
   }, []);
 
-  const countByYear = (recalls: Recall[]) => {
+  const countByYear = (recalls: Recall[], covered: number[]) => {
     const m = new Map<number, number>();
-    const covered = lastYears();
     for (const r of recalls) {
       // Israeli notices have a production window instead of a model year
       const ys = r.source === 'il' ? ilRecallYears(r, covered) : usRecallYears(r);
@@ -38,8 +31,8 @@ function RecallsYearChart({ recalls1, recalls2, name1, name2, isHe }: {
     return m;
   };
 
-  const map1 = countByYear(recalls1);
-  const map2 = countByYear(recalls2);
+  const map1 = countByYear(recalls1, years1);
+  const map2 = countByYear(recalls2, years2);
   const allYears = Array.from(new Set([...map1.keys(), ...map2.keys()])).sort((a, b) => a - b);
 
   if (allYears.length === 0) return null;
@@ -141,41 +134,23 @@ function RecallsYearChart({ recalls1, recalls2, name1, name2, isHe }: {
 interface Props {
   make1: string; model1: string; name1: string;
   make2: string; model2: string; name2: string;
-  make1En: string; model1En: string;
-  make2En: string; model2En: string;
+  /** Israeli + US recalls for the model years the site covers (lib/recallsForPage), loaded on
+   *  the server so these counts match the model pages and the rest of this page. */
+  recalls1: Recall[]; recalls2: Recall[];
+  years1: number[]; years2: number[];
   locale: 'he' | 'en';
 }
 
-export default function RecallsCompare({ make1, model1, name1, make2, model2, name2, make1En, model1En, make2En, model2En, locale }: Props) {
-  const [recalls1, setRecalls1] = useState<Recall[] | null>(null);
-  const [recalls2, setRecalls2] = useState<Recall[] | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const years = lastYears().join(',');
-    // Hebrew site: Israeli notices (Ministry of Transport) are added to the US ones
-    const extra = locale === 'he' ? '&locale=he&il=1' : '&locale=en';
-    const get = (make: string, model: string) =>
-      fetch(`/api/recalls?make=${encodeURIComponent(make)}&model=${encodeURIComponent(model)}&years=${years}${extra}`)
-        .then(r => r.json()).then((d: { recalls: Recall[] }) => d.recalls ?? []).catch(() => [] as Recall[]);
-    Promise.all([get(make1En, model1En), get(make2En, model2En)]).then(([r1, r2]) => {
-      setRecalls1(r1);
-      setRecalls2(r2);
-      setLoading(false);
-    }).catch(() => setLoading(false));
-  }, [make1En, model1En, make2En, model2En]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  if (loading) return null;
-  if (recalls1 === null && recalls2 === null) return null;
-
-  const count1 = recalls1?.length ?? 0;
-  const count2 = recalls2?.length ?? 0;
-  const ilCount = (rs: Recall[] | null) => (rs ?? []).filter(r => r.source === 'il').length;
+export default function RecallsCompare({ make1, model1, name1, make2, model2, name2, recalls1, recalls2, years1, years2, locale }: Props) {
+  const count1 = recalls1.length;
+  const count2 = recalls2.length;
+  const ilCount = (rs: Recall[]) => rs.filter(r => r.source === 'il').length;
   const il1 = ilCount(recalls1);
   const il2 = ilCount(recalls2);
-  const withIl = il1 + il2 > 0;
-  const fewerRecalls = count1 < count2 ? 'a' : count2 < count1 ? 'b' : 'tie';
-
+  // A model not sold in the US has no NHTSA records, so its total is not comparable with one
+  // that has them: no "fewer recalls" badge unless both sides draw on the same sources.
+  const comparable = (count1 - il1 > 0) === (count2 - il2 > 0);
+  const fewerRecalls = !comparable ? 'tie' : count1 < count2 ? 'a' : count2 < count1 ? 'b' : 'tie';
   const isHe = locale === 'he';
 
   return (
@@ -184,7 +159,7 @@ export default function RecallsCompare({ make1, model1, name1, make2, model2, na
       <div style={{ padding: '14px 20px', background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)', display: 'flex', alignItems: 'center', gap: 10 }}>
         <span style={{ fontSize: '1.1rem' }}>⚠️</span>
         <h2 style={{ margin: 0, color: '#f1f5f9', fontWeight: 800, fontSize: '1rem' }}>
-          {isHe ? 'השוואת ריקולים (6 שנים אחרונות)' : 'Recalls Comparison (Last 6 Years)'}
+          {isHe ? 'השוואת ריקולים: ישראל וארה״ב' : 'Recalls Comparison: Israel and US'}
         </h2>
       </div>
 
@@ -197,7 +172,7 @@ export default function RecallsCompare({ make1, model1, name1, make2, model2, na
               {count1}
             </div>
             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 4 }}>{name1}</div>
-            {withIl && <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: 2 }}>{il1} בישראל · {count1 - il1} בארה״ב</div>}
+            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: 2 }}>{isHe ? `${il1} בישראל · ${count1 - il1} בארה״ב` : `${il1} in Israel · ${count1 - il1} in the US`}</div>
             {fewerRecalls === 'a' && count1 !== count2 && (
               <div style={{ fontSize: '0.7rem', color: '#16a34a', marginTop: 4, fontWeight: 700 }}>
                 🏆 {isHe ? 'פחות ריקולים' : 'Fewer recalls'}
@@ -213,7 +188,7 @@ export default function RecallsCompare({ make1, model1, name1, make2, model2, na
               {count2}
             </div>
             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 4 }}>{name2}</div>
-            {withIl && <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: 2 }}>{il2} בישראל · {count2 - il2} בארה״ב</div>}
+            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: 2 }}>{isHe ? `${il2} בישראל · ${count2 - il2} בארה״ב` : `${il2} in Israel · ${count2 - il2} in the US`}</div>
             {fewerRecalls === 'b' && count1 !== count2 && (
               <div style={{ fontSize: '0.7rem', color: '#16a34a', marginTop: 4, fontWeight: 700 }}>
                 🏆 {isHe ? 'פחות ריקולים' : 'Fewer recalls'}
@@ -226,8 +201,8 @@ export default function RecallsCompare({ make1, model1, name1, make2, model2, na
         {(count1 > 0 || count2 > 0) && (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
             {[
-              { recalls: recalls1 ?? [], name: name1, make: make1, model: model1 },
-              { recalls: recalls2 ?? [], name: name2, make: make2, model: model2 },
+              { recalls: recalls1, name: name1, make: make1, model: model1 },
+              { recalls: recalls2, name: name2, make: make2, model: model2 },
             ].map(({ recalls, name, make, model }) => (
               <div key={`${make}/${model}`}>
                 <div style={{ fontSize: '0.7rem', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>
@@ -246,12 +221,12 @@ export default function RecallsCompare({ make1, model1, name1, make2, model2, na
                         fontSize: '0.72rem', lineHeight: 1.4,
                       }}>
                         <div style={{ fontWeight: 700, color: 'var(--text)', marginBottom: 2 }}>
-                          {r.source === 'il' ? 'ישראל · ' : usYearLabel(r) ? `${usYearLabel(r)} · ` : ''}{r.source === 'il' && (!r.component || r.component === 'אחר') && r.summary
+                          {r.source === 'il' ? (isHe ? 'ישראל · ' : 'Israel · ') : usYearLabel(r) ? `${usYearLabel(r)} · ` : ''}{r.source === 'il' && (!r.component || r.component === 'אחר') && r.summary
                             // "אחר" (other) says nothing - show the start of the fault text instead
                             ? (r.summary.length > 60 ? `${r.summary.slice(0, 60).replace(/\s+\S*$/, '')}…` : r.summary)
                             : r.component || (isHe ? 'קריאת שירות' : 'Recall')}
                         </div>
-                        <div style={{ color: 'var(--text-muted)' }}>{r.source === 'il' ? (r.ilRecallYear ? `קריאת שירות משנת ${r.ilRecallYear}` : '') : r.date}</div>
+                        <div style={{ color: 'var(--text-muted)' }}>{r.source === 'il' ? (r.ilRecallYear ? (isHe ? `קריאת שירות משנת ${r.ilRecallYear}` : `Recall notice from ${r.ilRecallYear}`) : '') : r.date}</div>
                       </div>
                     ))}
                     {recalls.length > 4 && (
@@ -267,16 +242,14 @@ export default function RecallsCompare({ make1, model1, name1, make2, model2, na
         )}
 
         <RecallsYearChart
-          recalls1={recalls1 ?? []} recalls2={recalls2 ?? []}
+          recalls1={recalls1} recalls2={recalls2} years1={years1} years2={years2}
           name1={name1} name2={name2} isHe={isHe}
         />
 
         <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', marginTop: 16, borderTop: '1px solid var(--border)', paddingTop: 8 }}>
           {isHe
-            ? (withIl
-              ? 'ריקולים בישראל (משרד התחבורה) ובארה״ב (NHTSA) לשנות הדגם 6 השנים האחרונות. קריאה ישראלית נספרת בכל שנת דגם שבטווח הייצור שלה.'
-              : 'ריקולים בארה״ב · מוצגים ריקולים מ-6 שנים אחרונות')
-            : 'US recalls · Showing recalls from the last 6 years'}
+            ? 'ריקולים בישראל (משרד התחבורה) ובארה״ב (NHTSA) לשנות הדגם שבאתר. קריאה ישראלית נספרת בכל שנת דגם שבטווח הייצור שלה. ריקול בארה״ב לא תמיד חל על הדגם הישראלי.'
+            : 'Recalls in Israel (Ministry of Transport) and the US (NHTSA) for the model years on this site. A US recall does not always apply to the version sold in Israel.'}
         </div>
       </div>
     </div>

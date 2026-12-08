@@ -14,7 +14,7 @@ import { getReviewsForModel } from '@/lib/reviewsDb';
 import { getExpertReviews } from '@/lib/expertReviews';
 import { findCarModel } from '@/lib/sketchfab';
 import { getTrimSpecs } from '@/lib/trimSpecsDb';
-import { getRecallsFromCache } from '@/lib/recallsDb';
+import { getRecallsForPage } from '@/lib/recallsForPage';
 import { realItems } from '@/lib/faqData';
 import type { TrimSpecWithYear } from '@/lib/trimSpecsDb';
 import { consumptionOf, useCaseWinners, comparableCargo, cargoBasisNote, MIN_REVIEWS_TO_QUOTE } from '@/lib/compareFacts';
@@ -68,8 +68,9 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     getSimilarModels(make2, model2, modB?.category ?? 'sedan', 10).catch(() => []),
     getTrimSpecs(make1, model1).catch(() => [] as TrimSpecWithYear[]),
     getTrimSpecs(make2, model2).catch(() => [] as TrimSpecWithYear[]),
-    getRecallsFromCache(mA.nameEn, modA.nameEn).catch(() => []),
-    getRecallsFromCache(mB.nameEn, modB.nameEn).catch(() => []),
+    // Israeli + US recalls for the model years the site covers: the same count as the model page.
+    getRecallsForPage(mA.nameEn, modA.nameEn, modA.years, locale === 'he' ? 'he' : 'en').catch(() => []),
+    getRecallsForPage(mB.nameEn, modB.nameEn, modB.years, locale === 'he' ? 'he' : 'en').catch(() => []),
   ]);
 
   // isHe = Hebrew data and RTL; isEn = carissues.net (US prices in USD). Russian uses the
@@ -343,9 +344,12 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     return { sentence, faq: { q, a } };
   })() : null;
 
-  // Common problems: only real cons (placeholder "no data found" strings dropped). Recall
-  // counts are added as supporting detail only when both models have NHTSA records (a zero
-  // may just mean the model isn't sold in the US). No real cons on either side -> no question.
+  // Recall counts: Israeli (Ministry of Transport) + US (NHTSA), as on the model pages.
+  const ilA = recallsA.filter(r => r.source === 'il').length, usA = recallsA.length - ilA;
+  const ilB = recallsB.filter(r => r.source === 'il').length, usB = recallsB.length - ilB;
+
+  // Common problems: only real cons (placeholder "no data found" strings dropped), plus the
+  // recall counts split by country. No real cons on either side -> no question.
   const problemsFaq: { q: string; a: string } | null = isRu ? null : (() => {
     const realConsA = realItems(consA);
     const realConsB = realItems(consB);
@@ -354,10 +358,10 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     const parts: string[] = [];
     if (realConsA.length > 0) parts.push(isEn ? `Common complaints about the ${nameA}: ${top(realConsA)}.` : `תלונות נפוצות על ${nameA}: ${top(realConsA)}.`);
     if (realConsB.length > 0) parts.push(isEn ? `Common complaints about the ${nameB}: ${top(realConsB)}.` : `תלונות נפוצות על ${nameB}: ${top(realConsB)}.`);
-    if (recallsA.length > 0 && recallsB.length > 0) {
+    if (recallsA.length > 0 || recallsB.length > 0) {
       parts.push(isEn
-        ? `The US recall database (NHTSA) lists ${recallsA.length} recalls for the ${nameA} and ${recallsB.length} for the ${nameB}.`
-        : `במאגר הריקולים האמריקאי (NHTSA) רשומים ${recallsA.length} ריקולים ל${nameA} ו-${recallsB.length} ל${nameB}.`);
+        ? `Recalls in Israel and the US: ${recallsA.length} for the ${nameA} (${ilA} in Israel, ${usA} in the US) and ${recallsB.length} for the ${nameB} (${ilB} in Israel, ${usB} in the US).`
+        : `ריקולים בישראל ובארה"ב: ${recallsA.length} ל${nameA} (${ilA} בישראל, ${usA} בארה"ב) ו-${recallsB.length} ל${nameB} (${ilB} בישראל, ${usB} בארה"ב).`);
     }
     return {
       q: isEn ? `What are the common problems with the ${nameA} and the ${nameB}?` : `מה הבעיות הנפוצות של ${nameA} ושל ${nameB}?`,
@@ -366,10 +370,11 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   })();
 
   // Russian: the cons exist only in Hebrew/English, so the problems question is replaced by
-  // the recall counts (both models need NHTSA records; a zero may mean "not sold in the US").
-  const recallFaqRu = isRu && recallsA.length > 0 && recallsB.length > 0 ? {
+  // the recall counts (Israel + US).
+  const ruCamp = (n: number) => `${n} ${['кампания', 'кампании', 'кампаний'][ruPluralIndex(n)]}`;
+  const recallFaqRu = isRu && (recallsA.length > 0 || recallsB.length > 0) ? {
     q: `Сколько отзывных кампаний было у ${nameA} и ${nameB}?`,
-    a: `В американской базе отзывных кампаний (NHTSA) у ${nameA} ${recallsA.length} ${['кампания', 'кампании', 'кампаний'][ruPluralIndex(recallsA.length)]}, у ${nameB} — ${recallsB.length}. Кампания в США не всегда относится к автомобилям, проданным в Израиле.`,
+    a: `Отзывные кампании в Израиле и США: у ${nameA} ${ruCamp(recallsA.length)} (${ilA} в Израиле, ${usA} в США), у ${nameB} — ${recallsB.length} (${ilB} в Израиле, ${usB} в США).`,
   } : null;
   const faqItems = [priceFact?.faq, problemsFaq, fuelFact?.faq, spaceFact?.faq, recallFaqRu]
     .filter((f): f is { q: string; a: string } => !!f);
@@ -384,8 +389,8 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   // ── "Who is better?" by use case: answers the question searchers actually ask
   // (cheaper, better in the city, roomier, more reliable) from the same real data.
   const wins = useCaseWinners(
-    { name: nameA, trims: trimsA, recalls: recallsA.length, reviewCount: reviewsA.length, reviewAvg: avgA },
-    { name: nameB, trims: trimsB, recalls: recallsB.length, reviewCount: reviewsB.length, reviewAvg: avgB },
+    { name: nameA, trims: trimsA, recalls: recallsA.length, usRecalls: usA, reviewCount: reviewsA.length, reviewAvg: avgA },
+    { name: nameB, trims: trimsB, recalls: recallsB.length, usRecalls: usB, reviewCount: reviewsB.length, reviewAvg: avgB },
   );
   const winName = (s: 'a' | 'b') => (s === 'a' ? nameA : nameB);
   const money = (v: number) => (isEn ? `$${Math.round(v / usdRate / 1000)}K` : ils(v));
@@ -413,7 +418,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   });
   if (wins.recalls) useCases.push({
     icon: '🛠️', label: tr({ he: 'פחות ריקולים', en: 'Fewer recalls', ru: 'Меньше отзывных кампаний' }), name: winName(wins.recalls.win),
-    why: tr({ he: `${wins.recalls.few} ריקולים לעומת ${wins.recalls.many} (מאגר NHTSA האמריקאי)`, en: `${wins.recalls.few} recalls vs ${wins.recalls.many} (US NHTSA database)`, ru: `${wins.recalls.few} против ${wins.recalls.many} (база NHTSA, США)` }),
+    why: tr({ he: `${wins.recalls.few} ריקולים לעומת ${wins.recalls.many} (ישראל וארה"ב)`, en: `${wins.recalls.few} recalls vs ${wins.recalls.many} (Israel and US)`, ru: `${wins.recalls.few} против ${wins.recalls.many} (Израиль и США)` }),
   });
   if (wins.owners) useCases.push({
     icon: '⭐', label: tr({ he: 'דירוג בעלי הרכב', en: 'Owner ratings', ru: 'Оценки владельцев' }), name: winName(wins.owners.win),
@@ -948,8 +953,8 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
         {!isRu && <RecallsCompare
           make1={make1} model1={model1} name1={nameA}
           make2={make2} model2={model2} name2={nameB}
-          make1En={mA.nameEn} model1En={modA.nameEn}
-          make2En={mB.nameEn} model2En={modB.nameEn}
+          recalls1={recallsA} recalls2={recallsB}
+          years1={modA.years} years2={modB.years}
           locale={isEn ? 'en' : 'he'}
         />}
         {!isRu && <ReviewsCompare

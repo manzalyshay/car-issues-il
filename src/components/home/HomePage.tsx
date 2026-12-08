@@ -230,7 +230,7 @@ export default async function HomePage({ locale }: { locale: Locale }) {
     getTickerItems().catch(() => []),
     getLatestNews(12, 0, locale).catch(() => []),
     dbFirst<{ count: number }>('SELECT COUNT(*) AS count FROM reviews').then(r => r?.count ?? 0).catch(() => 0),
-    dbFirst<{ count: number }>('SELECT COUNT(*) AS count FROM recalls_cache').then(r => r?.count ?? 0).catch(() => 0),
+    countRecalls(),
     getHomeIssues(locale === 'en' ? 'en' : 'he').catch(() => []),
   ]);
 
@@ -292,7 +292,10 @@ export default async function HomePage({ locale }: { locale: Locale }) {
   );
 }
 
-const countRecalls = () => dbFirst<{ count: number }>('SELECT COUNT(*) AS count FROM recalls_cache').then(r => r?.count ?? 0).catch(() => 0);
+// Recalls on record: US (NHTSA, recalls_cache) + Israeli notices (Ministry of Transport, recalls_il).
+const countRecalls = () => dbFirst<{ count: number }>(
+  'SELECT (SELECT COUNT(*) FROM recalls_cache) + (SELECT COUNT(*) FROM recalls_il) AS count',
+).then(r => r?.count ?? 0).catch(() => 0);
 
 /** Russian home data: makes (Latin names only), recall count and the Russian comparison pages. */
 async function RuHome() {

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getMakeBySlug } from '@/lib/carsDb';
 import { dbAll } from '@/lib/db';
+import { getRecallsForPage } from '@/lib/recallsForPage';
 import MakeLogo from '@/components/MakeLogo';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 import { translations } from '@/lib/translations';
@@ -48,20 +49,16 @@ export default async function MakeProblemsPage({ params }: Props) {
   const makeName = isEn ? make.nameEn : make.nameHe;
   const base = getBaseUrl(locale);
 
-  // Fetch expert reviews (cons/pros) and recall counts for all models of this make
-  const [expertRows, recallRows] = await Promise.all([
+  // Fetch expert reviews (cons/pros) and recall counts for all models of this make.
+  // Recall counts are Israeli + US for the model years the site covers, the same number
+  // each model page shows.
+  const [expertRows, recallCounts] = await Promise.all([
     dbAll<{ model_slug: string; cons: string | null; cons_en: string | null }>(
       'SELECT model_slug, cons, cons_en FROM expert_reviews WHERE make_slug = ? AND year IS NULL',
       makeSlug,
     ).catch(() => []),
-    dbAll<{ model: string; cnt: number }>(
-      // Per-model campaign counts, including campaigns shared between models.
-      `SELECT model, COUNT(DISTINCT id) as cnt FROM (
-         SELECT id, model FROM recalls_cache_models WHERE make = ?
-         UNION SELECT id, model FROM recalls_cache WHERE make = ?
-       ) GROUP BY model`,
-      make.nameEn.toLowerCase(), make.nameEn.toLowerCase(),
-    ).catch(() => []),
+    Promise.all(make.models.map((m) =>
+      getRecallsForPage(make.nameEn, m.nameEn, m.years, isEn ? 'en' : 'he').then((rs) => rs.length).catch(() => 0))),
   ]);
 
   // Build cons map
@@ -76,10 +73,10 @@ export default async function MakeProblemsPage({ params }: Props) {
     }
   }
 
-  // Build recall map (keyed by lowercased model English name)
+  // Recall count per model slug
   const recallMap: Record<string, number> = {};
-  for (const r of recallRows) recallMap[r.model.toLowerCase()] = r.cnt;
-  const totalRecalls = Object.values(recallMap).reduce((a, b) => a + b, 0);
+  make.models.forEach((m, i) => { recallMap[m.slug] = recallCounts[i]; });
+  const totalRecalls = recallCounts.reduce((a, b) => a + b, 0);
 
   // Build per-model issue summary, sorted by issue count descending
   const modelIssues = make.models
@@ -89,7 +86,7 @@ export default async function MakeProblemsPage({ params }: Props) {
       nameEn: model.nameEn,
       years: model.years,
       cons: consMap[model.slug] ?? [],
-      recallCount: recallMap[model.nameEn.toLowerCase()] ?? 0,
+      recallCount: recallMap[model.slug] ?? 0,
     }))
     .sort((a, b) => (b.cons.length + b.recallCount * 2) - (a.cons.length + a.recallCount * 2));
 
@@ -156,8 +153,8 @@ export default async function MakeProblemsPage({ params }: Props) {
             </h1>
             <p style={{ margin: '4px 0 0', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
               {isEn
-                ? `${make.models.length} models · ${totalRecalls} total recall${totalRecalls !== 1 ? 's' : ''} · Based on official recall data & owner reviews`
-                : `${make.models.length} דגמים · ${totalRecalls === 1 ? 'ריקול אחד' : `${totalRecalls} ריקולים`} סה"כ · מבוסס על נתוני ריקולים רשמיים וביקורות בעלים`}
+                ? `${make.models.length} models · ${totalRecalls} total recall${totalRecalls !== 1 ? 's' : ''} · Based on official recall data (Israel and US) & owner reviews`
+                : `${make.models.length} דגמים · ${totalRecalls === 1 ? 'ריקול אחד' : `${totalRecalls} ריקולים`} סה"כ · מבוסס על נתוני ריקולים רשמיים (ישראל וארה"ב) וביקורות בעלים`}
             </p>
           </div>
         </div>
