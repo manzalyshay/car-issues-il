@@ -15,6 +15,7 @@ import { getExpertReviews } from '@/lib/expertReviews';
 import { findCarModel } from '@/lib/sketchfab';
 import { getTrimSpecs } from '@/lib/trimSpecsDb';
 import { getRecallsForPage } from '@/lib/recallsForPage';
+import { subModelPair, subModelTrims, subModelRecalls } from '@/lib/compareSubModels';
 import { realItems } from '@/lib/faqData';
 import type { TrimSpecWithYear } from '@/lib/trimSpecsDb';
 import { consumptionOf, useCaseWinners, comparableCargo, cargoBasisNote, MIN_REVIEWS_TO_QUOTE } from '@/lib/compareFacts';
@@ -57,7 +58,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   const [modA, modB] = await Promise.all([getModelBySlug(make1, model1), getModelBySlug(make2, model2)]);
   if (!modA || !modB) notFound();
 
-  const [reviewsA, reviewsB, expertA, expertB, carModelA, carModelB, similarA, similarB, trimsA, trimsB, recallsA, recallsB] = await Promise.all([
+  const [reviewsA, reviewsB, expertA, expertB, carModelA, carModelB, similarA, similarB, allTrimsA, allTrimsB, allRecallsA, allRecallsB] = await Promise.all([
     getReviewsForModel(make1, model1).catch(() => []),
     getReviewsForModel(make2, model2).catch(() => []),
     getExpertReviews(make1, model1).catch(() => []),
@@ -72,6 +73,15 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     getRecallsForPage(mA.nameEn, modA.nameEn, modA.years, locale === 'he' ? 'he' : 'en').catch(() => []),
     getRecallsForPage(mB.nameEn, modB.nameEn, modB.years, locale === 'he' ? 'he' : 'en').catch(() => []),
   ]);
+  // Like-for-like sub-model pairs (lib/compareSubModels): same generation and powertrain,
+  // importer trunk figures and one recall per campaign. Other pairs are unchanged.
+  const sub = subModelPair(make1, model1, make2, model2);
+  const subA = sub ? (sub.swapped ? sub.pair.b : sub.pair.a) : null;
+  const subB = sub ? (sub.swapped ? sub.pair.a : sub.pair.b) : null;
+  const trimsA = subA ? subModelTrims(allTrimsA, subA) : allTrimsA;
+  const trimsB = subB ? subModelTrims(allTrimsB, subB) : allTrimsB;
+  const recallsA = subA ? subModelRecalls(allRecallsA, subA) : allRecallsA;
+  const recallsB = subB ? subModelRecalls(allRecallsB, subB) : allRecallsB;
 
   // isHe = Hebrew data and RTL; isEn = carissues.net (US prices in USD). Russian uses the
   // English data (Latin names, English pros/cons) with Israeli prices in ILS.
@@ -418,7 +428,9 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   });
   if (wins.recalls) useCases.push({
     icon: '🛠️', label: tr({ he: 'פחות ריקולים', en: 'Fewer recalls', ru: 'Меньше отзывных кампаний' }), name: winName(wins.recalls.win),
-    why: tr({ he: `${wins.recalls.few} ריקולים לעומת ${wins.recalls.many} (ישראל וארה"ב)`, en: `${wins.recalls.few} recalls vs ${wins.recalls.many} (Israel and US)`, ru: `${wins.recalls.few} против ${wins.recalls.many} (Израиль и США)` }),
+    why: sub
+      ? tr({ he: `${wins.recalls.few} ${wins.recalls.few === 1 ? 'ריקול' : 'ריקולים'} לעומת ${wins.recalls.many} (${sub.pair.basis.he})`, en: `${wins.recalls.few} recall campaign${wins.recalls.few === 1 ? '' : 's'} vs ${wins.recalls.many} (${sub.pair.basis.en})`, ru: `${wins.recalls.few} против ${wins.recalls.many} (${sub.pair.basis.ru})` })
+      : tr({ he: `${wins.recalls.few} ריקולים לעומת ${wins.recalls.many} (ישראל וארה"ב)`, en: `${wins.recalls.few} recalls vs ${wins.recalls.many} (Israel and US)`, ru: `${wins.recalls.few} против ${wins.recalls.many} (Израиль и США)` }),
   });
   if (wins.owners) useCases.push({
     icon: '⭐', label: tr({ he: 'דירוג בעלי הרכב', en: 'Owner ratings', ru: 'Оценки владельцев' }), name: winName(wins.owners.win),

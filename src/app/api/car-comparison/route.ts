@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { dbAll, dbRun } from '@/lib/db';
 import { runWorkersAI } from '@/lib/workersAi';
 import { getTrimSpecs } from '@/lib/trimSpecsDb';
+import { subModelPair, subModelTrims } from '@/lib/compareSubModels';
 import { comparisonFacts, numbersOutsideFacts } from '@/lib/aiComparisonFacts';
 
 function canonicalKey(m1: string, mo1: string, m2: string, mo2: string) {
@@ -85,7 +86,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ comparison: null });
   }
 
-  const [trimsA, trimsB] = await Promise.all([getTrimSpecs(make1, model1), getTrimSpecs(make2, model2)]);
+  const [allTrimsA, allTrimsB] = await Promise.all([getTrimSpecs(make1, model1), getTrimSpecs(make2, model2)]);
+  // Like-for-like sub-model pairs: the versions and checked trunk figures the page shows.
+  const sub = subModelPair(make1, model1, make2, model2);
+  const trimsA = sub ? subModelTrims(allTrimsA, sub.swapped ? sub.pair.b : sub.pair.a) : allTrimsA;
+  const trimsB = sub ? subModelTrims(allTrimsB, sub.swapped ? sub.pair.a : sub.pair.b) : allTrimsB;
   const facts = locale === 'he'
     ? comparisonFacts(nameA_he, trimsA, nameB_he, trimsB, 'he')
     : comparisonFacts(nameA_en || nameA_he, trimsA, nameB_en || nameB_he, trimsB, 'en');

@@ -4,6 +4,8 @@ import { getMakeBySlug, getModelBySlug } from '@/lib/carsDb';
 import { getReviewsForModel } from '@/lib/reviewsDb';
 import { getTrimSpecs } from '@/lib/trimSpecsDb';
 import { getRecallsForPage } from '@/lib/recallsForPage';
+import { subModelPair, subModelTrims, subModelRecalls } from '@/lib/compareSubModels';
+import type { Recall } from '@/app/api/recalls/route';
 import { compareSnippet } from '@/lib/compareFacts';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 import { getComparePolicy } from '@/lib/seoIndexing';
@@ -38,15 +40,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     // Fail open so a D1 error never caches a stray noindex.
     getComparePolicy().then(p => p.isIndexable(c1, c2)).catch(() => true),
   ]);
-  const side = (name: string, trims: typeof trimsA, recalls: { source?: 'il' | 'us' }[], reviews: { rating: number }[]) => ({
-    name, trims, recalls: recalls.length, usRecalls: recalls.filter(r => r.source !== 'il').length, reviewCount: reviews.length,
-    reviewAvg: reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : null,
-  });
+  // Like-for-like sub-model pairs: the same versions and recall campaigns the page shows.
+  const sub = subModelPair(make1, model1, make2, model2);
+  const subA = sub ? (sub.swapped ? sub.pair.b : sub.pair.a) : null;
+  const subB = sub ? (sub.swapped ? sub.pair.a : sub.pair.b) : null;
+  const side = (name: string, allTrims: typeof trimsA, allRecalls: Recall[], reviews: { rating: number }[], s: typeof subA) => {
+    const trims = s ? subModelTrims(allTrims, s) : allTrims;
+    const recalls = s ? subModelRecalls(allRecalls, s) : allRecalls;
+    return {
+      name, trims, recalls: recalls.length, usRecalls: recalls.filter(r => r.source !== 'il').length, reviewCount: reviews.length,
+      reviewAvg: reviews.length ? reviews.reduce((t, r) => t + r.rating, 0) / reviews.length : null,
+    };
+  };
 
   const title = isEn
     ? `${nameA} vs ${nameB}: Price, Fuel Economy & Problems (2026)`
     : `${nameA} מול ${nameB}: מחיר, צריכה ותקלות (2026)`;
-  const description = compareSnippet(side(nameA, trimsA, recallsA, reviewsA), side(nameB, trimsB, recallsB, reviewsB), isEn);
+  const description = compareSnippet(side(nameA, trimsA, recallsA, reviewsA, subA), side(nameB, trimsB, recallsB, reviewsB, subB), isEn);
   return {
     title,
     description,
