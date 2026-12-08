@@ -73,6 +73,17 @@ test('English text never contains Hebrew', () => {
   }
 });
 
+test('description counts Israeli and US recalls on both sites', () => {
+  const f = { makeName: 'Hyundai', modelName: 'i20', il: summarizeIlRecalls(recalls), usRecallCount: 3, cons: [] };
+  assert.match(buildIssuesDescription(f, 'en'), /4 Israeli recalls and 3 US recalls/);
+  const he = buildIssuesDescription({ ...f, makeName: 'יונדאי' }, 'he');
+  assert.match(he, /4 קריאות שירות \(ריקול\) בישראל/);
+  assert.match(he, /בארה״ב: 3 ריקולים/);
+  const usOnly = { ...f, il: summarizeIlRecalls([]) };
+  assert.match(buildIssuesDescription(usOnly, 'he'), /3 ריקולים בארה״ב/);
+  assert.match(buildIssuesDescription({ ...f, usRecallCount: 0 }, 'en'), /4 Israeli recalls,/);
+});
+
 test('description is null when there is nothing specific to say', () => {
   const f = { makeName: 'Hyundai', modelName: 'i20', il: summarizeIlRecalls([]), usRecallCount: 0, cons: [] };
   assert.equal(buildIssuesDescription(f, 'he'), null);
