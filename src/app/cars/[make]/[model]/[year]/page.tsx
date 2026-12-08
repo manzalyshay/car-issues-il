@@ -12,7 +12,7 @@ import { getYearPageData } from '@/lib/yearPageData';
 import { findCarModel } from '@/lib/sketchfab';
 import { getImagesForYear, getOgImage } from '@/lib/carImages';
 import { getModelRepairCosts } from '@/lib/repairCostsDb';
-import { getRecallsFromCache, cachedRecallYears } from '@/lib/recallsDb';
+import { getRecallsForPage } from '@/lib/recallsForPage';
 import { isModelYearIndexable } from '@/lib/seoIndexing';
 import { getAiScore } from '@/lib/aiScore';
 import { getProReviewScoreSets, scoreSetsForPageYear } from '@/lib/proReviewScores';
@@ -61,10 +61,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     getReviewsForModel(makeSlug, modelSlug).catch(() => []),
     getTrimSpecs(makeSlug, modelSlug, yearNum).catch(() => []),
     getExpertReviews(makeSlug, modelSlug).catch(() => []),
-    getRecallsFromCache(make.nameEn, model.nameEn)
-      // This year's recalls only: campaigns whose model years include it
-      .then(rs => rs.filter(r => cachedRecallYears(r).includes(yearNum)))
-      .catch(() => []),
+    // This year's recalls only, Israeli + US: US campaigns whose model years include it and
+    // Israeli notices whose production window overlaps it.
+    getRecallsForPage(make.nameEn, model.nameEn, [yearNum], locale === 'en' ? 'en' : 'he').catch(() => []),
   ]);
 
   const metaExpertReview = Array.isArray(metaExpertReviewsList) ? (metaExpertReviewsList[0] ?? null) : null;

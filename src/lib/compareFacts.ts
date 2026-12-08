@@ -95,8 +95,10 @@ export const MIN_REVIEWS_TO_QUOTE = 5;
 export interface SideData {
   name: string;
   trims: TrimSpecWithYear[];
-  /** NHTSA recall count; only compared when both sides have records. */
+  /** Recall count, Israeli + US (lib/recallsForPage). */
   recalls: number;
+  /** How many of them are US (NHTSA) recalls. */
+  usRecalls?: number;
   reviewCount: number;
   reviewAvg: number | null;
 }
@@ -130,8 +132,10 @@ export function useCaseWinners(a: SideData, b: SideData): UseCaseWinners {
   const ha = positiveMax(a.trims, 'engineHp'), hb = positiveMax(b.trims, 'engineHp');
   if (ha && hb && differ(ha, hb, 0.08)) out.power = ha > hb ? { win: 'a', hp: ha, otherHp: hb } : { win: 'b', hp: hb, otherHp: ha };
 
-  // A zero may only mean "not sold in the US", so both sides need records and a clear gap.
-  if (a.recalls > 0 && b.recalls > 0 && Math.max(a.recalls, b.recalls) >= 1.5 * Math.min(a.recalls, b.recalls) && Math.abs(a.recalls - b.recalls) >= 2) {
+  // Both sides need records and a clear gap. A model not sold in the US has no NHTSA records,
+  // so its total is only compared with another model that also has none.
+  const sameSources = ((a.usRecalls ?? 0) > 0) === ((b.usRecalls ?? 0) > 0);
+  if (sameSources && a.recalls > 0 && b.recalls > 0 && Math.max(a.recalls, b.recalls) >= 1.5 * Math.min(a.recalls, b.recalls) && Math.abs(a.recalls - b.recalls) >= 2) {
     out.recalls = a.recalls < b.recalls ? { win: 'a', few: a.recalls, many: b.recalls } : { win: 'b', few: b.recalls, many: a.recalls };
   }
 

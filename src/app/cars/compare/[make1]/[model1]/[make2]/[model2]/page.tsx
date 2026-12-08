@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { getMakeBySlug, getModelBySlug } from '@/lib/carsDb';
 import { getReviewsForModel } from '@/lib/reviewsDb';
 import { getTrimSpecs } from '@/lib/trimSpecsDb';
-import { getRecallsFromCache } from '@/lib/recallsDb';
+import { getRecallsForPage } from '@/lib/recallsForPage';
 import { compareSnippet } from '@/lib/compareFacts';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 import { getComparePolicy } from '@/lib/seoIndexing';
@@ -32,14 +32,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     getReviewsForModel(make2, model2).catch(() => []),
     getTrimSpecs(make1, model1).catch(() => []),
     getTrimSpecs(make2, model2).catch(() => []),
-    getRecallsFromCache(mA.nameEn, modA.nameEn).catch(() => []),
-    getRecallsFromCache(mB.nameEn, modB.nameEn).catch(() => []),
+    getRecallsForPage(mA.nameEn, modA.nameEn, modA.years, isEn ? 'en' : 'he').catch(() => []),
+    getRecallsForPage(mB.nameEn, modB.nameEn, modB.years, isEn ? 'en' : 'he').catch(() => []),
     // Pairs outside the sitemap are noindex (same rule, see lib/seoIndexing).
     // Fail open so a D1 error never caches a stray noindex.
     getComparePolicy().then(p => p.isIndexable(c1, c2)).catch(() => true),
   ]);
-  const side = (name: string, trims: typeof trimsA, recalls: unknown[], reviews: { rating: number }[]) => ({
-    name, trims, recalls: recalls.length, reviewCount: reviews.length,
+  const side = (name: string, trims: typeof trimsA, recalls: { source?: 'il' | 'us' }[], reviews: { rating: number }[]) => ({
+    name, trims, recalls: recalls.length, usRecalls: recalls.filter(r => r.source !== 'il').length, reviewCount: reviews.length,
     reviewAvg: reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : null,
   });
 

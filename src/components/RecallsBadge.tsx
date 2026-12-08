@@ -18,14 +18,15 @@ export default function RecallsBadge({ makeEn, modelEn, year, years }: Props) {
   const [count, setCount] = useState<number | null>(null);
 
   useEffect(() => {
-    const params = new URLSearchParams({ make: makeEn, model: modelEn });
+    // Israeli notices (Ministry of Transport) and US recalls, the same count as the recalls tab.
+    const params = new URLSearchParams({ make: makeEn, model: modelEn, locale: locale === 'en' ? 'en' : 'he', il: '1' });
     if (year) params.set('year', String(year));
     else if (years?.length) params.set('years', years.join(','));
     fetch(`/api/recalls?${params}`)
       .then(r => r.json())
       .then(d => setCount((d.recalls ?? []).length))
       .catch(() => setCount(0));
-  }, [makeEn, modelEn, year]);
+  }, [makeEn, modelEn, year, locale]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!count) return null;
 
