@@ -149,8 +149,12 @@ export default function RecallsCompare({ make1, model1, name1, make2, model2, na
   const il2 = ilCount(recalls2);
   // A model not sold in the US has no NHTSA records, so its total is not comparable with one
   // that has them: no "fewer recalls" badge unless both sides draw on the same sources.
+  // Same rule as the "fewer recalls" row (lib/compareFacts): a clear gap only, at least 2
+  // recalls and 1.5x, so 44 vs 45 is not called a win.
   const comparable = (count1 - il1 > 0) === (count2 - il2 > 0);
-  const fewerRecalls = !comparable ? 'tie' : count1 < count2 ? 'a' : count2 < count1 ? 'b' : 'tie';
+  const lo = Math.min(count1, count2), hi = Math.max(count1, count2);
+  const clearGap = lo > 0 && hi >= 1.5 * lo && hi - lo >= 2;
+  const fewerRecalls = !comparable || !clearGap ? 'tie' : count1 < count2 ? 'a' : 'b';
   const isHe = locale === 'he';
 
   return (
