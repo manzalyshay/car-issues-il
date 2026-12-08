@@ -19,6 +19,8 @@ import type { Recall } from '@/app/api/recalls/route';
 import type { TrimSpecWithYear } from '@/lib/trimSpecsDb';
 
 interface SubModelSide {
+  /** Name of the sub-model, used in the AI comparison text. */
+  name: { he: string; en: string };
   /** Powertrain of the versions compared (car_trims.engine_type). */
   engineType: 'hybrid' | 'petrol' | 'diesel' | 'electric' | 'phev';
   /** Importer trunk figure for these versions, litres (seats up). */
@@ -41,6 +43,7 @@ const SUB_MODELS: Record<string, { a: SubModelSide; b: SubModelSide; basis: { he
     // Price from ₪176,990 and fuel 21.3 km/l (Premium, Pure, Ultimate) / 20.8 (N-Line):
     // auto.co.il 2026 version pages; the importer sheet lists 4.6-4.8 L/100 km.
     a: {
+      name: { he: 'יונדאי קונה היברידית', en: 'Hyundai Kona Hybrid' },
       engineType: 'hybrid',
       cargoLiters: 466,
       includeUs: false, // the Kona Hybrid is not sold in the US
@@ -60,6 +63,7 @@ const SUB_MODELS: Record<string, { a: SubModelSide; b: SubModelSide; basis: { he
     // auto.co.il lists at 403 L). Price from ₪179,990 and 5.0 L/100 km (20.0 km/l):
     // Toyota Israel and auto.co.il 2026 version pages.
     b: {
+      name: { he: 'טויוטה קורולה קרוס היברידית', en: 'Toyota Corolla Cross Hybrid' },
       engineType: 'hybrid',
       cargoLiters: 436,
       includeUs: false,

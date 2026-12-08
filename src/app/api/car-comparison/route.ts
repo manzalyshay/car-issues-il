@@ -3,7 +3,7 @@ import { dbAll, dbRun } from '@/lib/db';
 import { runWorkersAI } from '@/lib/workersAi';
 import { getTrimSpecs } from '@/lib/trimSpecsDb';
 import { subModelPair, subModelTrims } from '@/lib/compareSubModels';
-import { comparisonFacts, numbersOutsideFacts } from '@/lib/aiComparisonFacts';
+import { comparisonFacts, numbersOutsideFacts, unsupportedClaims } from '@/lib/aiComparisonFacts';
 
 function canonicalKey(m1: string, mo1: string, m2: string, mo2: string) {
   const [a, b] = [`${m1}/${mo1}`, `${m2}/${mo2}`].sort();
@@ -19,10 +19,10 @@ async function generateComparison(
   // Only verified figures may be quoted: earlier texts invented specs and prices.
   const factRule = locale === 'he'
     ? (facts
-      ? `\n\nנתונים מאומתים (מהיבואן ומחירוני רכב בישראל):\n${facts}\n\nאל תכתוב שום מספר שאינו מופיע ברשימה הזו (לא מידות, לא נפח תא מטען, לא כוחות סוס, לא מחירים ולא דירוגים). אם אתה מצטט מספר, העתק אותו בדיוק כפי שהוא, וכשאתה מציין תא מטען ציין גם את תצורת המושבים שבסוגריים.`
+      ? `\n\nנתונים מאומתים (מהיבואן ומחירוני רכב בישראל):\n${facts}\n\nאל תכתוב שום מספר שאינו מופיע ברשימה הזו (לא מידות, לא נפח תא מטען, לא כוחות סוס, לא מחירים ולא דירוגים). אם אתה מצטט מספר, העתק אותו בדיוק כפי שהוא, וכשאתה מציין תא מטען ציין גם את תצורת המושבים שבסוגריים.\nכל השוואה (מי זול יותר, חסכוני יותר, מרווח יותר בתא המטען, חזק יותר) חייבת להתאים ל"מסקנות מהנתונים". אל תטען דבר על מרחב פנים, אמינות, איכות בנייה או גודל הרכב - אין על כך נתון. כתוב "קרוסאובר" באותיות עבריות.`
       : '\n\nאל תכתוב מספרים כלל (לא מידות, לא נפח תא מטען, לא כוחות סוס, לא מחירים ולא דירוגים).')
     : (facts
-      ? `\n\nVerified figures (from Israeli importer and price-list data):\n${facts}\n\nDo not write any number that is not in this list (no dimensions, trunk volumes, horsepower, prices or ratings). If you quote a number, copy it exactly, and when you mention the trunk, state the seat configuration given in brackets.`
+      ? `\n\nVerified figures (from Israeli importer and price-list data):\n${facts}\n\nDo not write any number that is not in this list (no dimensions, trunk volumes, horsepower, prices or ratings). If you quote a number, copy it exactly, and when you mention the trunk, state the seat configuration given in brackets.\nEvery comparison (cheaper, more economical, bigger trunk, more powerful) must match "What the figures show". Make no claim about interior room, reliability, build quality or overall size: there is no figure for them.`
       : '\n\nDo not write any numbers at all (no dimensions, trunk volumes, horsepower, prices or ratings).');
   const prompt = (locale === 'he'
     ? `כתוב השוואה קצרה ומרוכזת בעברית בין ${nameA_he} לבין ${nameB_he}.
@@ -41,11 +41,12 @@ Include:
 
 2-3 paragraphs only. Professional but accessible tone. No headings.`) + factRule;
 
-  // A text quoting any number outside the facts is retried once, then dropped (not cached).
-  for (const temperature of [0.4, 0.2]) {
+  // A text quoting a number outside the facts, or a claim no figure backs (interior room,
+  // reliability), is retried, then dropped (not cached).
+  for (const temperature of [0.4, 0.3, 0.3, 0.2]) {
     try {
       const text = await runWorkersAI([{ role: 'user', content: prompt }], { max_tokens: 500, temperature });
-      if (text && numbersOutsideFacts(text, facts).length === 0) return text;
+      if (text && numbersOutsideFacts(text, facts).length === 0 && unsupportedClaims(text).length === 0) return text;
     } catch { /* try again */ }
   }
   return null;
@@ -58,10 +59,14 @@ export async function GET(req: NextRequest) {
   const make2  = searchParams.get('make2') ?? '';
   const model2 = searchParams.get('model2') ?? '';
   const locale = (searchParams.get('locale') ?? 'he') as 'he' | 'en';
-  const nameA_he = searchParams.get('nameAhe') ?? '';
-  const nameB_he = searchParams.get('nameBhe') ?? '';
-  const nameA_en = searchParams.get('nameAen') ?? '';
-  const nameB_en = searchParams.get('nameBen') ?? '';
+  // Like-for-like sub-model pairs: the text names the versions compared ("Kona Hybrid").
+  const sub = subModelPair(make1, model1, make2, model2);
+  const subA = sub ? (sub.swapped ? sub.pair.b : sub.pair.a) : null;
+  const subB = sub ? (sub.swapped ? sub.pair.a : sub.pair.b) : null;
+  const nameA_he = subA?.name.he ?? searchParams.get('nameAhe') ?? '';
+  const nameB_he = subB?.name.he ?? searchParams.get('nameBhe') ?? '';
+  const nameA_en = subA?.name.en ?? searchParams.get('nameAen') ?? '';
+  const nameB_en = subB?.name.en ?? searchParams.get('nameBen') ?? '';
 
   if (!make1 || !model1 || !make2 || !model2) {
     return NextResponse.json({ error: 'Missing params' }, { status: 400 });
@@ -88,9 +93,8 @@ export async function GET(req: NextRequest) {
 
   const [allTrimsA, allTrimsB] = await Promise.all([getTrimSpecs(make1, model1), getTrimSpecs(make2, model2)]);
   // Like-for-like sub-model pairs: the versions and checked trunk figures the page shows.
-  const sub = subModelPair(make1, model1, make2, model2);
-  const trimsA = sub ? subModelTrims(allTrimsA, sub.swapped ? sub.pair.b : sub.pair.a) : allTrimsA;
-  const trimsB = sub ? subModelTrims(allTrimsB, sub.swapped ? sub.pair.a : sub.pair.b) : allTrimsB;
+  const trimsA = subA ? subModelTrims(allTrimsA, subA) : allTrimsA;
+  const trimsB = subB ? subModelTrims(allTrimsB, subB) : allTrimsB;
   const facts = locale === 'he'
     ? comparisonFacts(nameA_he, trimsA, nameB_he, trimsB, 'he')
     : comparisonFacts(nameA_en || nameA_he, trimsA, nameB_en || nameB_he, trimsB, 'en');
