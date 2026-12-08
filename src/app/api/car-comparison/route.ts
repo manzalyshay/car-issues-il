@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbAll, dbRun } from '@/lib/db';
 import { runWorkersAI } from '@/lib/workersAi';
+import { getTrimSpecs } from '@/lib/trimSpecsDb';
+import { comparisonFacts, numbersOutsideFacts } from '@/lib/aiComparisonFacts';
 
 function canonicalKey(m1: string, mo1: string, m2: string, mo2: string) {
   const [a, b] = [`${m1}/${mo1}`, `${m2}/${mo2}`].sort();
@@ -11,8 +13,17 @@ async function generateComparison(
   nameA_he: string, nameB_he: string,
   nameA_en: string, nameB_en: string,
   locale: 'he' | 'en',
+  facts: string,
 ): Promise<string | null> {
-  const prompt = locale === 'he'
+  // Only verified figures may be quoted: earlier texts invented specs and prices.
+  const factRule = locale === 'he'
+    ? (facts
+      ? `\n\nנתונים מאומתים (מהיבואן ומחירוני רכב בישראל):\n${facts}\n\nאל תכתוב שום מספר שאינו מופיע ברשימה הזו (לא מידות, לא נפח תא מטען, לא כוחות סוס, לא מחירים ולא דירוגים). אם אתה מצטט מספר, העתק אותו בדיוק כפי שהוא, וכשאתה מציין תא מטען ציין גם את תצורת המושבים שבסוגריים.`
+      : '\n\nאל תכתוב מספרים כלל (לא מידות, לא נפח תא מטען, לא כוחות סוס, לא מחירים ולא דירוגים).')
+    : (facts
+      ? `\n\nVerified figures (from Israeli importer and price-list data):\n${facts}\n\nDo not write any number that is not in this list (no dimensions, trunk volumes, horsepower, prices or ratings). If you quote a number, copy it exactly, and when you mention the trunk, state the seat configuration given in brackets.`
+      : '\n\nDo not write any numbers at all (no dimensions, trunk volumes, horsepower, prices or ratings).');
+  const prompt = (locale === 'he'
     ? `כתוב השוואה קצרה ומרוכזת בעברית בין ${nameA_he} לבין ${nameB_he}.
 כלול:
 - לאיזה קהל מתאים כל רכב
@@ -27,11 +38,16 @@ Include:
 - Key differentiators between the two
 - Overall recommendation - which type of driver each suits best
 
-2-3 paragraphs only. Professional but accessible tone. No headings.`;
+2-3 paragraphs only. Professional but accessible tone. No headings.`) + factRule;
 
-  try {
-    return await runWorkersAI([{ role: 'user', content: prompt }], { max_tokens: 500, temperature: 0.4 });
-  } catch { return null; }
+  // A text quoting any number outside the facts is retried once, then dropped (not cached).
+  for (const temperature of [0.4, 0.2]) {
+    try {
+      const text = await runWorkersAI([{ role: 'user', content: prompt }], { max_tokens: 500, temperature });
+      if (text && numbersOutsideFacts(text, facts).length === 0) return text;
+    } catch { /* try again */ }
+  }
+  return null;
 }
 
 export async function GET(req: NextRequest) {
@@ -69,7 +85,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ comparison: null });
   }
 
-  const text = await generateComparison(nameA_he, nameB_he, nameA_en, nameB_en, locale);
+  const [trimsA, trimsB] = await Promise.all([getTrimSpecs(make1, model1), getTrimSpecs(make2, model2)]);
+  const facts = locale === 'he'
+    ? comparisonFacts(nameA_he, trimsA, nameB_he, trimsB, 'he')
+    : comparisonFacts(nameA_en || nameA_he, trimsA, nameB_en || nameB_he, trimsB, 'en');
+  const text = await generateComparison(nameA_he, nameB_he, nameA_en, nameB_en, locale, facts);
   if (!text) return NextResponse.json({ comparison: null });
 
   // Upsert

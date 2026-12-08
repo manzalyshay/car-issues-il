@@ -69,7 +69,11 @@ export function comparableCargo(a: TrimSpecWithYear[], b: TrimSpecWithYear[]): C
   if (common.length) {
     const seats = common[0];
     const va = ma.get(seats)!, vb = mb.get(seats)!;
-    return { a: va, b: vb, seats, allSeatsUp: seats >= 6 && Math.max(va, vb) < 300, comparable: true };
+    // 6+ seats: under 300 L is measured behind the third row; 300 L and more is often
+    // measured with the third row folded (Santa Fe 628 L, XC90 640 L). One of each = the
+    // figures may be measured differently, so no winner.
+    const sameBasis = seats < 6 || (va < 300) === (vb < 300);
+    return { a: va, b: vb, seats, allSeatsUp: seats >= 6 && Math.max(va, vb) < 300, comparable: sameBasis };
   }
   const maxA = positiveMax(a, 'cargoLiters'), maxB = positiveMax(b, 'cargoLiters');
   // Both seat counts known but different (a 5-seater vs a 7-seater): show each, crown neither
@@ -79,6 +83,7 @@ export function comparableCargo(a: TrimSpecWithYear[], b: TrimSpecWithYear[]): C
 
 /** Short note on which versions a cargo comparison uses, e.g. "7 seats, all in use". */
 export function cargoBasisNote(c: ComparableCargo, lang: 'he' | 'en' | 'ru'): string | null {
+  if (!c.comparable && c.seats != null) return { he: 'נמדד בתצורות שונות, אין השוואה ישירה', en: 'Measured in different configurations; not directly comparable', ru: 'Измерено в разных конфигурациях, прямое сравнение невозможно' }[lang];
   if (!c.comparable) return { he: 'מספר מושבים שונה, אין השוואה ישירה', en: 'Different seat counts; not directly comparable', ru: 'Разное число мест, прямое сравнение невозможно' }[lang];
   if (c.seats == null) return null;
   if (c.allSeatsUp) return { he: `${c.seats} מושבים, כולם בשימוש`, en: `${c.seats} seats, all in use`, ru: `${c.seats} мест, все заняты` }[lang];
