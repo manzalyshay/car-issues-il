@@ -116,8 +116,9 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
   // Personal-import estimate, only for models with no Israeli list price (shown with "*")
   // A model discontinued in Israel (on_sale_il false) shows its last Israeli price and,
   // if it is still built abroad, a personal-import estimate too.
-  const hasListPrice = trimSpecs.some(t => (t.priceIls ?? 0) > 0)
-    || (curatedModelData?.on_sale_il !== false && typeof curatedModelData?.price_from_ils === 'number');
+  // (Its last-year trims may carry Ministry list prices: those are past prices, not a current one.)
+  const hasListPrice = curatedModelData?.on_sale_il !== false && (
+    trimSpecs.some(t => (t.priceIls ?? 0) > 0) || typeof curatedModelData?.price_from_ils === 'number');
   const importEstimate = hasListPrice ? null : await getImportEstimate(makeSlug, modelSlug).catch(() => null);
   const importEstimateUi = importEstimate ? importEstimateText(importEstimate, !isEn) : null;
   const cp = translations[locale].carPage;

@@ -176,14 +176,18 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   type CuratedPrice = { on_sale_il?: boolean; price_from_ils?: number; price_year?: number } | null | undefined;
   const curatedPrice = (d: CuratedPrice) =>
     typeof d?.price_from_ils === 'number' && d.price_from_ils > 0 ? d.price_from_ils : null;
-  const priceYearOf = (trims: TrimSpecWithYear[], d: CuratedPrice): number | null => {
+  // The cheapest priced trim's price and year; on a whole-model compare a newer curated price wins
+  // (i20: the official list stops at 2024, a parallel importer lists it for 2026). A sub-model compare
+  // keeps its own trims' price, since the curated price is for the whole model.
+  const priceOf = (trims: TrimSpecWithYear[], d: CuratedPrice, isSub: boolean): { price: number | null; year: number | null } => {
     const priced = trims.filter(t => (t.priceIls ?? 0) > 0);
-    if (priced.length) {
-      const cheapest = priced.reduce((a, b) => ((b.priceIls ?? 0) < (a.priceIls ?? 0) ? b : a));
-      return cheapest.modelYear ?? null;
-    }
-    return curatedPrice(d) != null ? (d?.price_year ?? null) : null;
+    const cheapest = priced.length ? priced.reduce((a, b) => ((b.priceIls ?? 0) < (a.priceIls ?? 0) ? b : a)) : null;
+    const cp = curatedPrice(d), cy = d?.price_year ?? null;
+    if (cp != null && (!cheapest || (!isSub && cy != null && cheapest.modelYear != null && cy > cheapest.modelYear))) return { price: cp, year: cy };
+    return { price: cheapest?.priceIls ?? null, year: cheapest?.modelYear ?? null };
   };
+  const listA = priceOf(trimsA, expertA[0]?.curatedModelData, sub.a.engineTypes != null);
+  const listB = priceOf(trimsB, expertB[0]?.curatedModelData, sub.b.engineTypes != null);
   const perfA = {
     hp:       maxVal(trimsA, 'engineHp'),
     torque:   maxVal(trimsA, 'torqueNm'),
@@ -192,10 +196,10 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     fuel:     consumptionA?.score ?? null,
     cargo:    cargoCmp.a,
     weight:   minVal(trimsA, 'curbWeightKg'),
-    price:    minVal(trimsA, 'priceIls') ?? curatedPrice(expertA[0]?.curatedModelData),
+    price:    listA.price,
   };
-  const priceYearA = priceYearOf(trimsA, expertA[0]?.curatedModelData);
-  const priceYearB = priceYearOf(trimsB, expertB[0]?.curatedModelData);
+  const priceYearA = listA.year;
+  const priceYearB = listB.year;
   const perfB = {
     hp:       maxVal(trimsB, 'engineHp'),
     torque:   maxVal(trimsB, 'torqueNm'),
@@ -204,7 +208,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     fuel:     consumptionB?.score ?? null,
     cargo:    cargoCmp.b,
     weight:   minVal(trimsB, 'curbWeightKg'),
-    price:    minVal(trimsB, 'priceIls') ?? curatedPrice(expertB[0]?.curatedModelData),
+    price:    listB.price,
   };
 
   // 400 m drag race: each model sends its quickest trim (Hebrew and English sites only)
