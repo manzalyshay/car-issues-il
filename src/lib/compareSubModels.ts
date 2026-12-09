@@ -32,6 +32,31 @@ interface CheckedSide {
   campaigns: string[][];
 }
 
+/**
+ * Current-generation trunk figures (seats up, European/importer measure) where the synced
+ * figure is wrong, checked Dec 2026. null: only a North American figure to the roof (SAE)
+ * or a whole-car total exists, which would beat every European figure, so the comparison
+ * shows no trunk winner for that model.
+ */
+const CARGO: Record<string, number | null> = {
+  // auto.co.il 779 L is the US roof figure; Subaru UK: 508 L (6th generation, 2025).
+  'subaru/forester': 508,
+  // auto.co.il 835 L is to the roof; 647 L seats up (Parkers, Auto Express).
+  'land-rover/range-rover-sport': 647,
+  // New generation 514 L (priced "(דור חדש)" versions); old-generation rows list 580/733 L.
+  'toyota/rav4': 514,
+  // US-only measures: Outback (7th gen) 34.6 cu ft, Grand Cherokee 37.7 cu ft,
+  // Trailblazer 25.3 cu ft, Equinox 29.9 cu ft, Range Rover 1,050 L to the roof.
+  'subaru/outback': null,
+  'jeep/grand-cherokee': null,
+  'chevrolet/trailblazer': null,
+  'chevrolet/equinox': null,
+  'land-rover/range-rover': null,
+  // Tesla lists every compartment together (frunk + underfloor + to the roof).
+  'tesla/model-y': null,
+  'tesla/model-3': null,
+};
+
 const CHECKED: Record<string, CheckedSide> = {
   // Hyundai Kona Hybrid, 2nd generation (SX2, in Israel from late 2023).
   // Trunk 466 L: Hyundai Israel / Colmobil spec sheet ILIL26KONA (Jan 2026), all versions.
@@ -80,8 +105,8 @@ export interface SubModelSide {
   engineTypes: string[] | null;
   /** Powertrains of the versions compared, for the recall filter. */
   powertrains: string[];
-  /** Hand-checked trunk figure for every compared version. */
-  cargoLiters?: number;
+  /** Hand-checked trunk figure for every compared version; null = no comparable figure. */
+  cargoLiters?: number | null;
   /** First production year of the current generation; unknown = every recall counts. */
   genStart?: number;
   /** Hand-checked campaigns (record ids per campaign); otherwise campaigns are grouped automatically. */
@@ -133,6 +158,7 @@ export function subModels(make1: string, model1: string, make2: string, model2: 
       suffix: label ? { he: label.he, en: label.en } : undefined,
       engineTypes: narrow ? shared : null, powertrains: pts,
       genStart: genFor(key, trims), includeUs: false,
+      ...(key in CARGO ? { cargoLiters: CARGO[key] } : {}),
       ...(useChecked ? { cargoLiters: checked.cargoLiters, campaigns: checked.campaigns } : {}),
     };
   };
@@ -155,7 +181,8 @@ export function subModelName(side: SubModelSide, base: string, locale: 'he' | 'e
 export function subModelTrims(trims: TrimSpecWithYear[], side: SubModelSide): TrimSpecWithYear[] {
   const sub = side.engineTypes ? trims.filter(t => t.engineType && side.engineTypes!.includes(t.engineType)) : trims;
   const out = sub.length ? sub : trims;
-  return side.cargoLiters ? out.map(t => ({ ...t, cargoLiters: side.cargoLiters })) : out;
+  if (side.cargoLiters === undefined) return out;
+  return out.map(t => ({ ...t, cargoLiters: side.cargoLiters ?? undefined }));
 }
 
 // Hebrew prefixes (ו and one of ה ב ל כ מ ש) so "והמצלמה" and "מצלמה" match; at most one

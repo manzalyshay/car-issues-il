@@ -52,6 +52,9 @@ Include:
   return null;
 }
 
+/** When compare pages started naming sub-models (deploy of c7148ba), UTC as stored by D1. */
+const SUB_MODEL_SINCE = '2026-12-09 13:44:00';
+
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const make1  = searchParams.get('make1') ?? '';
@@ -71,23 +74,35 @@ export async function GET(req: NextRequest) {
   const { id } = canonicalKey(make1, model1, make2, model2);
 
   // Check cache
-  const cached = await dbAll<{ comparison_he: string | null; comparison_en: string | null }>(
-    'SELECT comparison_he, comparison_en FROM car_comparisons WHERE id = ?', id,
+  const cached = await dbAll<{ comparison_he: string | null; comparison_en: string | null; created_at: string | null }>(
+    'SELECT comparison_he, comparison_en, created_at FROM car_comparisons WHERE id = ?', id,
   ).catch(() => []);
 
   const field = locale === 'he' ? 'comparison_he' : 'comparison_en';
-  if (cached.length > 0 && cached[0][field]) {
+  // Texts written before sub-model naming name the whole model ("Kia Sportage") where the
+  // page now compares one powertrain ("Kia Sportage Hybrid"): written again, once.
+  const beforeSubModels = cached.length > 0 && (cached[0].created_at ?? '') < SUB_MODEL_SINCE;
+  let trimsPair: Awaited<ReturnType<typeof getTrimSpecs>>[] | null = null;
+  let stale = false;
+  if (cached.length > 0 && cached[0][field] && beforeSubModels) {
+    trimsPair = await Promise.all([getTrimSpecs(make1, model1), getTrimSpecs(make2, model2)]);
+    const s = subModels(make1, model1, make2, model2, trimsPair[0], trimsPair[1]);
+    stale = !!(s.a.suffix || s.b.suffix);
+  }
+  if (cached.length > 0 && cached[0][field] && !stale) {
     return NextResponse.json({ comparison: cached[0][field] }, {
       headers: { 'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800' },
     });
   }
 
   // Generate
+  // Nothing new written: the old text is better than none.
+  const fallback = stale ? cached[0][field] : null;
   if (!baseA_he || !baseB_he) {
-    return NextResponse.json({ comparison: null });
+    return NextResponse.json({ comparison: fallback });
   }
 
-  const [allTrimsA, allTrimsB] = await Promise.all([getTrimSpecs(make1, model1), getTrimSpecs(make2, model2)]);
+  const [allTrimsA, allTrimsB] = trimsPair ?? await Promise.all([getTrimSpecs(make1, model1), getTrimSpecs(make2, model2)]);
   // Like for like by sub-model: the versions the page shows, named by powertrain when only
   // some are compared ("Kia Sportage Hybrid").
   const sub = subModels(make1, model1, make2, model2, allTrimsA, allTrimsB);
@@ -101,16 +116,20 @@ export async function GET(req: NextRequest) {
     ? comparisonFacts(nameA_he, trimsA, nameB_he, trimsB, 'he')
     : comparisonFacts(nameA_en || nameA_he, trimsA, nameB_en || nameB_he, trimsB, 'en');
   const text = await generateComparison(nameA_he, nameB_he, nameA_en, nameB_en, locale, facts);
-  if (!text) return NextResponse.json({ comparison: null });
+  if (!text) return NextResponse.json({ comparison: fallback });
 
   // Upsert
   const [ma1, mo1] = (canonicalKey(make1, model1, make2, model2).a).split('/');
   const [ma2, mo2] = (canonicalKey(make1, model1, make2, model2).b).split('/');
   const updateCol = locale === 'he' ? 'comparison_he' : 'comparison_en';
+  const otherCol = locale === 'he' ? 'comparison_en' : 'comparison_he';
+  // Replacing a pre-sub-model text: the other language's text is as old, so it goes too,
+  // and the row is dated now.
+  const restamp = beforeSubModels && stale ? `, ${otherCol}=NULL, created_at=CURRENT_TIMESTAMP` : '';
   await dbRun(
     `INSERT INTO car_comparisons (id, make1_slug, model1_slug, make2_slug, model2_slug, ${updateCol})
      VALUES (?, ?, ?, ?, ?, ?)
-     ON CONFLICT(id) DO UPDATE SET ${updateCol}=excluded.${updateCol}`,
+     ON CONFLICT(id) DO UPDATE SET ${updateCol}=excluded.${updateCol}${restamp}`,
     id, ma1, mo1, ma2, mo2, text,
   ).catch(() => {});
 
