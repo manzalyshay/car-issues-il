@@ -27,7 +27,7 @@ const US = { he: 'ארה"ב', en: 'the US', currency: 'USD', vat: 0, europe: 0 }
 // Independent importers in Europe quoting a price before VAT
 const EU_NET = { he: 'אירופה (יבואן עצמאי, לפני מע"מ)', en: 'Europe (independent importer, before VAT)', currency: 'EUR', vat: 0, europe: 1 };
 
-// customs: 0 when built in the EU, US, UK, Turkey or Mexico (free-trade agreements), 0.07 otherwise
+// customs: 0 when built in the EU, US, UK, Turkey, Mexico or Korea (free-trade agreements), 0.07 otherwise
 const ROWS = [
   ['mazda/cx30', DE, 29990, '2.5 e-Skyactiv-G 140 Prime-Line', 'petrol', 0.07, 'https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/mazda/cx-30/dm/'],
   ['hyundai/i30', DE, 28700, null, 'petrol', 0, 'https://de.driveduel.de/compare/hyundai/i30/vs/mazda/2'],
@@ -50,6 +50,20 @@ const ROWS = [
   ['lamborghini/revuelto', DE, 500000, null, 'phev', 0, 'https://de.driveduel.de/compare/lamborghini/revuelto/vs/mercedes-benz/s-class'],
   ['chevrolet/equinox', US, 29995, 'incl. destination', 'petrol', 0, 'https://cars.com/articles/how-much-is-the-2026-chevrolet-equinox-509224'],
   ['jetour/t2', EU_NET, 41092, 'T2 i-DM', 'phev', 0.07, 'https://auto-china.com/en/guide/jetour'],
+  // Second pass
+  ['hyundai/i20', DE, 21950, '1.0 T-GDI Select', 'petrol', 0, 'https://www.meinauto.de/hyundai/neuwagen/655-i20/angebote/i20'],
+  ['honda/crv', DE, 46900, 'e:HEV Elegance 2WD', 'hybrid', 0.07, 'https://kfzpick.de/honda/cr-v/'],
+  ['peugeot/308', DE, 34310, 'Hybrid 145', 'hybrid', 0, 'https://www.europe-mobile.de/blog-reimport-ratgeber/peugeot-308-2026-facelift-sw-preise-motoren-kofferraum'],
+  ['mitsubishi/l200', DE, 39990, '2.4 DI-D Diamant', 'diesel', 0.07, 'https://www.meinauto.de/news/2026/09/mitsubishi-l200-kehrt-nach-deutschland-zurueck-neuer-pick-up-startet-bei-39-990-euro'],
+  ['fiat/500', DE, 19990, '500 Hybrid Pop', 'hybrid', 0, 'https://www.media.stellantis.com/de-de/fiat/press/der-neue-fiat-500-hybrid-die-modellreihe-im-detail'],
+  ['ssangyong/tivoli', DE, 22900, null, 'petrol', 0, 'https://www.autoscout24.de/auto/ssangyong/'],
+  ['ssangyong/rexton', DE, 45000, null, 'diesel', 0, 'https://www.autoscout24.de/auto/ssangyong/'],
+  ['mercedes/b-class', DE, 37580, 'B 180', 'petrol', 0, 'https://autotijd.be/de/preise/mercedes/b-klasse/deutschland'],
+  ['polestar/polestar-2', DE, 57690, 'Long Range Single Motor', 'electric', 0.07, 'https://www.autobild.de/marken-modelle/polestar/polestar-2/'],
+  ['polestar/polestar-3', DE, 78590, null, 'electric', 0.07, 'https://www.autohled.cz/de/magazin/cinska-auta-v-nemecku-kompletni-prehled-znacek-modelu-a-cen-2026/13976'],
+  ['chevrolet/trailblazer', US, 24395, 'LS, incl. destination', 'petrol', 0, 'https://www.cars.com/articles/how-much-is-the-2026-chevrolet-trailblazer-510377'],
+  ['mercedes/eqs', US, 123900, 'EQS 580 4MATIC', 'electric', 0, 'https://www.edmunds.com/mercedes-benz/eqs/2026/eqs-580-4matic/'],
+  ['mercedes/maybach-s', US, 207150, 'S 580 4MATIC', 'petrol', 0, 'https://www.edmunds.com/mercedes-benz/maybach/2026/st-402100636/features-specs/'],
 ];
 
 const q = (v) => v == null ? 'NULL' : typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`;
