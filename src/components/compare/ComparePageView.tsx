@@ -172,8 +172,18 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
 
   // Trims without an imported price fall back to the curated Israeli list price (the
   // model page's "החל מ-" line), so a car sold here never shows a personal-import estimate.
-  const curatedPrice = (d: { on_sale_il?: boolean; price_from_ils?: number } | null | undefined) =>
-    d?.on_sale_il === true && typeof d.price_from_ils === 'number' && d.price_from_ils > 0 ? d.price_from_ils : null;
+  // A model discontinued in Israel keeps its last Israeli list price; the price row always says which year it is.
+  type CuratedPrice = { on_sale_il?: boolean; price_from_ils?: number; price_year?: number } | null | undefined;
+  const curatedPrice = (d: CuratedPrice) =>
+    typeof d?.price_from_ils === 'number' && d.price_from_ils > 0 ? d.price_from_ils : null;
+  const priceYearOf = (trims: TrimSpecWithYear[], d: CuratedPrice): number | null => {
+    const priced = trims.filter(t => (t.priceIls ?? 0) > 0);
+    if (priced.length) {
+      const cheapest = priced.reduce((a, b) => ((b.priceIls ?? 0) < (a.priceIls ?? 0) ? b : a));
+      return cheapest.modelYear ?? null;
+    }
+    return curatedPrice(d) != null ? (d?.price_year ?? null) : null;
+  };
   const perfA = {
     hp:       maxVal(trimsA, 'engineHp'),
     torque:   maxVal(trimsA, 'torqueNm'),
@@ -184,6 +194,8 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     weight:   minVal(trimsA, 'curbWeightKg'),
     price:    minVal(trimsA, 'priceIls') ?? curatedPrice(expertA[0]?.curatedModelData),
   };
+  const priceYearA = priceYearOf(trimsA, expertA[0]?.curatedModelData);
+  const priceYearB = priceYearOf(trimsB, expertB[0]?.curatedModelData);
   const perfB = {
     hp:       maxVal(trimsB, 'engineHp'),
     torque:   maxVal(trimsB, 'torqueNm'),
@@ -290,7 +302,8 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
 
   type Fact = { sentence: string; faq: { q: string; a: string } };
 
-  const priceFact: Fact | null = priceA !== null && priceB !== null ? (() => {
+  // Only prices from the same list year are compared in words.
+  const priceFact: Fact | null = priceA !== null && priceB !== null && priceYearA === priceYearB ? (() => {
     const q = tr({ he: `מה זול יותר, ${nameA} או ${nameB}?`, en: `Which is cheaper, the ${nameA} or the ${nameB}?`, ru: `Что дешевле: ${nameA} или ${nameB}?` });
     if (nearlyEqual(priceA, priceB)) {
       const a = tr({
@@ -709,7 +722,9 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
                   const vA = perfA[stat.key];
                   const vB = perfB[stat.key];
                   // Don't award trophy if either side has no data
-                  const comparable = stat.key === 'fuel' ? fuelComparable : stat.key === 'cargo' ? cargoCmp.comparable : true;
+                  const comparable = stat.key === 'fuel' ? fuelComparable : stat.key === 'cargo' ? cargoCmp.comparable
+                    : stat.key === 'price' ? priceYearA === priceYearB // a 2024 list price can't beat a 2026 one
+                    : true;
                   const winA = comparable && vA != null && vB != null && (stat.lowerBetter ? vA < vB : vA > vB);
                   const winB = comparable && vA != null && vB != null && (stat.lowerBetter ? vB < vA : vB > vA);
                   const tie  = comparable && vA != null && vB != null && vA === vB;
@@ -790,6 +805,11 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
                               <span style={{ fontSize: '0.65rem', fontWeight: 500, color: 'var(--text-muted)' }}>{displayUnit}</span>
                               {winLeft && <span style={{ fontSize: '0.85rem', marginLeft: 2 }}>🏆</span>}
                             </div>
+                            {stat.key === 'price' && (isLeftA ? priceYearA : priceYearB) != null && (
+                              <div style={{ fontSize: '0.6rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                                {tr({ he: 'מחירון', en: 'list', ru: 'прайс' })} {isLeftA ? priceYearA : priceYearB}
+                              </div>
+                            )}
                             {comparable && <div style={{ height: 6, background: 'var(--border)', borderRadius: 999, marginTop: 7, overflow: 'hidden' }}>
                               <div className="perf-bar-fill" style={{
                                 width: `${Math.max(pLeft, 6)}%`,
@@ -832,6 +852,11 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
                               <span>{displayVal}</span>
                               <span style={{ fontSize: '0.65rem', fontWeight: 500, color: 'var(--text-muted)' }}>{displayUnit}</span>
                             </div>
+                            {stat.key === 'price' && (isRightA ? priceYearA : priceYearB) != null && (
+                              <div style={{ fontSize: '0.6rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                                {tr({ he: 'מחירון', en: 'list', ru: 'прайс' })} {isRightA ? priceYearA : priceYearB}
+                              </div>
+                            )}
                             {comparable && <div style={{ height: 6, background: 'var(--border)', borderRadius: 999, marginTop: 7, overflow: 'hidden' }}>
                               <div className="perf-bar-fill" style={{
                                 width: `${Math.max(pRight, 6)}%`,

@@ -114,7 +114,10 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
 
   const isEn = locale === 'en';
   // Personal-import estimate, only for models with no Israeli list price (shown with "*")
-  const hasListPrice = trimSpecs.some(t => (t.priceIls ?? 0) > 0) || typeof curatedModelData?.price_from_ils === 'number';
+  // A model discontinued in Israel (on_sale_il false) shows its last Israeli price and,
+  // if it is still built abroad, a personal-import estimate too.
+  const hasListPrice = trimSpecs.some(t => (t.priceIls ?? 0) > 0)
+    || (curatedModelData?.on_sale_il !== false && typeof curatedModelData?.price_from_ils === 'number');
   const importEstimate = hasListPrice ? null : await getImportEstimate(makeSlug, modelSlug).catch(() => null);
   const importEstimateUi = importEstimate ? importEstimateText(importEstimate, !isEn) : null;
   const cp = translations[locale].carPage;
@@ -265,12 +268,15 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
             {!isEn && curatedModelData?.on_sale_il === false && curatedModelData.status_note && (
               <div style={{ fontSize: 14, color: '#f0a050', fontWeight: 700 }}>{curatedModelData.status_note}</div>
             )}
-            {!isEn && curatedModelData?.on_sale_il === true && typeof curatedModelData.price_from_ils === 'number' && (
-              <div style={{ fontSize: 14, color: '#aab6d4' }}>
+            {!isEn && typeof curatedModelData?.on_sale_il === 'boolean' && typeof curatedModelData.price_from_ils === 'number' && (
+              <div style={{ fontSize: 14, color: '#aab6d4' }} title={curatedModelData.price_note ?? undefined}>
+                {curatedModelData.on_sale_il ? 'החל מ-' : 'מחיר אחרון בישראל: '}
                 <span style={{ color: '#fff', fontWeight: 700 }}>
-                  {`החל מ-${curatedModelData.price_from_ils.toLocaleString('he-IL')} ₪`}
+                  {`${curatedModelData.price_from_ils.toLocaleString('he-IL')} ₪`}
                 </span>
-                {curatedModelData.price_note ? ` · ${curatedModelData.price_note}` : ''}
+                {typeof curatedModelData.price_year === 'number' && (
+                  <span style={{ fontSize: 11, opacity: 0.7 }}>{` (מחירון ${curatedModelData.price_year})`}</span>
+                )}
               </div>
             )}
 

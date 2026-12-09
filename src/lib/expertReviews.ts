@@ -92,6 +92,8 @@ export interface CuratedModelData {
   trunk?: string | null;
   price_note?: string | null;
   on_sale_il?: boolean;
+  price_from_ils?: number;
+  price_year?: number;
   status_note?: string | null;
   sources?: { name: string; url: string }[];
   [key: string]: unknown;
