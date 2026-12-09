@@ -57,6 +57,16 @@ const CONCURRENCY = Number(args[args.indexOf('--concurrency') + 1]) || 3; // mod
 // Our slug -> auto.co.il path, where they differ
 const SLUG_OVERRIDES = AUTOCOIL_SLUGS;
 
+// Trunk figures (L, seats up) checked against the manufacturer where auto.co.il's version
+// table is wrong, keyed by auto.co.il version id. Kept on every re-sync.
+// Audi Q5 3rd gen (2025-) TFSI mild hybrid and SQ5: 520 L (Audi; auto.co.il 540 / 475).
+// Honda Civic e:HEV hatchback: 410 L, Advance 404 L with its subwoofer (Honda UK; auto.co.il 345).
+const CARGO_CHECKED = new Map([
+  ...['538207', '538208', '538209', '580837', '580838', '580839', '611986', '611996'].map(id => [id, 520]),
+  ...['534723', '534725', '536505', '536506', '537792', '537793', '581180', '581181'].map(id => [id, 410]),
+  ...['534724', '536507', '537794', '581182'].map(id => [id, 404]),
+]);
+
 function d1(sql) {
   const out = execFileSync('npx', ['wrangler', 'd1', 'execute', 'car-issues-db', '--remote', '--json', '--command', sql],
     { cwd: ROOT, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -291,7 +301,7 @@ async function main() {
           seats: null, seat_count: v.seat_count, screen_size: null, features: JSON.stringify(v.features),
           price_ils: v.price ?? null, is_israel: 1, sort_order: i, acceleration_0_100: v.acceleration_0_100,
           top_speed_kmh: v.top_speed_kmh, torque_nm: v.torque_nm, fuel_consumption: v.fuel_consumption,
-          cargo_liters: v.cargo_liters, curb_weight_kg: v.curb_weight_kg, auto_co_il_id: v.id,
+          cargo_liters: CARGO_CHECKED.get(String(v.id)) ?? v.cargo_liters, curb_weight_kg: v.curb_weight_kg, auto_co_il_id: v.id,
           fuel_consumption_real: v.fuel_consumption_real, monthly_price: v.monthly_price, drive_type: null, weight_kg: null,
           price_source: v.price ? 'auto.co.il' : null, price_checked_at: v.price ? TODAY : null,
         };

@@ -8,6 +8,8 @@
  * generation (Tucson NX4 2021, Corolla Cross 2021, Tesla Model 3 2017). Where it is unclear
  * whether the Israeli lineup has already moved to a just-launched generation, the earlier
  * generation's start is used, so a recall is never dropped by mistake (only kept).
+ * The Israeli CR-V, XV and Prius rows (latest 2022-2023) are still the previous generation
+ * (5th-gen CR-V hybrid, XV 2.0, 1.8 Prius), so their starts are those generations'.
  * Models not listed are compared with all their recalls, as before.
  */
 export const CURRENT_GENERATION_START: Record<string, number> = {
@@ -24,7 +26,7 @@ export const CURRENT_GENERATION_START: Record<string, number> = {
   'fiat/500': 2007, 'fiat/500e': 2020, 'fiat/500x': 2015, 'fiat/panda': 2012, 'fiat/tipo': 2016,
   'ford/focus': 2018, 'ford/kuga': 2020, 'ford/puma': 2019, 'ford/ranger': 2022,
   'geely/coolray': 2019, 'geely/emgrand': 2021, 'geely/starray': 2024,
-  'honda/civic': 2021, 'honda/crv': 2023, 'honda/hrv': 2021, 'honda/jazz': 2020,
+  'honda/civic': 2021, 'honda/crv': 2017, 'honda/hrv': 2021, 'honda/jazz': 2020,
   'hyundai/bayon': 2021, 'hyundai/elantra': 2020, 'hyundai/i20': 2020, 'hyundai/i30': 2017, 'hyundai/ioniq-5': 2021,
   'hyundai/ioniq-9': 2025, 'hyundai/kona': 2023, 'hyundai/santa-fe': 2023, 'hyundai/sonata': 2019, 'hyundai/staria': 2021,
   'hyundai/tucson': 2021, 'hyundai/venue': 2019,
@@ -52,11 +54,11 @@ export const CURRENT_GENERATION_START: Record<string, number> = {
   'skoda/enyaq': 2020, 'skoda/fabia': 2021, 'skoda/kamiq': 2019, 'skoda/karoq': 2017, 'skoda/kodiaq': 2023,
   'skoda/octavia': 2020, 'skoda/scala': 2019, 'skoda/superb': 2023,
   'ssangyong/rexton': 2017,
-  'subaru/forester': 2024, 'subaru/outback': 2020, 'subaru/xv': 2023,
+  'subaru/forester': 2024, 'subaru/outback': 2020, 'subaru/xv': 2017,
   'suzuki/jimny': 2018, 'suzuki/scross': 2021, 'suzuki/swift': 2023, 'suzuki/vitara': 2015,
   'tesla/model-3': 2017, 'tesla/model-y': 2020,
   'toyota/bz4x': 2022, 'toyota/camry': 2024, 'toyota/chr': 2023, 'toyota/corolla': 2018, 'toyota/corolla-cross': 2021,
-  'toyota/hilux': 2015, 'toyota/land-cruiser': 2024, 'toyota/prius': 2022, 'toyota/rav4': 2018, 'toyota/yaris': 2020,
+  'toyota/hilux': 2015, 'toyota/land-cruiser': 2024, 'toyota/prius': 2016, 'toyota/rav4': 2018, 'toyota/yaris': 2020,
   'toyota/yaris-cross': 2021,
   'volkswagen/golf': 2019, 'volkswagen/id3': 2019, 'volkswagen/passat': 2023, 'volkswagen/polo': 2017,
   'volkswagen/tiguan': 2023, 'volkswagen/troc': 2017,
