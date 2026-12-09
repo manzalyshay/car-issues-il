@@ -7,6 +7,8 @@ import ReviewNudge from '@/components/ReviewNudge';
 import { findCarModel } from '@/lib/sketchfab';
 import { getExpertReviews } from '@/lib/expertReviews';
 import { getTrimSpecs } from '@/lib/trimSpecsDb';
+import { getImportEstimate, importEstimateText } from '@/lib/importEstimate';
+import EstimatedPrice from '@/components/EstimatedPrice';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 import { translations } from '@/lib/translations';
 import { getModelRepairCosts } from '@/lib/repairCostsDb';
@@ -111,6 +113,10 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
     : null;
 
   const isEn = locale === 'en';
+  // Personal-import estimate, only for models with no Israeli list price (shown with "*")
+  const hasListPrice = trimSpecs.some(t => (t.priceIls ?? 0) > 0) || typeof curatedModelData?.price_from_ils === 'number';
+  const importEstimate = hasListPrice ? null : await getImportEstimate(makeSlug, modelSlug).catch(() => null);
+  const importEstimateUi = importEstimate ? importEstimateText(importEstimate, !isEn) : null;
   const cp = translations[locale].carPage;
   const makeName = isEn ? make.nameEn : make.nameHe;
   const modelName = isEn ? model.nameEn : model.nameHe;
@@ -265,6 +271,14 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
                   {`החל מ-${curatedModelData.price_from_ils.toLocaleString('he-IL')} ₪`}
                 </span>
                 {curatedModelData.price_note ? ` · ${curatedModelData.price_note}` : ''}
+              </div>
+            )}
+
+            {importEstimateUi && (
+              <div style={{ fontSize: 14, color: '#aab6d4' }}>
+                {isEn ? 'Estimated personal import: ' : 'הערכה ליבוא אישי: '}
+                <EstimatedPrice label={importEstimateUi.label} title={importEstimateUi.title} lines={importEstimateUi.lines}
+                  source={importEstimateUi.source} style={{ color: '#fff', fontWeight: 700 }} />
               </div>
             )}
 

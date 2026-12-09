@@ -36,6 +36,8 @@ import DragRaceLazy from '@/components/DragRaceLazy';
 import { pickRaceCar, raceSummary, RACE_DISTANCE_M } from '@/lib/dragRace';
 import { ownerAggregateRating } from '@/lib/ownerRating';
 import { getUsdRate } from '@/lib/usdRate';
+import { getImportEstimate, importEstimateText } from '@/lib/importEstimate';
+import EstimatedPrice from '@/components/EstimatedPrice';
 
 function Score({ label, value, best }: { label: string; value: number | null; best: 'a' | 'b' | 'tie' | null }) {
   if (value === null) return <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>-</span>;
@@ -232,8 +234,18 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     { key: 'cargo',    label: tr({ he: 'תא מטען', en: 'Cargo Space', ru: 'Багажник' }),        unit: tr({ he: "ל'", en: 'L', ru: 'л' }), note: cargoNote ?? higherBetter, lowerBetter: false, format: (v: number) => Math.round(v).toString() },
     { key: 'weight',   label: tr({ he: 'משקל', en: 'Curb Weight', ru: 'Снаряжённая масса' }),  unit: tr({ he: 'ק"ג', en: 'kg', ru: 'кг' }), note: lowerBetter, lowerBetter: true,  format: (v: number) => Math.round(v).toString() },
   ];
+  // Personal-import estimates for a side with no Israeli list price (shown with "*",
+  // never compared: no winner, no price fact). Not on the US site, which shows USD.
+  const noPrice = (v: number | null) => v == null || v <= 0;
+  const [estA, estB] = isEn ? [null, null] : await Promise.all([
+    noPrice(perfA.price) ? getImportEstimate(make1, model1).catch(() => null) : null,
+    noPrice(perfB.price) ? getImportEstimate(make2, model2).catch(() => null) : null,
+  ]);
+  const estTextA = estA ? importEstimateText(estA, isHe, true) : null;
+  const estTextB = estB ? importEstimateText(estB, isHe, true) : null;
+
   // Show rows even if only one side has data (show "אין נתון" for the other)
-  const perfStats = allPerfStats.filter(s => perfA[s.key] != null || perfB[s.key] != null);
+  const perfStats = allPerfStats.filter(s => perfA[s.key] != null || perfB[s.key] != null || (s.key === 'price' && (estTextA || estTextB)));
 
   const hasPerf = perfStats.length > 0;
 
@@ -754,6 +766,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
                       {/* Left column value */}
                       {(() => {
                         const isLeftA = !swapCols;
+                        const estLeft = isLeftA ? estTextA : estTextB;
                         const isElecLeft = isLeftA ? isElectricA : isElectricB;
                         const consumption = isLeftA ? consumptionA : consumptionB;
                         const displayVal = stat.key === 'fuel' && consumption
@@ -782,6 +795,9 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
                               }} />
                             </div>}
                           </>
+                        ) : stat.key === 'price' && estLeft ? (
+                          <EstimatedPrice label={estLeft.label} title={estLeft.title} lines={estLeft.lines} source={estLeft.source}
+                            style={{ color: 'var(--text-muted)', fontSize: '1rem', fontWeight: 700 }} />
                         ) : (
                           <span style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>{noDataLabel}</span>
                         )}
@@ -792,6 +808,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
                       {/* Right column value */}
                       {(() => {
                         const isRightA = swapCols;
+                        const estRight = isRightA ? estTextA : estTextB;
                         const isElecRight = isRightA ? isElectricA : isElectricB;
                         const consumption = isRightA ? consumptionA : consumptionB;
                         const displayVal = stat.key === 'fuel' && consumption
@@ -820,6 +837,9 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
                               }} />
                             </div>}
                           </>
+                        ) : stat.key === 'price' && estRight ? (
+                          <EstimatedPrice label={estRight.label} title={estRight.title} lines={estRight.lines} source={estRight.source}
+                            style={{ color: 'var(--text-muted)', fontSize: '1rem', fontWeight: 700 }} />
                         ) : (
                           <span style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>{noDataLabel}</span>
                         )}
