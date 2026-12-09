@@ -4,7 +4,7 @@ import { getMakeBySlug, getModelBySlug } from '@/lib/carsDb';
 import { getReviewsForModel } from '@/lib/reviewsDb';
 import { getTrimSpecs } from '@/lib/trimSpecsDb';
 import { getRecallsForPage } from '@/lib/recallsForPage';
-import { subModelPair, subModelTrims, subModelRecalls } from '@/lib/compareSubModels';
+import { subModels, subModelTrims, subModelRecalls, type SubModelSide } from '@/lib/compareSubModels';
 import type { Recall } from '@/app/api/recalls/route';
 import { compareSnippet } from '@/lib/compareFacts';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
@@ -41,12 +41,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     getComparePolicy().then(p => p.isIndexable(c1, c2)).catch(() => true),
   ]);
   // Like-for-like sub-model pairs: the same versions and recall campaigns the page shows.
-  const sub = subModelPair(make1, model1, make2, model2);
-  const subA = sub ? (sub.swapped ? sub.pair.b : sub.pair.a) : null;
-  const subB = sub ? (sub.swapped ? sub.pair.a : sub.pair.b) : null;
-  const side = (name: string, allTrims: typeof trimsA, allRecalls: Recall[], reviews: { rating: number }[], s: typeof subA) => {
-    const trims = s ? subModelTrims(allTrims, s) : allTrims;
-    const recalls = s ? subModelRecalls(allRecalls, s) : allRecalls;
+  const sub = subModels(make1, model1, make2, model2, trimsA, trimsB);
+  const subA = sub.a, subB = sub.b;
+  const side = (name: string, allTrims: typeof trimsA, allRecalls: Recall[], reviews: { rating: number }[], s: SubModelSide) => {
+    const trims = subModelTrims(allTrims, s);
+    const recalls = subModelRecalls(allRecalls, s);
     return {
       name, trims, recalls: recalls.length, usRecalls: recalls.filter(r => r.source !== 'il').length, reviewCount: reviews.length,
       reviewAvg: reviews.length ? reviews.reduce((t, r) => t + r.rating, 0) / reviews.length : null,

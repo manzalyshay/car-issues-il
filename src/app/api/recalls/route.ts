@@ -26,6 +26,8 @@ export interface Recall {
   buildBegin?: string | null;
   buildEnd?: string | null;
   recallType?: string | null;
+  /** Israeli notices only: powertrains the notice names for this model; null when none. */
+  powertrains?: string[] | null;
 }
 
 // ── Date formatting ───────────────────────────────────────────────────────────

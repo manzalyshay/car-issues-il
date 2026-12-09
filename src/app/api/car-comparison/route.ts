@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { dbAll, dbRun } from '@/lib/db';
 import { runWorkersAI } from '@/lib/workersAi';
 import { getTrimSpecs } from '@/lib/trimSpecsDb';
-import { subModelPair, subModelTrims } from '@/lib/compareSubModels';
+import { subModels, subModelTrims, subModelName } from '@/lib/compareSubModels';
 import { comparisonFacts, numbersOutsideFacts, unsupportedClaims } from '@/lib/aiComparisonFacts';
 
 function canonicalKey(m1: string, mo1: string, m2: string, mo2: string) {
@@ -59,14 +59,10 @@ export async function GET(req: NextRequest) {
   const make2  = searchParams.get('make2') ?? '';
   const model2 = searchParams.get('model2') ?? '';
   const locale = (searchParams.get('locale') ?? 'he') as 'he' | 'en';
-  // Like-for-like sub-model pairs: the text names the versions compared ("Kona Hybrid").
-  const sub = subModelPair(make1, model1, make2, model2);
-  const subA = sub ? (sub.swapped ? sub.pair.b : sub.pair.a) : null;
-  const subB = sub ? (sub.swapped ? sub.pair.a : sub.pair.b) : null;
-  const nameA_he = subA?.name.he ?? searchParams.get('nameAhe') ?? '';
-  const nameB_he = subB?.name.he ?? searchParams.get('nameBhe') ?? '';
-  const nameA_en = subA?.name.en ?? searchParams.get('nameAen') ?? '';
-  const nameB_en = subB?.name.en ?? searchParams.get('nameBen') ?? '';
+  const baseA_he = searchParams.get('nameAhe') ?? '';
+  const baseB_he = searchParams.get('nameBhe') ?? '';
+  const baseA_en = searchParams.get('nameAen') ?? '';
+  const baseB_en = searchParams.get('nameBen') ?? '';
 
   if (!make1 || !model1 || !make2 || !model2) {
     return NextResponse.json({ error: 'Missing params' }, { status: 400 });
@@ -87,14 +83,20 @@ export async function GET(req: NextRequest) {
   }
 
   // Generate
-  if (!nameA_he || !nameB_he) {
+  if (!baseA_he || !baseB_he) {
     return NextResponse.json({ comparison: null });
   }
 
   const [allTrimsA, allTrimsB] = await Promise.all([getTrimSpecs(make1, model1), getTrimSpecs(make2, model2)]);
-  // Like-for-like sub-model pairs: the versions and checked trunk figures the page shows.
-  const trimsA = subA ? subModelTrims(allTrimsA, subA) : allTrimsA;
-  const trimsB = subB ? subModelTrims(allTrimsB, subB) : allTrimsB;
+  // Like for like by sub-model: the versions the page shows, named by powertrain when only
+  // some are compared ("Kia Sportage Hybrid").
+  const sub = subModels(make1, model1, make2, model2, allTrimsA, allTrimsB);
+  const trimsA = subModelTrims(allTrimsA, sub.a);
+  const trimsB = subModelTrims(allTrimsB, sub.b);
+  const nameA_he = subModelName(sub.a, baseA_he, 'he');
+  const nameB_he = subModelName(sub.b, baseB_he, 'he');
+  const nameA_en = subModelName(sub.a, baseA_en, 'en');
+  const nameB_en = subModelName(sub.b, baseB_en, 'en');
   const facts = locale === 'he'
     ? comparisonFacts(nameA_he, trimsA, nameB_he, trimsB, 'he')
     : comparisonFacts(nameA_en || nameA_he, trimsA, nameB_en || nameB_he, trimsB, 'en');

@@ -15,7 +15,7 @@ import { getExpertReviews } from '@/lib/expertReviews';
 import { findCarModel } from '@/lib/sketchfab';
 import { getTrimSpecs } from '@/lib/trimSpecsDb';
 import { getRecallsForPage } from '@/lib/recallsForPage';
-import { subModelPair, subModelTrims, subModelRecalls } from '@/lib/compareSubModels';
+import { subModels, subModelTrims, subModelRecalls } from '@/lib/compareSubModels';
 import { realItems } from '@/lib/faqData';
 import type { TrimSpecWithYear } from '@/lib/trimSpecsDb';
 import { consumptionOf, useCaseWinners, comparableCargo, cargoBasisNote, MIN_REVIEWS_TO_QUOTE } from '@/lib/compareFacts';
@@ -73,15 +73,13 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     getRecallsForPage(mA.nameEn, modA.nameEn, modA.years, locale === 'he' ? 'he' : 'en').catch(() => []),
     getRecallsForPage(mB.nameEn, modB.nameEn, modB.years, locale === 'he' ? 'he' : 'en').catch(() => []),
   ]);
-  // Like-for-like sub-model pairs (lib/compareSubModels): same generation and powertrain,
-  // importer trunk figures and one recall per campaign. Other pairs are unchanged.
-  const sub = subModelPair(make1, model1, make2, model2);
-  const subA = sub ? (sub.swapped ? sub.pair.b : sub.pair.a) : null;
-  const subB = sub ? (sub.swapped ? sub.pair.a : sub.pair.b) : null;
-  const trimsA = subA ? subModelTrims(allTrimsA, subA) : allTrimsA;
-  const trimsB = subB ? subModelTrims(allTrimsB, subB) : allTrimsB;
-  const recallsA = subA ? subModelRecalls(allRecallsA, subA) : allRecallsA;
-  const recallsB = subB ? subModelRecalls(allRecallsB, subB) : allRecallsB;
+  // Like for like by sub-model (lib/compareSubModels): shared powertrain, current-generation
+  // Israeli recalls and one recall per campaign.
+  const sub = subModels(make1, model1, make2, model2, allTrimsA, allTrimsB);
+  const trimsA = subModelTrims(allTrimsA, sub.a);
+  const trimsB = subModelTrims(allTrimsB, sub.b);
+  const recallsA = subModelRecalls(allRecallsA, sub.a);
+  const recallsB = subModelRecalls(allRecallsB, sub.b);
 
   // isHe = Hebrew data and RTL; isEn = carissues.net (US prices in USD). Russian uses the
   // English data (Latin names, English pros/cons) with Israeli prices in ILS.
@@ -354,10 +352,6 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     return { sentence, faq: { q, a } };
   })() : null;
 
-  // Recall counts: Israeli (Ministry of Transport) + US (NHTSA), as on the model pages.
-  const ilA = recallsA.filter(r => r.source === 'il').length, usA = recallsA.length - ilA;
-  const ilB = recallsB.filter(r => r.source === 'il').length, usB = recallsB.length - ilB;
-
   // Common problems: only real cons (placeholder "no data found" strings dropped), plus the
   // recall counts split by country. No real cons on either side -> no question.
   const problemsFaq: { q: string; a: string } | null = isRu ? null : (() => {
@@ -370,8 +364,8 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     if (realConsB.length > 0) parts.push(isEn ? `Common complaints about the ${nameB}: ${top(realConsB)}.` : `תלונות נפוצות על ${nameB}: ${top(realConsB)}.`);
     if (recallsA.length > 0 || recallsB.length > 0) {
       parts.push(isEn
-        ? `Recalls in Israel and the US: ${recallsA.length} for the ${nameA} (${ilA} in Israel, ${usA} in the US) and ${recallsB.length} for the ${nameB} (${ilB} in Israel, ${usB} in the US).`
-        : `ריקולים בישראל ובארה"ב: ${recallsA.length} ל${nameA} (${ilA} בישראל, ${usA} בארה"ב) ו-${recallsB.length} ל${nameB} (${ilB} בישראל, ${usB} בארה"ב).`);
+        ? `Recall campaigns (${sub.basis.en}): ${recallsA.length} for the ${nameA} and ${recallsB.length} for the ${nameB}.`
+        : `ריקולים (${sub.basis.he}): ${recallsA.length} ל${nameA} ו-${recallsB.length} ל${nameB}.`);
     }
     return {
       q: isEn ? `What are the common problems with the ${nameA} and the ${nameB}?` : `מה הבעיות הנפוצות של ${nameA} ושל ${nameB}?`,
@@ -380,11 +374,11 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   })();
 
   // Russian: the cons exist only in Hebrew/English, so the problems question is replaced by
-  // the recall counts (Israel + US).
+  // the recall campaign counts.
   const ruCamp = (n: number) => `${n} ${['кампания', 'кампании', 'кампаний'][ruPluralIndex(n)]}`;
   const recallFaqRu = isRu && (recallsA.length > 0 || recallsB.length > 0) ? {
     q: `Сколько отзывных кампаний было у ${nameA} и ${nameB}?`,
-    a: `Отзывные кампании в Израиле и США: у ${nameA} ${ruCamp(recallsA.length)} (${ilA} в Израиле, ${usA} в США), у ${nameB} — ${recallsB.length} (${ilB} в Израиле, ${usB} в США).`,
+    a: `Отзывные кампании (${sub.basis.ru}): у ${nameA} ${ruCamp(recallsA.length)}, у ${nameB} — ${recallsB.length}.`,
   } : null;
   const faqItems = [priceFact?.faq, problemsFaq, fuelFact?.faq, spaceFact?.faq, recallFaqRu]
     .filter((f): f is { q: string; a: string } => !!f);
@@ -399,8 +393,8 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   // ── "Who is better?" by use case: answers the question searchers actually ask
   // (cheaper, better in the city, roomier, more reliable) from the same real data.
   const wins = useCaseWinners(
-    { name: nameA, trims: trimsA, recalls: recallsA.length, usRecalls: usA, reviewCount: reviewsA.length, reviewAvg: avgA },
-    { name: nameB, trims: trimsB, recalls: recallsB.length, usRecalls: usB, reviewCount: reviewsB.length, reviewAvg: avgB },
+    { name: nameA, trims: trimsA, recalls: recallsA.length, usRecalls: 0, reviewCount: reviewsA.length, reviewAvg: avgA },
+    { name: nameB, trims: trimsB, recalls: recallsB.length, usRecalls: 0, reviewCount: reviewsB.length, reviewAvg: avgB },
   );
   const winName = (s: 'a' | 'b') => (s === 'a' ? nameA : nameB);
   const money = (v: number) => (isEn ? `$${Math.round(v / usdRate / 1000)}K` : ils(v));
@@ -428,9 +422,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   });
   if (wins.recalls) useCases.push({
     icon: '🛠️', label: tr({ he: 'פחות ריקולים', en: 'Fewer recalls', ru: 'Меньше отзывных кампаний' }), name: winName(wins.recalls.win),
-    why: sub
-      ? tr({ he: `${wins.recalls.few} ${wins.recalls.few === 1 ? 'ריקול' : 'ריקולים'} לעומת ${wins.recalls.many} (${sub.pair.basis.he})`, en: `${wins.recalls.few} recall campaign${wins.recalls.few === 1 ? '' : 's'} vs ${wins.recalls.many} (${sub.pair.basis.en})`, ru: `${wins.recalls.few} против ${wins.recalls.many} (${sub.pair.basis.ru})` })
-      : tr({ he: `${wins.recalls.few} ריקולים לעומת ${wins.recalls.many} (ישראל וארה"ב)`, en: `${wins.recalls.few} recalls vs ${wins.recalls.many} (Israel and US)`, ru: `${wins.recalls.few} против ${wins.recalls.many} (Израиль и США)` }),
+    why: tr({ he: `${wins.recalls.few} ${wins.recalls.few === 1 ? 'ריקול' : 'ריקולים'} לעומת ${wins.recalls.many} (${sub.basis.he})`, en: `${wins.recalls.few} recall campaign${wins.recalls.few === 1 ? '' : 's'} vs ${wins.recalls.many} (${sub.basis.en})`, ru: `${wins.recalls.few} против ${wins.recalls.many} (${sub.basis.ru})` }),
   });
   if (wins.owners) useCases.push({
     icon: '⭐', label: tr({ he: 'דירוג בעלי הרכב', en: 'Owner ratings', ru: 'Оценки владельцев' }), name: winName(wins.owners.win),

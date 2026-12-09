@@ -1,5 +1,5 @@
 import { dbAll } from '@/lib/db';
-import { MAKE_ALIASES, degemMatches, normalizeForMatch } from './israeliRecallMatch';
+import { MAKE_ALIASES, degemMatches, degemPowertrains, normalizeForMatch } from './israeliRecallMatch';
 
 export { IL_FAULT_TYPE_EN, IL_FIX_METHOD_EN } from './issuesSummary';
 export { normalizeForMatch, degemSegmentMatches, degemMatches, buildWindowOverlaps } from './israeliRecallMatch';
@@ -20,6 +20,8 @@ export interface IsraeliRecall {
   phone: string | null;
   website: string | null;
   manufacturer: string;
+  /** Powertrains the notice names for this model (car_trims.engine_type values); null when it names none. */
+  powertrains: string[] | null;
 }
 
 interface RecallIlRow {
@@ -73,5 +75,6 @@ export async function getIsraeliRecalls(makeEn: string, modelEn: string): Promis
     phone: r.phone,
     website: r.website,
     manufacturer: r.make_raw,
+    powertrains: degemPowertrains(r.degem, modelKey, makeKeys),
   }));
 }
