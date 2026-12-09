@@ -170,6 +170,10 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     ? value.min.toFixed(1)
     : `${value.min.toFixed(1)}-${value.max.toFixed(1)}`);
 
+  // Trims without an imported price fall back to the curated Israeli list price (the
+  // model page's "החל מ-" line), so a car sold here never shows a personal-import estimate.
+  const curatedPrice = (d: { on_sale_il?: boolean; price_from_ils?: number } | null | undefined) =>
+    d?.on_sale_il === true && typeof d.price_from_ils === 'number' && d.price_from_ils > 0 ? d.price_from_ils : null;
   const perfA = {
     hp:       maxVal(trimsA, 'engineHp'),
     torque:   maxVal(trimsA, 'torqueNm'),
@@ -178,7 +182,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     fuel:     consumptionA?.score ?? null,
     cargo:    cargoCmp.a,
     weight:   minVal(trimsA, 'curbWeightKg'),
-    price:    minVal(trimsA, 'priceIls'),
+    price:    minVal(trimsA, 'priceIls') ?? curatedPrice(expertA[0]?.curatedModelData),
   };
   const perfB = {
     hp:       maxVal(trimsB, 'engineHp'),
@@ -188,7 +192,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     fuel:     consumptionB?.score ?? null,
     cargo:    cargoCmp.b,
     weight:   minVal(trimsB, 'curbWeightKg'),
-    price:    minVal(trimsB, 'priceIls'),
+    price:    minVal(trimsB, 'priceIls') ?? curatedPrice(expertB[0]?.curatedModelData),
   };
 
   // 400 m drag race: each model sends its quickest trim (Hebrew and English sites only)
