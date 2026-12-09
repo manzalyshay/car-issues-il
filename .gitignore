@@ -56,3 +56,4 @@ scripts/gsc-token.json
 __pycache__/
 .price-sync/
 .trim-sync/
+.recall-sync/

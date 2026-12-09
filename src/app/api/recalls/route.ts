@@ -28,6 +28,8 @@ export interface Recall {
   recallType?: string | null;
   /** Israeli notices only: powertrains the notice names for this model; null when none. */
   powertrains?: string[] | null;
+  /** Israeli notices only: this model's cars still open on the notice, by powertrain and build year. */
+  vehicles?: { n: number; powertrains: Record<string, number>; years: Record<string, number> } | null;
 }
 
 // ── Date formatting ───────────────────────────────────────────────────────────

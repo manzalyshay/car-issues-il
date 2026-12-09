@@ -48,6 +48,7 @@ export async function getRecallsForPage(
     buildEnd: r.buildEnd,
     recallType: r.recallType,
     powertrains: r.powertrains,
+    vehicles: r.vehicles,
   }));
 
   // Only recalls covering a model year the site covers (any of the campaign's model years,

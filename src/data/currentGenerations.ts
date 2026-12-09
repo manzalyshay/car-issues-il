@@ -5,20 +5,21 @@
  *
  * Covers every model in the compare pair lists (src/data/*compare-pairs.ts). Checked by hand
  * against pro_review_scores generations and car_models years; facelifts do not start a
- * generation (Tucson NX4 2021, Corolla Cross 2021, Tesla Model 3 2017). Where it is unclear
- * whether the Israeli lineup has already moved to a just-launched generation, the earlier
- * generation's start is used, so a recall is never dropped by mistake (only kept).
+ * generation (Tucson NX4 2021, Corolla Cross 2021, Tesla Model 3 2017). Whether the Israeli
+ * lineup has moved to a just-launched generation was checked against the priced auto.co.il
+ * versions (marked "(דור חדש)": RAV4, CX-5, Outback; new engines: Q5, Q3, iX3, Compass); where
+ * the lineup mixes both (BMW 3 Series, Chery Tiggo 7/8), the earlier start is kept.
  * The Israeli CR-V, XV and Prius rows (latest 2022-2023) are still the previous generation
  * (5th-gen CR-V hybrid, XV 2.0, 1.8 Prius), so their starts are those generations'.
  * Models not listed are compared with all their recalls, as before.
  */
 export const CURRENT_GENERATION_START: Record<string, number> = {
-  'audi/a3': 2020, 'audi/a4': 2016, 'audi/etron': 2019, 'audi/q3': 2018, 'audi/q5': 2017,
-  'bmw/i4': 2021, 'bmw/ix3': 2021, 'bmw/series1': 2019, 'bmw/series3': 2019, 'bmw/x1': 2022,
+  'audi/a3': 2020, 'audi/a4': 2016, 'audi/etron': 2019, 'audi/q3': 2025, 'audi/q5': 2024,
+  'bmw/i4': 2021, 'bmw/ix3': 2025, 'bmw/series1': 2019, 'bmw/series3': 2019, 'bmw/x1': 2022,
   'bmw/x3': 2024, 'bmw/x4': 2018, 'bmw/x5': 2018,
   'byd/atto2': 2024, 'byd/atto3': 2022, 'byd/dolphin': 2023, 'byd/seal': 2023, 'byd/sealion6': 2024, 'byd/sealion7': 2024,
   'chery/omoda5': 2022, 'chery/tiggo4': 2020, 'chery/tiggo7': 2020, 'chery/tiggo8': 2020,
-  'chevrolet/captiva': 2011, 'chevrolet/equinox': 2018, 'chevrolet/spark': 2016, 'chevrolet/trailblazer': 2020,
+  'chevrolet/captiva': 2011, 'chevrolet/equinox': 2017, 'chevrolet/spark': 2016, 'chevrolet/trailblazer': 2020,
   'citroen/c3': 2024, 'citroen/c4': 2020,
   'cupra/born': 2021, 'cupra/formentor': 2020,
   'dacia/duster': 2024, 'dacia/sandero': 2021, 'dacia/spring': 2021,
@@ -32,13 +33,13 @@ export const CURRENT_GENERATION_START: Record<string, number> = {
   'hyundai/tucson': 2021, 'hyundai/venue': 2019,
   'isuzu/d-max': 2020,
   'jaecoo/jaecoo7': 2023, 'jaecoo/jaecoo8': 2024,
-  'jeep/avenger': 2022, 'jeep/compass': 2017, 'jeep/grand-cherokee': 2021, 'jeep/renegade': 2014, 'jeep/wrangler': 2018,
+  'jeep/avenger': 2022, 'jeep/compass': 2025, 'jeep/grand-cherokee': 2021, 'jeep/renegade': 2014, 'jeep/wrangler': 2018,
   'kia/carnival': 2020, 'kia/ceed': 2018, 'kia/cerato': 2018, 'kia/ev3': 2024, 'kia/ev9': 2023, 'kia/niro': 2022,
   'kia/picanto': 2017, 'kia/seltos': 2019, 'kia/sorento': 2020, 'kia/sportage': 2021, 'kia/stonic': 2017,
   'land-rover/discovery': 2017, 'land-rover/discovery-sport': 2015, 'land-rover/range-rover': 2022,
   'land-rover/range-rover-evoque': 2019, 'land-rover/range-rover-sport': 2022,
   'lexus/nx': 2021, 'lexus/rx': 2022, 'lexus/rz': 2023, 'lexus/ux': 2018,
-  'mazda/cx3': 2015, 'mazda/cx30': 2019, 'mazda/cx5': 2017, 'mazda/mazda3': 2019,
+  'mazda/cx3': 2015, 'mazda/cx30': 2019, 'mazda/cx5': 2025, 'mazda/mazda3': 2019,
   'mercedes/c200': 2021, 'mercedes/eqb': 2021, 'mercedes/gla': 2020, 'mercedes/glb': 2019, 'mercedes/glc': 2022,
   'mg/ehs': 2019, 'mg/hs': 2023, 'mg/mg-zs': 2024, 'mg/mg4': 2022, 'mg/mg5': 2021,
   'mitsubishi/asx': 2010, 'mitsubishi/eclipse-cross': 2017, 'mitsubishi/l200': 2015, 'mitsubishi/outlander': 2021,
@@ -54,11 +55,11 @@ export const CURRENT_GENERATION_START: Record<string, number> = {
   'skoda/enyaq': 2020, 'skoda/fabia': 2021, 'skoda/kamiq': 2019, 'skoda/karoq': 2017, 'skoda/kodiaq': 2023,
   'skoda/octavia': 2020, 'skoda/scala': 2019, 'skoda/superb': 2023,
   'ssangyong/rexton': 2017,
-  'subaru/forester': 2024, 'subaru/outback': 2020, 'subaru/xv': 2017,
+  'subaru/forester': 2024, 'subaru/outback': 2025, 'subaru/xv': 2017,
   'suzuki/jimny': 2018, 'suzuki/scross': 2021, 'suzuki/swift': 2023, 'suzuki/vitara': 2015,
   'tesla/model-3': 2017, 'tesla/model-y': 2020,
   'toyota/bz4x': 2022, 'toyota/camry': 2024, 'toyota/chr': 2023, 'toyota/corolla': 2018, 'toyota/corolla-cross': 2021,
-  'toyota/hilux': 2015, 'toyota/land-cruiser': 2024, 'toyota/prius': 2016, 'toyota/rav4': 2018, 'toyota/yaris': 2020,
+  'toyota/hilux': 2015, 'toyota/land-cruiser': 2024, 'toyota/prius': 2016, 'toyota/rav4': 2025, 'toyota/yaris': 2020,
   'toyota/yaris-cross': 2021,
   'volkswagen/golf': 2019, 'volkswagen/id3': 2019, 'volkswagen/passat': 2023, 'volkswagen/polo': 2017,
   'volkswagen/tiguan': 2023, 'volkswagen/troc': 2017,

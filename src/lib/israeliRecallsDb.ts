@@ -22,6 +22,11 @@ export interface IsraeliRecall {
   manufacturer: string;
   /** Powertrains the notice names for this model (car_trims.engine_type values); null when it names none. */
   powertrains: string[] | null;
+  /**
+   * This model's cars still open on the notice (scripts/sync-recall-powertrains.mjs), by
+   * powertrain and build year; null when none are open or the notice was not profiled.
+   */
+  vehicles: { n: number; powertrains: Record<string, number>; years: Record<string, number> } | null;
 }
 
 interface RecallIlRow {
@@ -59,6 +64,7 @@ export async function getIsraeliRecalls(makeEn: string, modelEn: string): Promis
   ).catch(() => []);
 
   const matched = rows.filter((r) => degemMatches(r.degem, modelKey, makeKeys));
+  const profiles = await getProfiles(matched.map((r) => r.id), modelKey);
 
   return matched.map((r) => ({
     id: r.id,
@@ -76,5 +82,27 @@ export async function getIsraeliRecalls(makeEn: string, modelEn: string): Promis
     website: r.website,
     manufacturer: r.make_raw,
     powertrains: degemPowertrains(r.degem, modelKey, makeKeys),
+    vehicles: profiles.get(r.id) ?? null,
   }));
+}
+
+interface ProfileRow { id: string; vehicles: number; powertrains: string; years: string; model_en: string }
+
+/** Open-vehicle profiles (recall_il_profile) of these notices for the model named modelKey. */
+async function getProfiles(ids: string[], modelKey: string): Promise<Map<string, NonNullable<IsraeliRecall['vehicles']>>> {
+  const out = new Map<string, NonNullable<IsraeliRecall['vehicles']>>();
+  for (let i = 0; i < ids.length; i += 90) {
+    const chunk = ids.slice(i, i + 90);
+    const rows = await dbAll<ProfileRow>(
+      `SELECT p.id, p.vehicles, p.powertrains, p.years, m.name_en AS model_en FROM recall_il_profile p
+       JOIN car_models m ON m.make_slug = p.make_slug AND m.slug = p.model_slug
+       WHERE p.id IN (${chunk.map(() => '?').join(',')})`,
+      ...chunk,
+    ).catch(() => []);
+    for (const r of rows) {
+      if (normalizeForMatch(r.model_en) !== modelKey) continue;
+      try { out.set(r.id, { n: r.vehicles, powertrains: JSON.parse(r.powertrains), years: JSON.parse(r.years) }); } catch { /* skip */ }
+    }
+  }
+  return out;
 }

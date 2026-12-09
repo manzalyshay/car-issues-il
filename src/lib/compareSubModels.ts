@@ -158,22 +158,41 @@ export function subModelTrims(trims: TrimSpecWithYear[], side: SubModelSide): Tr
   return side.cargoLiters ? out.map(t => ({ ...t, cargoLiters: side.cargoLiters })) : out;
 }
 
-// Words of a fault description, for telling notices of one campaign apart from other notices.
+// Hebrew prefixes (ו and one of ה ב ל כ מ ש) so "והמצלמה" and "מצלמה" match; at most one
+// letter, so a word like "לכשל" keeps its root.
+const stem = (w: string): string => {
+  const t = w.replace(/^ו?[הבלכמש]/, '');
+  return t.length >= 3 && t !== w ? t : w.replace(/^ו(?=...)/, '');
+};
+
+// Wording every notice shares ("a possible problem was found affecting ..."): ignored, so
+// two notices match on what failed, not on boilerplate.
+const BOILERPLATE = new Set(
+  'חשש קיים החשש הוא כי אפשרות אפשרי אפשרית כשל תקלה תקלת ליקוי במקרים מקרים מסוימים מסוים מסוימות תתכן תיתכן ייתכן יתכן זוהתה בעיה משפיעה המשפיעה כלי רכב רכבים הרכב הרכבים חלק עלול עלולה עלולים עשוי עשויים להיתקל לחוות על של את עם או גם מצב בו זה זו לא אשר עקב בשל כתוצאה מכך לגרום גורם הגורם יגרום יגרמו בעת לאחר כאשר במהלך ידי the of a to in is may and or'.split(' ').map(stem),
+);
+
+// Content words of a fault description, for telling notices of one campaign apart.
 function descWords(s: string): Set<string> {
   return new Set(
     s.replace(/[^\u0590-\u05FFA-Za-z0-9 ]/g, ' ').toLowerCase().split(/\s+/)
-      .filter(w => w.length > 1)
-      // Hebrew prefixes (ו ה ב ל כ מ ש) so "והמצלמה" and "המצלמה" match
-      .map(w => (w.length > 3 ? w.replace(/^[והבלכמש]+/, '') : w)),
+      .filter(w => w.length > 1).map(stem).filter(w => !BOILERPLATE.has(w)),
   );
 }
 
-/** Same campaign: most words of the shorter description appear in the other (measured on the Corolla Cross PCS notices). */
+/**
+ * Same campaign: at least two content words in common, covering most of the shorter
+ * description (checked on every current-generation notice of the compare-pair models: the
+ * Corolla Cross PCS notices merge; Nissan's "problem affecting the fuel pipe" and "... the
+ * battery" do not).
+ */
 function sameCampaign(a: Set<string>, b: Set<string>): boolean {
   let common = 0;
   for (const w of a) if (b.has(w)) common++;
-  return common / Math.max(1, Math.min(a.size, b.size)) >= 0.6;
+  return common >= 2 && common / Math.max(1, Math.min(a.size, b.size)) >= 0.6;
 }
+
+/** Open cars needed before a notice's vehicle profile is trusted. */
+const MIN_PROFILE = 2;
 
 const buildEndYear = (r: Recall): number | null => {
   const e = parseInt((r.buildEnd || '').slice(0, 4));
@@ -201,6 +220,14 @@ export function subModelRecalls(recalls: Recall[], side: SubModelSide): Recall[]
       if (end != null && end < side.genStart) continue;
     }
     if (r.powertrains?.length && side.powertrains.length && !r.powertrains.some(p => side.powertrains.includes(p))) continue;
+    // The cars of this model still open on the notice: two or more, none of the compared
+    // powertrain (Kona battery cable notice: every open car a petrol Kona) or none built in
+    // the current generation, and the notice is for other cars.
+    const v = r.vehicles;
+    if (v && v.n >= MIN_PROFILE) {
+      if (side.powertrains.length && !side.powertrains.some(p => v.powertrains[p])) continue;
+      if (side.genStart && Object.keys(v.years).every(y => Number(y) < side.genStart!)) continue;
+    }
     const w = descWords(r.summary);
     const group = w.size ? kept.find(k => k.words.some(x => sameCampaign(w, x))) : undefined;
     if (group) group.words.push(w);
