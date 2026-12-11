@@ -9,10 +9,15 @@ import { useLocale } from '@/lib/localeContext';
  * the tap then opens the native AR viewer, which fetches the file from /api/ar/{uid}/model.*.
  *   - iOS: AR Quick Look via <a rel="ar"> pointing at the .usdz
  *   - Android: Google Scene Viewer intent pointing at the .glb
- * Desktop and other devices render nothing.
+ * Desktop and other devices render nothing, and so do the production domains (dev only for now).
  */
 
 type Platform = 'ios' | 'android';
+
+// AR is in testing: shown only off the production domains (localhost, LAN, previews).
+const PROD_HOSTS = new Set([
+  'carissues.co.il', 'www.carissues.co.il', 'en.carissues.co.il', 'carissues.net', 'www.carissues.net',
+]);
 
 function detectPlatform(): Platform | null {
   const ua = navigator.userAgent;
@@ -77,6 +82,7 @@ export default function ARButton({ uid, modelName }: { uid: string; modelName: s
   );
 
   useEffect(() => {
+    if (PROD_HOSTS.has(window.location.hostname)) return;
     const p = detectPlatform();
     if (!p) return;
     let cancelled = false;
