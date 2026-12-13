@@ -347,7 +347,7 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
 
           <form onSubmit={handleSearch} style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: '0 1 460px', minWidth: 280 }}>
             <div style={{ display: 'flex', gap: 8 }}>
-              <div style={{
+              <div className="focus-box" style={{
                 flex: 1, display: 'flex', alignItems: 'center', height: 48, borderRadius: 10,
                 background: isUk ? '#fff' : '#fefce8',
                 border: `2px solid ${isUk ? '#f59e0b' : '#ca8a04'}`,
@@ -374,6 +374,7 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                 )}
                 <input
                   ref={inputRef}
+                  className="input-in-box"
                   value={inputVal}
                   onChange={e => setInputVal(e.target.value.toUpperCase())}
                   placeholder={L.placeholder}
