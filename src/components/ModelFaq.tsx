@@ -125,8 +125,10 @@ export function buildFaqs(props: Props): FaqItem[] {
     const mn = Math.min(...priceVals);
     const mx = Math.max(...priceVals);
     const fmtHe = (v: number) => `₪${v.toLocaleString('he-IL')}`;
-    const priceStr = mn === mx ? fmtHe(mn) : `${fmtHe(mn)} עד ${fmtHe(mx)}`;
-    faqs.push({ q: `מה המחיר של ה${carHe} בישראל?`, a: `מחיר ה${carHe} בישראל נע בין ${priceStr}.` });
+    const a = mn === mx
+      ? `מחיר ה${carHe} בישראל הוא ${fmtHe(mn)} (מחירון).`
+      : `מחיר ה${carHe} בישראל נע בין ${fmtHe(mn)} ל-${fmtHe(mx)}.`;
+    faqs.push({ q: `מה המחיר של ה${carHe} בישראל?`, a });
   }
 
   // ── Recommended ──────────────────────────────────────────────────────────────

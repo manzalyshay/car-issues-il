@@ -167,6 +167,9 @@ export default async function CarYearPage({ params }: Props) {
   const importEstimate = hasListPrice || (latestYear !== null && yearNum < latestYear)
     ? null : await getImportEstimate(makeSlug, modelSlug).catch(() => null);
   const importEstimateUi = importEstimate ? importEstimateText(importEstimate, locale !== 'en') : null;
+  // This model year's Israeli list price ("from"), shown in the hero whenever there is one.
+  const yearPrices = (yearData?.trims ?? []).map(t => t.priceIls ?? 0).filter(p => p >= 20_000);
+  const yearPriceFrom = curatedModelData?.on_sale_il !== false && yearPrices.length ? Math.min(...yearPrices) : null;
 
   // Year-specific stats for the hero - model page shows all-time avg
   const yearReviews = allReviews.filter(r => r.year === yearNum);
@@ -277,6 +280,14 @@ export default async function CarYearPage({ params }: Props) {
                 )}
                 <RecallsBadge makeEn={make.nameEn} modelEn={model.nameEn} year={yearNum} />
               </div>
+
+              {locale !== 'en' && yearPriceFrom !== null && (
+                <div style={{ fontSize: 14, color: '#aab6d4', marginTop: 8 }}>
+                  {`מחיר ${year}: החל מ-`}
+                  <span style={{ color: '#fff', fontWeight: 700 }}>{`${yearPriceFrom.toLocaleString('he-IL')} ₪`}</span>
+                  {yearData?.trimsUndated && <span style={{ fontSize: 11, opacity: 0.7 }}>{' (מחירון נוכחי)'}</span>}
+                </div>
+              )}
 
               {importEstimateUi && (
                 <div style={{ fontSize: 14, color: '#aab6d4', marginTop: 8 }}>
