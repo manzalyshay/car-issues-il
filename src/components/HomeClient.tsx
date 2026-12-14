@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useId } from 'react';
 import { useLocale } from '@/lib/localeContext';
 import { searchCars } from '@/lib/carSearch';
 import { useMotoSearchIndex, toSearchable, searchHitHref } from '@/lib/motoSearch';
@@ -138,6 +138,9 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
   const [acOpen, setAcOpen] = useState(false);
   const [acIdx, setAcIdx] = useState(-1);
   const searchWrapRef = useRef<HTMLDivElement>(null);
+  // Combobox wiring (W3C APG editable combobox with list autocomplete)
+  const acListboxId = `${useId()}-listbox`;
+  const acOptionId = (href: string) => `${acListboxId}-opt-${href.replace(/[^A-Za-z0-9_-]/g, '-')}`;
 
   // Bilingual autocomplete: Hebrew, English, mixed, typos and wrong keyboard layout all match
   const suggestions = useMemo(() => {
@@ -165,7 +168,7 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
   // Close on outside click
   useEffect(() => {
     function handleClick(e: MouseEvent) {
-      if (searchWrapRef.current && !searchWrapRef.current.contains(e.target as Node)) setAcOpen(false);
+      if (searchWrapRef.current && !searchWrapRef.current.contains(e.target as Node)) { setAcOpen(false); setAcIdx(-1); }
     }
     document.addEventListener('mousedown', handleClick);
     return () => document.removeEventListener('mousedown', handleClick);
@@ -174,7 +177,7 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
   function handleSearch(href?: string) {
     // Start the top progress bar right away - router.push doesn't trigger it on its own
     if (href || searchQ.trim()) window.dispatchEvent(new Event('carissues:nav-start'));
-    if (href) { router.push(href); setAcOpen(false); return; }
+    if (href) { router.push(href); setAcOpen(false); setAcIdx(-1); return; }
     const q = searchQ.trim();
     if (!q) return;
     const digits = (q.match(/\d/g) || []).length;
@@ -187,15 +190,25 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
       router.push(`/cars?q=${encodeURIComponent(q)}`);
     }
     setAcOpen(false);
+    setAcIdx(-1);
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
-    if (!acOpen || suggestions.length === 0) { if (e.key === 'Enter') handleSearch(); return; }
+    if (!acOpen || suggestions.length === 0) {
+      if (e.key === 'Enter') handleSearch();
+      // Down Arrow reopens a closed list without moving the highlight
+      else if (e.key === 'ArrowDown' && suggestions.length > 0) { e.preventDefault(); setAcOpen(true); setAcIdx(-1); }
+      return;
+    }
     if (e.key === 'ArrowDown') { e.preventDefault(); setAcIdx(i => Math.min(i + 1, suggestions.length - 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setAcIdx(i => Math.max(i - 1, -1)); }
     else if (e.key === 'Enter') { e.preventDefault(); if (acIdx >= 0) handleSearch(suggestions[acIdx].href); else handleSearch(); }
-    else if (e.key === 'Escape') { setAcOpen(false); setAcIdx(-1); }
+    else if (e.key === 'Escape') { e.preventDefault(); setAcOpen(false); setAcIdx(-1); }
   }
+
+  const acExpanded = acOpen && suggestions.length > 0;
+  const acActiveId = acExpanded && acIdx >= 0 && acIdx < suggestions.length ? acOptionId(suggestions[acIdx].href) : undefined;
+  const searchLabel = tr({ he: 'חיפוש לפי מספר רישוי או שם דגם', en: 'Search by car model', ru: 'Поиск по номеру авто или модели' });
 
   const searchBadge = (() => {
     const q = searchQ.trim();
@@ -271,7 +284,12 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
                 <input
                   className="input-in-box"
                   type="text"
-                  aria-label={tr({ he: 'חיפוש לפי מספר רישוי או שם דגם', en: 'Search by car model', ru: 'Поиск по номеру авто или модели' })}
+                  role="combobox"
+                  aria-label={searchLabel}
+                  aria-autocomplete="list"
+                  aria-expanded={acExpanded}
+                  aria-controls={acListboxId}
+                  aria-activedescendant={acActiveId}
                   value={searchQ}
                   onChange={e => { setSearchQ(e.target.value); setAcOpen(true); setAcIdx(-1); }}
                   onKeyDown={handleKeyDown}
@@ -283,21 +301,23 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
                   {tr({ he: 'חפש', en: 'Search', ru: 'Найти' })}
                 </button>
               </div>
-              {acOpen && suggestions.length > 0 && (
-                <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, background: '#fff', border: '1px solid #e0e6f1', borderRadius: 12, boxShadow: '0 12px 40px -8px rgba(13,27,47,.18)', zIndex: 999, overflow: 'hidden', direction: isHe ? 'rtl' : 'ltr' }}>
-                  {suggestions.map((s, i) => (
-                    <div
-                      key={s.href}
-                      onMouseDown={() => handleSearch(s.href)}
-                      onMouseEnter={() => setAcIdx(i)}
-                      style={{ padding: '10px 14px', cursor: 'pointer', background: i === acIdx ? '#f0f4ff' : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderBottom: i < suggestions.length - 1 ? '1px solid #f2f5fa' : 'none' }}
-                    >
-                      <span style={{ fontWeight: 600, fontSize: 14, color: '#0d1b2f' }}>{s.label}</span>
-                      {s.sub && <span style={{ fontSize: 12, color: '#8a9ab8' }}>{s.sub}</span>}
-                    </div>
-                  ))}
-                </div>
-              )}
+              {/* Listbox stays in the DOM (hidden when closed) so aria-controls always resolves */}
+              <div id={acListboxId} role="listbox" aria-label={searchLabel} hidden={!acExpanded} style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, background: '#fff', border: '1px solid #e0e6f1', borderRadius: 12, boxShadow: '0 12px 40px -8px rgba(13,27,47,.18)', zIndex: 999, overflow: 'hidden', direction: isHe ? 'rtl' : 'ltr' }}>
+                {acExpanded && suggestions.map((s, i) => (
+                  <div
+                    key={s.href}
+                    id={acOptionId(s.href)}
+                    role="option"
+                    aria-selected={i === acIdx}
+                    onMouseDown={() => handleSearch(s.href)}
+                    onMouseEnter={() => setAcIdx(i)}
+                    style={{ padding: '10px 14px', cursor: 'pointer', background: i === acIdx ? '#f0f4ff' : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderBottom: i < suggestions.length - 1 ? '1px solid #f2f5fa' : 'none' }}
+                  >
+                    <span style={{ fontWeight: 600, fontSize: 14, color: '#0d1b2f' }}>{s.label}</span>
+                    {s.sub && <span style={{ fontSize: 12, color: '#8a9ab8' }}>{s.sub}</span>}
+                  </div>
+                ))}
+              </div>
             </div>
 
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14, alignItems: 'center' }}>
