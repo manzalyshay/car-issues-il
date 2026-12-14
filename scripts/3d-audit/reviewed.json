@@ -13,7 +13,8 @@
     "f58d0d4861e24dba90720f2862b17b58": "bmw/x3 2011-2017: under the crude face count but looks right in the preview. Kept 2026-11-23.",
     "23ef38b95ebb4d6fb679248817e8b211": "land-rover/range-rover-evoque 2015: under the crude face count but looks right in the preview. Kept 2026-11-23.",
     "5dc9fd1a7d81449e853c12f4f8858972": "moto-yamaha/mt-07: 33k faces and untextured colours, but the bike looks right (motorcycles need fewer faces). Kept 2026-11-25.",
-    "a0fcb1b23e6948639a09d804939f7c70": "moto-kawasaki/ninja-650: photo scan with a small street patch, but the right bike, good quality (75 likes) and the only usable Ninja 650 model. Kept 2026-11-25."
+    "a0fcb1b23e6948639a09d804939f7c70": "moto-kawasaki/ninja-650: photo scan with a small street patch, but the right bike, good quality (75 likes) and the only usable Ninja 650 model. Kept 2026-11-25.",
+    "71741774af5446aea92ffab7307afd01": "geely/monjaro: 20.4 MB, just over the limit, but the newest Monjaro (EM-i 2026) and clearly the best model; the 12.4 MB alternative is an older, rougher Monjaro with a windshield sticker. No Monjaros on the road in Israel yet. Kept 2026-12-13."
   },
   "missing_ok": {
     "hyundai/i25": "Owner chose to skip (Accent 2013 model was offered). 2026-11-05.",

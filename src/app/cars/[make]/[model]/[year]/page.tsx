@@ -8,11 +8,13 @@ import { translations } from '@/lib/translations';
 import { getReviewsForModel } from '@/lib/reviewsDb';
 import { getExpertReviews } from '@/lib/expertReviews';
 import { getTrimSpecs } from '@/lib/trimSpecsDb';
+import { getImportEstimate, importEstimateText } from '@/lib/importEstimate';
+import EstimatedPrice from '@/components/EstimatedPrice';
 import { getYearPageData } from '@/lib/yearPageData';
 import { findCarModel } from '@/lib/sketchfab';
 import { getImagesForYear, getOgImage } from '@/lib/carImages';
 import { getModelRepairCosts } from '@/lib/repairCostsDb';
-import { getRecallsFromCache, cachedRecallYears } from '@/lib/recallsDb';
+import { getRecallsForPage } from '@/lib/recallsForPage';
 import { isModelYearIndexable } from '@/lib/seoIndexing';
 import { getAiScore } from '@/lib/aiScore';
 import { getProReviewScoreSets, scoreSetsForPageYear } from '@/lib/proReviewScores';
@@ -61,10 +63,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     getReviewsForModel(makeSlug, modelSlug).catch(() => []),
     getTrimSpecs(makeSlug, modelSlug, yearNum).catch(() => []),
     getExpertReviews(makeSlug, modelSlug).catch(() => []),
-    getRecallsFromCache(make.nameEn, model.nameEn)
-      // This year's recalls only: campaigns whose model years include it
-      .then(rs => rs.filter(r => cachedRecallYears(r).includes(yearNum)))
-      .catch(() => []),
+    // This year's recalls only, Israeli + US: US campaigns whose model years include it and
+    // Israeli notices whose production window overlaps it.
+    getRecallsForPage(make.nameEn, model.nameEn, [yearNum], locale === 'en' ? 'en' : 'he').catch(() => []),
   ]);
 
   const metaExpertReview = Array.isArray(metaExpertReviewsList) ? (metaExpertReviewsList[0] ?? null) : null;
@@ -154,6 +155,21 @@ export default async function CarYearPage({ params }: Props) {
   const { minPrice: schemaMinPrice, maxPrice: schemaMaxPrice } = getPriceRange(trimSpecs);
 
   const expertReview = Array.isArray(expertReviewsList) ? (expertReviewsList[0] ?? null) : null;
+
+  // Personal-import estimate (marked "*", never a list price), as on the model page:
+  // only for the newest model year of a model with no Israeli list price.
+  const curatedModelData = expertReview?.curatedModelData ?? null;
+  const latestYear = model.years.length ? Math.max(...model.years) : null;
+  const hasListPrice = curatedModelData?.on_sale_il !== false && (
+    trimSpecs.some(t => (t.priceIls ?? 0) > 0)
+    || (yearData?.trims ?? []).some(t => (t.priceIls ?? 0) > 0)
+    || typeof curatedModelData?.price_from_ils === 'number');
+  const importEstimate = hasListPrice || (latestYear !== null && yearNum < latestYear)
+    ? null : await getImportEstimate(makeSlug, modelSlug).catch(() => null);
+  const importEstimateUi = importEstimate ? importEstimateText(importEstimate, locale !== 'en') : null;
+  // This model year's Israeli list price ("from"), shown in the hero whenever there is one.
+  const yearPrices = (yearData?.trims ?? []).map(t => t.priceIls ?? 0).filter(p => p >= 20_000);
+  const yearPriceFrom = curatedModelData?.on_sale_il !== false && yearPrices.length ? Math.min(...yearPrices) : null;
 
   // Year-specific stats for the hero - model page shows all-time avg
   const yearReviews = allReviews.filter(r => r.year === yearNum);
@@ -264,6 +280,22 @@ export default async function CarYearPage({ params }: Props) {
                 )}
                 <RecallsBadge makeEn={make.nameEn} modelEn={model.nameEn} year={yearNum} />
               </div>
+
+              {locale !== 'en' && yearPriceFrom !== null && (
+                <div style={{ fontSize: 14, color: '#aab6d4', marginTop: 8 }}>
+                  {`מחיר ${year}: החל מ-`}
+                  <span style={{ color: '#fff', fontWeight: 700 }}>{`${yearPriceFrom.toLocaleString('he-IL')} ₪`}</span>
+                  {yearData?.trimsUndated && <span style={{ fontSize: 11, opacity: 0.7 }}>{' (מחירון נוכחי)'}</span>}
+                </div>
+              )}
+
+              {importEstimateUi && (
+                <div style={{ fontSize: 14, color: '#aab6d4', marginTop: 8 }}>
+                  {isEn ? 'Estimated personal import: ' : 'הערכה ליבוא אישי: '}
+                  <EstimatedPrice label={importEstimateUi.label} title={importEstimateUi.title} lines={importEstimateUi.lines}
+                    source={importEstimateUi.source} style={{ color: '#fff', fontWeight: 700 }} />
+                </div>
+              )}
 
               {/* Year picker - segmented control (desktop only; mobile gets the strip under the hero) */}
               <div style={{ marginTop: 14 }}>

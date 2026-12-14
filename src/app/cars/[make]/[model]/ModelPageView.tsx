@@ -7,6 +7,8 @@ import ReviewNudge from '@/components/ReviewNudge';
 import { findCarModel } from '@/lib/sketchfab';
 import { getExpertReviews } from '@/lib/expertReviews';
 import { getTrimSpecs } from '@/lib/trimSpecsDb';
+import { getImportEstimate, importEstimateText } from '@/lib/importEstimate';
+import EstimatedPrice from '@/components/EstimatedPrice';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 import { translations } from '@/lib/translations';
 import { getModelRepairCosts } from '@/lib/repairCostsDb';
@@ -121,6 +123,21 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
     : null;
 
   const isEn = locale === 'en';
+  // Personal-import estimate, only for models with no Israeli list price (shown with "*")
+  // A model discontinued in Israel (on_sale_il false) shows its last Israeli price and,
+  // if it is still built abroad, a personal-import estimate too.
+  // (Its last-year trims may carry Ministry list prices: those are past prices, not a current one.)
+  const hasListPrice = curatedModelData?.on_sale_il !== false && (
+    trimSpecs.some(t => (t.priceIls ?? 0) > 0) || typeof curatedModelData?.price_from_ils === 'number');
+  // Israeli list price from the trims (Ministry / importer lists), for models with no curated
+  // price: the "from" price of the newest model year that has prices. Every model with a price shows it.
+  const pricedTrims = trimSpecs.filter(t => (t.priceIls ?? 0) >= 20_000);
+  const listPriceYear = pricedTrims.reduce<number | null>((y, t) => t.modelYear != null && (y == null || t.modelYear > y) ? t.modelYear : y, null);
+  const listPriceFrom = hasListPrice && typeof curatedModelData?.price_from_ils !== 'number' && pricedTrims.length
+    ? Math.min(...pricedTrims.filter(t => listPriceYear == null || t.modelYear === listPriceYear || t.modelYear == null).map(t => t.priceIls!))
+    : null;
+  const importEstimate = hasListPrice ? null : await getImportEstimate(makeSlug, modelSlug).catch(() => null);
+  const importEstimateUi = importEstimate ? importEstimateText(importEstimate, !isEn) : null;
   const cp = translations[locale].carPage;
   const makeName = isEn ? make.nameEn : make.nameHe;
   const modelName = isEn ? model.nameEn : model.nameHe;
@@ -263,18 +280,37 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
               </div>
             )}
 
-            {model.activeVehiclesIl === 0 && curatedModelData?.on_sale_il !== false && (
+            {model.activeVehiclesIl === 0 && curatedModelData?.on_sale_il !== false && !hasListPrice && (
               <div style={{ fontSize: 14, color: '#f0a050' }}>{isEn ? 'Not currently sold in Israel' : 'לא משווק כיום בישראל'}</div>
             )}
             {!isEn && curatedModelData?.on_sale_il === false && curatedModelData.status_note && (
               <div style={{ fontSize: 14, color: '#f0a050', fontWeight: 700 }}>{curatedModelData.status_note}</div>
             )}
-            {!isEn && curatedModelData?.on_sale_il === true && typeof curatedModelData.price_from_ils === 'number' && (
-              <div style={{ fontSize: 14, color: '#aab6d4' }}>
+            {!isEn && typeof curatedModelData?.on_sale_il === 'boolean' && typeof curatedModelData.price_from_ils === 'number' && (
+              <div style={{ fontSize: 14, color: '#aab6d4' }} title={curatedModelData.price_note ?? undefined}>
+                {curatedModelData.on_sale_il ? 'החל מ-' : 'מחיר אחרון בישראל: '}
                 <span style={{ color: '#fff', fontWeight: 700 }}>
-                  {`החל מ-${curatedModelData.price_from_ils.toLocaleString('he-IL')} ₪`}
+                  {`${curatedModelData.price_from_ils.toLocaleString('he-IL')} ₪`}
                 </span>
-                {curatedModelData.price_note ? ` · ${curatedModelData.price_note}` : ''}
+                {typeof curatedModelData.price_year === 'number' && (
+                  <span style={{ fontSize: 11, opacity: 0.7 }}>{` (מחירון ${curatedModelData.price_year})`}</span>
+                )}
+              </div>
+            )}
+
+            {!isEn && listPriceFrom !== null && (
+              <div style={{ fontSize: 14, color: '#aab6d4' }}>
+                {'החל מ-'}
+                <span style={{ color: '#fff', fontWeight: 700 }}>{`${listPriceFrom.toLocaleString('he-IL')} ₪`}</span>
+                {listPriceYear !== null && <span style={{ fontSize: 11, opacity: 0.7 }}>{` (מחירון ${listPriceYear})`}</span>}
+              </div>
+            )}
+
+            {importEstimateUi && (
+              <div style={{ fontSize: 14, color: '#aab6d4' }}>
+                {isEn ? 'Estimated personal import: ' : 'הערכה ליבוא אישי: '}
+                <EstimatedPrice label={importEstimateUi.label} title={importEstimateUi.title} lines={importEstimateUi.lines}
+                  source={importEstimateUi.source} style={{ color: '#fff', fontWeight: 700 }} />
               </div>
             )}
 

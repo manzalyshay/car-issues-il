@@ -14,10 +14,11 @@ import { getReviewsForModel } from '@/lib/reviewsDb';
 import { getExpertReviews } from '@/lib/expertReviews';
 import { findCarModel } from '@/lib/sketchfab';
 import { getTrimSpecs } from '@/lib/trimSpecsDb';
-import { getRecallsFromCache } from '@/lib/recallsDb';
+import { getRecallsForPage } from '@/lib/recallsForPage';
+import { subModels, subModelTrims, subModelRecalls } from '@/lib/compareSubModels';
 import { realItems } from '@/lib/faqData';
 import type { TrimSpecWithYear } from '@/lib/trimSpecsDb';
-import { consumptionOf, useCaseWinners, MIN_REVIEWS_TO_QUOTE } from '@/lib/compareFacts';
+import { consumptionOf, useCaseWinners, comparableCargo, cargoBasisNote, MIN_REVIEWS_TO_QUOTE } from '@/lib/compareFacts';
 import { getBaseUrl } from '@/lib/hostLocale';
 import { RU_COMPARE_PAIRS } from '@/data/ru-compare-pairs';
 import { resolvePairs } from '@/lib/comparePairs';
@@ -35,6 +36,8 @@ import DragRaceLazy from '@/components/DragRaceLazy';
 import { pickRaceCar, raceSummary, RACE_DISTANCE_M } from '@/lib/dragRace';
 import { ownerAggregateRating } from '@/lib/ownerRating';
 import { getUsdRate } from '@/lib/usdRate';
+import { getImportEstimate, importEstimateText } from '@/lib/importEstimate';
+import EstimatedPrice from '@/components/EstimatedPrice';
 
 function Score({ label, value, best }: { label: string; value: number | null; best: 'a' | 'b' | 'tie' | null }) {
   if (value === null) return <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>-</span>;
@@ -57,7 +60,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   const [modA, modB] = await Promise.all([getModelBySlug(make1, model1), getModelBySlug(make2, model2)]);
   if (!modA || !modB) notFound();
 
-  const [reviewsA, reviewsB, expertA, expertB, carModelA, carModelB, similarA, similarB, trimsA, trimsB, recallsA, recallsB] = await Promise.all([
+  const [reviewsA, reviewsB, expertA, expertB, carModelA, carModelB, similarA, similarB, allTrimsA, allTrimsB, allRecallsA, allRecallsB] = await Promise.all([
     getReviewsForModel(make1, model1).catch(() => []),
     getReviewsForModel(make2, model2).catch(() => []),
     getExpertReviews(make1, model1).catch(() => []),
@@ -68,9 +71,17 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     getSimilarModels(make2, model2, modB?.category ?? 'sedan', 10).catch(() => []),
     getTrimSpecs(make1, model1).catch(() => [] as TrimSpecWithYear[]),
     getTrimSpecs(make2, model2).catch(() => [] as TrimSpecWithYear[]),
-    getRecallsFromCache(mA.nameEn, modA.nameEn).catch(() => []),
-    getRecallsFromCache(mB.nameEn, modB.nameEn).catch(() => []),
+    // Israeli + US recalls for the model years the site covers: the same count as the model page.
+    getRecallsForPage(mA.nameEn, modA.nameEn, modA.years, locale === 'he' ? 'he' : 'en').catch(() => []),
+    getRecallsForPage(mB.nameEn, modB.nameEn, modB.years, locale === 'he' ? 'he' : 'en').catch(() => []),
   ]);
+  // Like for like by sub-model (lib/compareSubModels): shared powertrain, current-generation
+  // Israeli recalls and one recall per campaign.
+  const sub = subModels(make1, model1, make2, model2, allTrimsA, allTrimsB);
+  const trimsA = subModelTrims(allTrimsA, sub.a);
+  const trimsB = subModelTrims(allTrimsB, sub.b);
+  const recallsA = subModelRecalls(allRecallsA, sub.a);
+  const recallsB = subModelRecalls(allRecallsB, sub.b);
 
   // isHe = Hebrew data and RTL; isEn = carissues.net (US prices in USD). Russian uses the
   // English data (Latin names, English pros/cons) with Israeli prices in ILS.
@@ -150,31 +161,54 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
 
   const consumptionA = consumptionOf(trimsA);
   const consumptionB = consumptionOf(trimsB);
+  // Trunk: like for like (same seat count), see comparableCargo
+  const cargoCmp = comparableCargo(trimsA, trimsB);
+  const cargoNote = cargoBasisNote(cargoCmp, isRu ? 'ru' : isEn ? 'en' : 'he');
   const fuelComparable = consumptionA !== null && consumptionB !== null && consumptionA.kind === consumptionB.kind;
   const fuelLowerBetter = consumptionA?.kind === 'electric' && consumptionB?.kind === 'electric';
   const formatConsumption = (value: NonNullable<typeof consumptionA>) => dec(value.min === value.max
     ? value.min.toFixed(1)
     : `${value.min.toFixed(1)}-${value.max.toFixed(1)}`);
 
+  // Trims without an imported price fall back to the curated Israeli list price (the
+  // model page's "החל מ-" line), so a car sold here never shows a personal-import estimate.
+  // A model discontinued in Israel keeps its last Israeli list price; the price row always says which year it is.
+  type CuratedPrice = { on_sale_il?: boolean; price_from_ils?: number; price_year?: number } | null | undefined;
+  const curatedPrice = (d: CuratedPrice) =>
+    typeof d?.price_from_ils === 'number' && d.price_from_ils > 0 ? d.price_from_ils : null;
+  // The cheapest priced trim's price and year; on a whole-model compare a newer curated price wins
+  // (i20: the official list stops at 2024, a parallel importer lists it for 2026). A sub-model compare
+  // keeps its own trims' price, since the curated price is for the whole model.
+  const priceOf = (trims: TrimSpecWithYear[], d: CuratedPrice, isSub: boolean): { price: number | null; year: number | null } => {
+    const priced = trims.filter(t => (t.priceIls ?? 0) > 0);
+    const cheapest = priced.length ? priced.reduce((a, b) => ((b.priceIls ?? 0) < (a.priceIls ?? 0) ? b : a)) : null;
+    const cp = curatedPrice(d), cy = d?.price_year ?? null;
+    if (cp != null && (!cheapest || (!isSub && cy != null && cheapest.modelYear != null && cy > cheapest.modelYear))) return { price: cp, year: cy };
+    return { price: cheapest?.priceIls ?? null, year: cheapest?.modelYear ?? null };
+  };
+  const listA = priceOf(trimsA, expertA[0]?.curatedModelData, sub.a.engineTypes != null);
+  const listB = priceOf(trimsB, expertB[0]?.curatedModelData, sub.b.engineTypes != null);
   const perfA = {
     hp:       maxVal(trimsA, 'engineHp'),
     torque:   maxVal(trimsA, 'torqueNm'),
     accel:    minVal(trimsA, 'acceleration'),
     topSpeed: maxVal(trimsA, 'topSpeedKmh'),
     fuel:     consumptionA?.score ?? null,
-    cargo:    maxVal(trimsA, 'cargoLiters'),
+    cargo:    cargoCmp.a,
     weight:   minVal(trimsA, 'curbWeightKg'),
-    price:    minVal(trimsA, 'priceIls'),
+    price:    listA.price,
   };
+  const priceYearA = listA.year;
+  const priceYearB = listB.year;
   const perfB = {
     hp:       maxVal(trimsB, 'engineHp'),
     torque:   maxVal(trimsB, 'torqueNm'),
     accel:    minVal(trimsB, 'acceleration'),
     topSpeed: maxVal(trimsB, 'topSpeedKmh'),
     fuel:     consumptionB?.score ?? null,
-    cargo:    maxVal(trimsB, 'cargoLiters'),
+    cargo:    cargoCmp.b,
     weight:   minVal(trimsB, 'curbWeightKg'),
-    price:    minVal(trimsB, 'priceIls'),
+    price:    listB.price,
   };
 
   // 400 m drag race: each model sends its quickest trim (Hebrew and English sites only)
@@ -217,11 +251,21 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     { key: 'accel',    label: tr({ he: '0-100 קמ"ש', en: '0-100 km/h', ru: '0–100 км/ч' }),    unit: tr({ he: 'שנ\'', en: 'sec', ru: 'с' }), note: lowerBetter, lowerBetter: true,  format: (v: number) => v.toFixed(1) },
     { key: 'topSpeed', label: tr({ he: "מהירות מקס'", en: 'Top Speed', ru: 'Макс. скорость' }), unit: tr({ he: 'קמ"ש', en: 'km/h', ru: 'км/ч' }), note: higherBetter, lowerBetter: false, format: (v: number) => Math.round(v).toString() },
     { key: 'fuel',     label: fuelLabel, unit: '', note: fuelComparable ? (fuelLowerBetter ? lowerBetter : higherBetter) : tr({ he: 'יחידות שונות, אין השוואה ישירה', en: 'Different units; not directly comparable', ru: 'Разные единицы, прямое сравнение невозможно' }), lowerBetter: fuelLowerBetter, format: (v: number) => v.toFixed(1) /* overridden in render */ },
-    { key: 'cargo',    label: tr({ he: 'תא מטען', en: 'Cargo Space', ru: 'Багажник' }),        unit: tr({ he: "ל'", en: 'L', ru: 'л' }), note: higherBetter, lowerBetter: false, format: (v: number) => Math.round(v).toString() },
+    { key: 'cargo',    label: tr({ he: 'תא מטען', en: 'Cargo Space', ru: 'Багажник' }),        unit: tr({ he: "ל'", en: 'L', ru: 'л' }), note: cargoNote ?? higherBetter, lowerBetter: false, format: (v: number) => Math.round(v).toString() },
     { key: 'weight',   label: tr({ he: 'משקל', en: 'Curb Weight', ru: 'Снаряжённая масса' }),  unit: tr({ he: 'ק"ג', en: 'kg', ru: 'кг' }), note: lowerBetter, lowerBetter: true,  format: (v: number) => Math.round(v).toString() },
   ];
+  // Personal-import estimates for a side with no Israeli list price (shown with "*",
+  // never compared: no winner, no price fact). Not on the US site, which shows USD.
+  const noPrice = (v: number | null) => v == null || v <= 0;
+  const [estA, estB] = isEn ? [null, null] : await Promise.all([
+    noPrice(perfA.price) ? getImportEstimate(make1, model1).catch(() => null) : null,
+    noPrice(perfB.price) ? getImportEstimate(make2, model2).catch(() => null) : null,
+  ]);
+  const estTextA = estA ? importEstimateText(estA, isHe, true) : null;
+  const estTextB = estB ? importEstimateText(estB, isHe, true) : null;
+
   // Show rows even if only one side has data (show "אין נתון" for the other)
-  const perfStats = allPerfStats.filter(s => perfA[s.key] != null || perfB[s.key] != null);
+  const perfStats = allPerfStats.filter(s => perfA[s.key] != null || perfB[s.key] != null || (s.key === 'price' && (estTextA || estTextB)));
 
   const hasPerf = perfStats.length > 0;
 
@@ -262,7 +306,8 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
 
   type Fact = { sentence: string; faq: { q: string; a: string } };
 
-  const priceFact: Fact | null = priceA !== null && priceB !== null ? (() => {
+  // Only prices from the same list year are compared in words.
+  const priceFact: Fact | null = priceA !== null && priceB !== null && priceYearA === priceYearB ? (() => {
     const q = tr({ he: `מה זול יותר, ${nameA} או ${nameB}?`, en: `Which is cheaper, the ${nameA} or the ${nameB}?`, ru: `Что дешевле: ${nameA} или ${nameB}?` });
     if (nearlyEqual(priceA, priceB)) {
       const a = tr({
@@ -312,35 +357,36 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     return { sentence: a, faq: { q, a } };
   })() : null;
 
-  const spaceFact: Fact | null = cargoA !== null && cargoB !== null ? (() => {
+  const spaceFact: Fact | null = cargoA !== null && cargoB !== null && cargoCmp.comparable ? (() => {
     const q = tr({ he: `מי מרווח יותר, ${nameA} או ${nameB}?`, en: `Which is roomier, the ${nameA} or the ${nameB}?`, ru: `Кто просторнее: ${nameA} или ${nameB}?` });
+    // Seating configuration behind the figures, e.g. " (7 seats, all in use)"
+    const cfg = cargoNote ? ` (${cargoNote})` : '';
     const l = (v: number) => tr({ he: `${Math.round(v)} ליטר`, en: `${Math.round(v)} L`, ru: `${Math.round(v)} л` });
     if (nearlyEqual(cargoA, cargoB)) {
       const a = tr({
-        he: `תא המטען כמעט זהה בגודלו: ${l(cargoA)} ב${nameA} ו-${l(cargoB)} ב${nameB}.`,
-        en: `Their trunks are about the same size: ${l(cargoA)} in the ${nameA} and ${l(cargoB)} in the ${nameB}.`,
-        ru: `Багажники почти одинаковые: ${l(cargoA)} у ${nameA} и ${l(cargoB)} у ${nameB}.`,
+        he: `תא המטען כמעט זהה בגודלו${cfg}: ${l(cargoA)} ב${nameA} ו-${l(cargoB)} ב${nameB}.`,
+        en: `Their trunks are about the same size${cfg}: ${l(cargoA)} in the ${nameA} and ${l(cargoB)} in the ${nameB}.`,
+        ru: `Багажники почти одинаковые${cfg}: ${l(cargoA)} у ${nameA} и ${l(cargoB)} у ${nameB}.`,
       });
       return { sentence: a, faq: { q, a } };
     }
     const aWins = cargoA > cargoB;
     const [wn, wv, ln, lv] = aWins ? [nameA, cargoA, nameB, cargoB] : [nameB, cargoB, nameA, cargoA];
     const a = tr({
-      he: `לפי נפח תא המטען, ${wn} מרווח יותר: ${l(wv)} לעומת ${l(lv)} ב${ln}.`,
-      en: `By trunk volume, the ${wn} is roomier: ${l(wv)} compared with ${l(lv)} in the ${ln}.`,
-      ru: `По объёму багажника ${wn} просторнее: ${l(wv)} против ${l(lv)} у ${ln}.`,
+      he: `לפי נפח תא המטען${cfg}, ${wn} מרווח יותר: ${l(wv)} לעומת ${l(lv)} ב${ln}.`,
+      en: `By trunk volume${cfg}, the ${wn} is roomier: ${l(wv)} compared with ${l(lv)} in the ${ln}.`,
+      ru: `По объёму багажника${cfg} ${wn} просторнее: ${l(wv)} против ${l(lv)} у ${ln}.`,
     });
     const sentence = tr({
-      he: `ל${wn} תא מטען גדול יותר (${l(wv)} לעומת ${l(lv)}).`,
-      en: `The ${wn} has the bigger trunk (${l(wv)} vs ${l(lv)}).`,
-      ru: `У ${wn} багажник больше (${l(wv)} против ${l(lv)}).`,
+      he: `ל${wn} תא מטען גדול יותר (${l(wv)} לעומת ${l(lv)}${cargoNote ? `, ${cargoNote}` : ''}).`,
+      en: `The ${wn} has the bigger trunk (${l(wv)} vs ${l(lv)}${cargoNote ? `, ${cargoNote}` : ''}).`,
+      ru: `У ${wn} багажник больше (${l(wv)} против ${l(lv)}${cargoNote ? `, ${cargoNote}` : ''}).`,
     });
     return { sentence, faq: { q, a } };
   })() : null;
 
-  // Common problems: only real cons (placeholder "no data found" strings dropped). Recall
-  // counts are added as supporting detail only when both models have NHTSA records (a zero
-  // may just mean the model isn't sold in the US). No real cons on either side -> no question.
+  // Common problems: only real cons (placeholder "no data found" strings dropped), plus the
+  // recall counts split by country. No real cons on either side -> no question.
   const problemsFaq: { q: string; a: string } | null = isRu ? null : (() => {
     const realConsA = realItems(consA);
     const realConsB = realItems(consB);
@@ -349,10 +395,10 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     const parts: string[] = [];
     if (realConsA.length > 0) parts.push(isEn ? `Common complaints about the ${nameA}: ${top(realConsA)}.` : `תלונות נפוצות על ${nameA}: ${top(realConsA)}.`);
     if (realConsB.length > 0) parts.push(isEn ? `Common complaints about the ${nameB}: ${top(realConsB)}.` : `תלונות נפוצות על ${nameB}: ${top(realConsB)}.`);
-    if (recallsA.length > 0 && recallsB.length > 0) {
+    if (recallsA.length > 0 || recallsB.length > 0) {
       parts.push(isEn
-        ? `The US recall database (NHTSA) lists ${recallsA.length} recalls for the ${nameA} and ${recallsB.length} for the ${nameB}.`
-        : `במאגר הריקולים האמריקאי (NHTSA) רשומים ${recallsA.length} ריקולים ל${nameA} ו-${recallsB.length} ל${nameB}.`);
+        ? `Recall campaigns (${sub.basis.en}): ${recallsA.length} for the ${nameA} and ${recallsB.length} for the ${nameB}.`
+        : `ריקולים (${sub.basis.he}): ${recallsA.length} ל${nameA} ו-${recallsB.length} ל${nameB}.`);
     }
     return {
       q: isEn ? `What are the common problems with the ${nameA} and the ${nameB}?` : `מה הבעיות הנפוצות של ${nameA} ושל ${nameB}?`,
@@ -361,10 +407,11 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   })();
 
   // Russian: the cons exist only in Hebrew/English, so the problems question is replaced by
-  // the recall counts (both models need NHTSA records; a zero may mean "not sold in the US").
-  const recallFaqRu = isRu && recallsA.length > 0 && recallsB.length > 0 ? {
+  // the recall campaign counts.
+  const ruCamp = (n: number) => `${n} ${['кампания', 'кампании', 'кампаний'][ruPluralIndex(n)]}`;
+  const recallFaqRu = isRu && (recallsA.length > 0 || recallsB.length > 0) ? {
     q: `Сколько отзывных кампаний было у ${nameA} и ${nameB}?`,
-    a: `В американской базе отзывных кампаний (NHTSA) у ${nameA} ${recallsA.length} ${['кампания', 'кампании', 'кампаний'][ruPluralIndex(recallsA.length)]}, у ${nameB} — ${recallsB.length}. Кампания в США не всегда относится к автомобилям, проданным в Израиле.`,
+    a: `Отзывные кампании (${sub.basis.ru}): у ${nameA} ${ruCamp(recallsA.length)}, у ${nameB} — ${recallsB.length}.`,
   } : null;
   const faqItems = [priceFact?.faq, problemsFaq, fuelFact?.faq, spaceFact?.faq, recallFaqRu]
     .filter((f): f is { q: string; a: string } => !!f);
@@ -379,8 +426,8 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   // ── "Who is better?" by use case: answers the question searchers actually ask
   // (cheaper, better in the city, roomier, more reliable) from the same real data.
   const wins = useCaseWinners(
-    { name: nameA, trims: trimsA, recalls: recallsA.length, reviewCount: reviewsA.length, reviewAvg: avgA },
-    { name: nameB, trims: trimsB, recalls: recallsB.length, reviewCount: reviewsB.length, reviewAvg: avgB },
+    { name: nameA, trims: trimsA, recalls: recallsA.length, usRecalls: 0, reviewCount: reviewsA.length, reviewAvg: avgA },
+    { name: nameB, trims: trimsB, recalls: recallsB.length, usRecalls: 0, reviewCount: reviewsB.length, reviewAvg: avgB },
   );
   const winName = (s: 'a' | 'b') => (s === 'a' ? nameA : nameB);
   const money = (v: number) => (isEn ? `$${Math.round(v / usdRate / 1000)}K` : ils(v));
@@ -400,7 +447,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   }
   if (wins.space) useCases.push({
     icon: '🧳', label: tr({ he: 'למשפחה ולמטען', en: 'Family and luggage', ru: 'Для семьи и багажа' }), name: winName(wins.space.win),
-    why: tr({ he: `תא מטען גדול יותר (${Math.round(wins.space.big)} לעומת ${Math.round(wins.space.small)} ליטר)`, en: `bigger trunk (${Math.round(wins.space.big)} vs ${Math.round(wins.space.small)} L)`, ru: `багажник больше (${Math.round(wins.space.big)} против ${Math.round(wins.space.small)} л)` }),
+    why: tr({ he: `תא מטען גדול יותר (${Math.round(wins.space.big)} לעומת ${Math.round(wins.space.small)} ליטר${cargoNote ? `, ${cargoNote}` : ''})`, en: `bigger trunk (${Math.round(wins.space.big)} vs ${Math.round(wins.space.small)} L${cargoNote ? `, ${cargoNote}` : ''})`, ru: `багажник больше (${Math.round(wins.space.big)} против ${Math.round(wins.space.small)} л${cargoNote ? `, ${cargoNote}` : ''})` }),
   });
   if (wins.power) useCases.push({
     icon: '🏁', label: tr({ he: 'לביצועים', en: 'Performance', ru: 'Для динамики' }), name: winName(wins.power.win),
@@ -408,7 +455,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   });
   if (wins.recalls) useCases.push({
     icon: '🛠️', label: tr({ he: 'פחות ריקולים', en: 'Fewer recalls', ru: 'Меньше отзывных кампаний' }), name: winName(wins.recalls.win),
-    why: tr({ he: `${wins.recalls.few} ריקולים לעומת ${wins.recalls.many} (מאגר NHTSA האמריקאי)`, en: `${wins.recalls.few} recalls vs ${wins.recalls.many} (US NHTSA database)`, ru: `${wins.recalls.few} против ${wins.recalls.many} (база NHTSA, США)` }),
+    why: tr({ he: `${wins.recalls.few} ${wins.recalls.few === 1 ? 'ריקול' : 'ריקולים'} לעומת ${wins.recalls.many} (${sub.basis.he})`, en: `${wins.recalls.few} recall campaign${wins.recalls.few === 1 ? '' : 's'} vs ${wins.recalls.many} (${sub.basis.en})`, ru: `${wins.recalls.few} против ${wins.recalls.many} (${sub.basis.ru})` }),
   });
   if (wins.owners) useCases.push({
     icon: '⭐', label: tr({ he: 'דירוג בעלי הרכב', en: 'Owner ratings', ru: 'Оценки владельцев' }), name: winName(wins.owners.win),
@@ -679,7 +726,9 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
                   const vA = perfA[stat.key];
                   const vB = perfB[stat.key];
                   // Don't award trophy if either side has no data
-                  const comparable = stat.key !== 'fuel' || fuelComparable;
+                  const comparable = stat.key === 'fuel' ? fuelComparable : stat.key === 'cargo' ? cargoCmp.comparable
+                    : stat.key === 'price' ? priceYearA === priceYearB // a 2024 list price can't beat a 2026 one
+                    : true;
                   const winA = comparable && vA != null && vB != null && (stat.lowerBetter ? vA < vB : vA > vB);
                   const winB = comparable && vA != null && vB != null && (stat.lowerBetter ? vB < vA : vB > vA);
                   const tie  = comparable && vA != null && vB != null && vA === vB;
@@ -740,6 +789,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
                       {/* Left column value */}
                       {(() => {
                         const isLeftA = !swapCols;
+                        const estLeft = isLeftA ? estTextA : estTextB;
                         const isElecLeft = isLeftA ? isElectricA : isElectricB;
                         const consumption = isLeftA ? consumptionA : consumptionB;
                         const displayVal = stat.key === 'fuel' && consumption
@@ -759,6 +809,11 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
                               <span style={{ fontSize: '0.65rem', fontWeight: 500, color: 'var(--text-muted)' }}>{displayUnit}</span>
                               {winLeft && <span style={{ fontSize: '0.85rem', marginLeft: 2 }}>🏆</span>}
                             </div>
+                            {stat.key === 'price' && (isLeftA ? priceYearA : priceYearB) != null && (
+                              <div style={{ fontSize: '0.6rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                                {tr({ he: 'מחירון', en: 'list', ru: 'прайс' })} {isLeftA ? priceYearA : priceYearB}
+                              </div>
+                            )}
                             {comparable && <div style={{ height: 6, background: 'var(--border)', borderRadius: 999, marginTop: 7, overflow: 'hidden' }}>
                               <div className="perf-bar-fill" style={{
                                 width: `${Math.max(pLeft, 6)}%`,
@@ -768,6 +823,9 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
                               }} />
                             </div>}
                           </>
+                        ) : stat.key === 'price' && estLeft ? (
+                          <EstimatedPrice label={estLeft.label} title={estLeft.title} lines={estLeft.lines} source={estLeft.source}
+                            style={{ color: 'var(--text-muted)', fontSize: '1rem', fontWeight: 700 }} />
                         ) : (
                           <span style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>{noDataLabel}</span>
                         )}
@@ -778,6 +836,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
                       {/* Right column value */}
                       {(() => {
                         const isRightA = swapCols;
+                        const estRight = isRightA ? estTextA : estTextB;
                         const isElecRight = isRightA ? isElectricA : isElectricB;
                         const consumption = isRightA ? consumptionA : consumptionB;
                         const displayVal = stat.key === 'fuel' && consumption
@@ -797,6 +856,11 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
                               <span>{displayVal}</span>
                               <span style={{ fontSize: '0.65rem', fontWeight: 500, color: 'var(--text-muted)' }}>{displayUnit}</span>
                             </div>
+                            {stat.key === 'price' && (isRightA ? priceYearA : priceYearB) != null && (
+                              <div style={{ fontSize: '0.6rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                                {tr({ he: 'מחירון', en: 'list', ru: 'прайс' })} {isRightA ? priceYearA : priceYearB}
+                              </div>
+                            )}
                             {comparable && <div style={{ height: 6, background: 'var(--border)', borderRadius: 999, marginTop: 7, overflow: 'hidden' }}>
                               <div className="perf-bar-fill" style={{
                                 width: `${Math.max(pRight, 6)}%`,
@@ -806,6 +870,9 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
                               }} />
                             </div>}
                           </>
+                        ) : stat.key === 'price' && estRight ? (
+                          <EstimatedPrice label={estRight.label} title={estRight.title} lines={estRight.lines} source={estRight.source}
+                            style={{ color: 'var(--text-muted)', fontSize: '1rem', fontWeight: 700 }} />
                         ) : (
                           <span style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>{noDataLabel}</span>
                         )}
@@ -943,8 +1010,8 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
         {!isRu && <RecallsCompare
           make1={make1} model1={model1} name1={nameA}
           make2={make2} model2={model2} name2={nameB}
-          make1En={mA.nameEn} model1En={modA.nameEn}
-          make2En={mB.nameEn} model2En={modB.nameEn}
+          recalls1={recallsA} recalls2={recallsB}
+          years1={modA.years} years2={modB.years}
           locale={isEn ? 'en' : 'he'}
         />}
         {!isRu && <ReviewsCompare

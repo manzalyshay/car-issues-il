@@ -141,14 +141,28 @@ export function buildIssuesIntro(f: IssuesFacts, locale: 'he' | 'en'): string {
 /** Search-result description stating the page's actual numbers; null when there is nothing specific to say. */
 export function buildIssuesDescription(f: IssuesFacts, locale: 'he' | 'en'): string | null {
   const name = `${f.makeName} ${f.modelName}`;
+  // Both sources, as on the page: Israeli notices (Ministry of Transport) and US recalls (NHTSA).
   if (locale === 'en') {
-    if (f.usRecallCount === 0) return null;
-    return `${name} problems: ${f.usRecallCount} US recall${f.usRecallCount === 1 ? '' : 's'}, reported weaknesses, common complaints and typical repair costs.`;
+    const counts = [
+      f.il.total > 0 && `${f.il.total} Israeli recall${f.il.total === 1 ? '' : 's'}`,
+      f.usRecallCount > 0 && `${f.usRecallCount} US recall${f.usRecallCount === 1 ? '' : 's'}`,
+    ].filter(Boolean).join(' and ');
+    if (!counts) return null;
+    return `${name} problems: ${counts}, reported weaknesses, common complaints and typical repair costs.`;
   }
-  if (f.il.total === 0) return null;
-  const systems = f.il.systems.slice(0, 3).map((x) => x.label).join(', ');
-  let s = `${heRecallCount(f.il.total)} (ריקול) בישראל ל${name}`;
-  if (f.il.latestYear) s += `, האחרונה ב-${f.il.latestYear}`;
-  if (systems) s += `: ${systems}`;
-  return `${s}. חסרונות מדווחים, עלויות תיקון ומה לבדוק לפני קנייה.`;
+  if (f.il.total === 0 && f.usRecallCount === 0) return null;
+  const parts: string[] = [];
+  if (f.il.total > 0) {
+    const systems = f.il.systems.slice(0, 3).map((x) => x.label).join(', ');
+    let s = `${heRecallCount(f.il.total)} (ריקול) בישראל ל${name}`;
+    if (f.il.latestYear) s += `, האחרונה ב-${f.il.latestYear}`;
+    if (systems) s += `: ${systems}`;
+    parts.push(`${s}.`);
+  }
+  if (f.usRecallCount > 0) {
+    parts.push(f.il.total > 0
+      ? `בארה״ב: ${f.usRecallCount === 1 ? 'ריקול אחד' : `${f.usRecallCount} ריקולים`}.`
+      : `${f.usRecallCount === 1 ? 'ריקול אחד' : `${f.usRecallCount} ריקולים`} בארה״ב ל${name}.`);
+  }
+  return `${parts.join(' ')} חסרונות מדווחים, עלויות תיקון ומה לבדוק לפני קנייה.`;
 }

@@ -5,6 +5,13 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# One production deploy at a time, in push order. Two overlapping runs once let the older
+# commit's worker upload land after the newer one and roll production back (2026-12-07).
+# Queued, not cancelled: a run cut off mid-deploy would also skip its IndexNow step.
+concurrency:
+  group: deploy-cf-production
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest

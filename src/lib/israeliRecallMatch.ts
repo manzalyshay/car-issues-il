@@ -168,3 +168,33 @@ export function buildWindowOverlaps(r: { buildBegin: string | null; buildEnd: st
   const e = parseInt((r.buildEnd || '').slice(0, 4));
   return (isNaN(b) || b <= toYear) && (isNaN(e) || e >= fromYear);
 }
+
+/** Powertrain words in a DEGEM segment, as car_trims.engine_type values. */
+function segmentPowertrains(segment: string): string[] {
+  const ws = words(segment);
+  const norm = normalizeForMatch(segment);
+  const has = (re: RegExp) => ws.some((w) => re.test(w)) || re.test(norm.slice(-12));
+  if (has(/(PHEV|PHV|PLUGIN|PLUGINHYBRID)$/)) return ['phev'];
+  if (has(/MHEV$/)) return ['petrol', 'hybrid'];
+  if (has(/(HEV|HYBRID|HIBRID|HSD)$/)) return ['hybrid'];
+  if (ws.some((w) => w === 'EV' || w === 'BEV' || w === 'ELECTRIC') || /(BEV|ELECTRIC)$/.test(norm)) return ['electric'];
+  if (has(/(DIESEL|DIZEL)$/)) return ['diesel'];
+  return [];
+}
+
+/**
+ * The powertrains a notice names for this model ("KONA EV" -> electric, "RAV4 PHEV" -> phev),
+ * or null when any segment naming the model names no powertrain (the notice may cover all).
+ */
+export function degemPowertrains(degem: string | null, modelKey: string, makeKeys: string[]): string[] | null {
+  const found = new Set<string>();
+  for (const seg of (degem || '').split(/[,/]/)) {
+    for (const part of segmentParts(seg, makeKeys)) {
+      if (!degemSegmentMatches(part, modelKey, makeKeys)) continue;
+      const p = segmentPowertrains(part);
+      if (!p.length) return null;
+      p.forEach((x) => found.add(x));
+    }
+  }
+  return found.size ? [...found] : null;
+}

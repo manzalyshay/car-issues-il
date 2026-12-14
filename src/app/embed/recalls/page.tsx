@@ -1,4 +1,4 @@
-import { getRecallsFromCache, cachedRecallYears } from '@/lib/recallsDb';
+import { getRecallsForPage } from '@/lib/recallsForPage';
 
 interface Props {
   searchParams: Promise<{ make?: string; model?: string; year?: string; lang?: string }>;
@@ -20,11 +20,10 @@ export default async function EmbedRecallsPage({ searchParams }: Props) {
     );
   }
 
-  const allRecalls = await getRecallsFromCache(make, model);
   const yearNum = year ? parseInt(year) : null;
-  const recalls = yearNum
-    ? allRecalls.filter(r => cachedRecallYears(r).includes(yearNum) || (r.recall_year === null && !r.model_years))
-    : allRecalls;
+  // Israeli notices (Ministry of Transport) and US recalls (NHTSA), as on the model pages.
+  // English lists an Israeli notice only once its description is translated.
+  const recalls = await getRecallsForPage(make, model, yearNum && !isNaN(yearNum) ? [yearNum] : [], isHe ? 'he' : 'en').catch(() => []);
 
   const carLabel = yearNum ? `${yearNum} ${make} ${model}` : `${make} ${model}`;
 
@@ -46,9 +45,10 @@ export default async function EmbedRecallsPage({ searchParams }: Props) {
       ) : (
         <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 12 }}>
           {recalls.map(r => {
-            const component = isHe ? (r.component_he ?? r.component_en ?? '') : (r.component_en ?? '');
-            const summary = isHe ? (r.summary_he ?? r.summary_en ?? '') : (r.summary_en ?? '');
-            const dateStr = r.date ? r.date.slice(0, 10) : '';
+            const isIl = r.source === 'il';
+            const component = `${isIl ? (isHe ? 'ישראל · ' : 'Israel · ') : ''}${r.component || (isHe ? 'קריאת שירות' : 'Recall')}`;
+            const summary = r.summary;
+            const dateStr = isIl ? (r.ilRecallYear ? String(r.ilRecallYear) : '') : (r.date ? r.date.slice(0, 10) : '');
             return (
               <li key={r.id} style={{ borderLeft: '3px solid #f59e0b', paddingLeft: 12 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>

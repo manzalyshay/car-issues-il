@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // carissues.net: an issues page with no English problem data (no expert-review cons or
   // summary, no owner reviews, no recalls) is a template shell - keep it out of the index.
   const e = expertReviews[0];
-  const thinEn = isEn && !(e?.consEn?.length || e?.localSummaryEn) && reviews.length === 0 && usRecallCount === 0;
+  const thinEn = isEn && !(e?.consEn?.length || e?.localSummaryEn) && reviews.length === 0 && usRecallCount === 0 && il.total === 0;
   const dataDescription = buildIssuesDescription({
     makeName: isEn ? make.nameEn : make.nameHe,
     modelName: isEn ? model.nameEn : model.nameHe,

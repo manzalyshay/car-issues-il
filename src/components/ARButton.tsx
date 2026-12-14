@@ -10,9 +10,17 @@ import { useLocale } from '@/lib/localeContext';
  *   - iOS: AR Quick Look via <a rel="ar"> pointing at the .usdz
  *   - Android: Google Scene Viewer intent pointing at the .glb
  * Desktop and other devices render nothing.
+ *
+ * Dev-only for now: shown on the Cloudflare dev worker (car-issues-il-dev.*.workers.dev and its
+ * preview URLs) and on localhost, never on the production domains.
  */
 
 type Platform = 'ios' | 'android';
+
+function isDevHost(): boolean {
+  const h = window.location.hostname;
+  return h === 'localhost' || h === '127.0.0.1' || h.includes('car-issues-il-dev');
+}
 
 function detectPlatform(): Platform | null {
   const ua = navigator.userAgent;
@@ -77,6 +85,7 @@ export default function ARButton({ uid, modelName }: { uid: string; modelName: s
   );
 
   useEffect(() => {
+    if (!isDevHost()) return;
     const p = detectPlatform();
     if (!p) return;
     let cancelled = false;

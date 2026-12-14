@@ -53,8 +53,9 @@ export default function RecallsSection({ makeEn, modelEn, year, years, initialRe
 
     const load = async (loc: string): Promise<Recall[]> => {
       const params = new URLSearchParams({ make: makeEn, model: modelEn, locale: loc });
-      // Hebrew site: include Israeli manufacturer notices (data.gov.il) alongside US recalls.
-      if (loc !== 'en') params.set('il', '1');
+      // Israeli notices (data.gov.il) alongside US recalls, on both sites (English gets the
+      // translated ones). Not on the English fallback below, which only adds the US rows.
+      if (loc === locale) params.set('il', '1');
       if (year) params.set('year', String(year));
       else if (yearsKey) params.set('years', yearsKey);
       const res = await fetch(`/api/recalls?${params}`);
