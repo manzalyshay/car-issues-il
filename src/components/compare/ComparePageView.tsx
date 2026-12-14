@@ -38,8 +38,8 @@ import { getUsdRate } from '@/lib/usdRate';
 import { getImportEstimate, importEstimateText } from '@/lib/importEstimate';
 import EstimatedPrice from '@/components/EstimatedPrice';
 
-function Score({ label, value, best }: { label: string; value: number | null; best: 'a' | 'b' | 'tie' | null }) {
-  if (value === null) return <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>-</span>;
+function Score({ label, value, best, empty = '-' }: { label: string; value: number | null; best: 'a' | 'b' | 'tie' | null; empty?: string }) {
+  if (value === null) return <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>{empty}</span>;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
       <span style={{ fontSize: '1.75rem', fontWeight: 900, color: best ? 'var(--accent)' : 'var(--text)' }}>
@@ -118,8 +118,10 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     return a > b ? 'a' : 'b';
   };
 
-  const ratingWinner = better(avgA, avgB);
-  const scoreWinner = better(scoreA, scoreB);
+  /** A winner only when both sides have a value: a missing score is not a lower one. */
+  const betterBoth = (a: number | null, b: number | null) => (a === null || b === null ? null : better(a, b));
+  const ratingWinner = betterBoth(avgA, avgB);
+  const scoreWinner = betterBoth(scoreA, scoreB);
   const hasHeb = (s: string) => /[\u0590-\u05FF]/.test(s);
   const cleanPros = (items: string[]) => items.filter(p => !/ציין שהדור החדש קטן מבפנים מקודמו/.test(p));
   const cleanCons = (items: string[]) => items.filter(p => !/ציין שהדור החדש קטן מבפנים מקודמו/.test(p));
@@ -280,8 +282,10 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   const divider: React.CSSProperties = { width: 1, background: 'var(--border)', alignSelf: 'stretch', flexShrink: 0 };
 
   // ── Verdict (shared by the short summary under the H1 and the full section below) ──
-  const hasVerdict = scoreA !== null || scoreB !== null || avgA !== null || avgB !== null;
-  const verdictWinner = better(scoreA, scoreB) ?? better(avgA, avgB);
+  // Only when both models have the same kind of score - "higher overall score" against a model
+  // that has none would be a false claim.
+  const hasVerdict = (scoreA !== null && scoreB !== null) || (avgA !== null && avgB !== null);
+  const verdictWinner = scoreWinner ?? ratingWinner;
   const winnerName = verdictWinner === 'a' ? nameA : verdictWinner === 'b' ? nameB : null;
   const loserName  = verdictWinner === 'a' ? nameB : verdictWinner === 'b' ? nameA : null;
   // "Based on owner reviews" only when there are enough of them to mean something
@@ -653,7 +657,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
               <div style={{ height: 1, background: 'var(--border)', margin: '20px 0' }} />
               <div style={{ display: 'flex', gap: 0 }}>
                 <div className="cmp-score-col" style={{ ...col, padding: '0 16px' }}>
-                  <Score label={sp.aiScore} value={scoreA} best={scoreWinner === 'a' ? 'a' : null} />
+                  <Score label={sp.aiScore} value={scoreA} best={scoreWinner === 'a' ? 'a' : null} empty={sp.noMatchingScore} />
                 </div>
                 <div className="cmp-score-vdivider" style={divider} />
                 <div className="cmp-scores-mid" style={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 20px' }}>
@@ -661,7 +665,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
                 </div>
                 <div className="cmp-score-vdivider" style={divider} />
                 <div className="cmp-score-col" style={{ ...col, padding: '0 16px' }}>
-                  <Score label={sp.aiScore} value={scoreB} best={scoreWinner === 'b' ? 'b' : null} />
+                  <Score label={sp.aiScore} value={scoreB} best={scoreWinner === 'b' ? 'b' : null} empty={sp.noMatchingScore} />
                 </div>
               </div>
             </>
