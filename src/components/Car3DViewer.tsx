@@ -137,8 +137,7 @@ export default function Car3DViewer({ uid, modelName, makeSlug, modelSlug, carIm
           </div>
         </div>
       )}
-      {/* AR is dev-only for now: hidden on production builds */}
-      {process.env.NODE_ENV === 'development' && <ARButton uid={uid} modelName={modelName} />}
+      <ARButton uid={uid} modelName={modelName} />
 
       <style>{`@keyframes car3d-spin { to { transform: rotate(360deg); } }`}</style>
 

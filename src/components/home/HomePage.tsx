@@ -287,6 +287,8 @@ export default async function HomePage({ locale }: { locale: Locale }) {
         reviewTotal={reviewTotal}
         recallTotal={recallTotal}
         homeIssues={homeIssues}
+        // eslint-disable-next-line react-hooks/purity -- server render time, sent so relative times hydrate without a mismatch
+        renderedAt={Date.now()}
       />
     </>
   );
@@ -306,6 +308,7 @@ async function RuHome() {
     aEn: `${p.a.make.nameEn} ${p.a.model.nameEn}`, bEn: `${p.b.make.nameEn} ${p.b.model.nameEn}`,
   }));
   return (
-    <HomeClient allMakes={makesForClient} topRanked={[]} recentReviews={[]} tickerItems={[]} initialNews={[]} topPairs={topPairs} reviewTotal={0} recallTotal={recallTotal} />
+    // eslint-disable-next-line react-hooks/purity -- server render time (see HomePage above)
+    <HomeClient allMakes={makesForClient} topRanked={[]} recentReviews={[]} tickerItems={[]} initialNews={[]} topPairs={topPairs} reviewTotal={0} recallTotal={recallTotal} renderedAt={Date.now()} />
   );
 }

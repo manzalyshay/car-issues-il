@@ -23,11 +23,12 @@ interface NewsItem { id: string; title_he: string | null; title_en: string | nul
 function isLicensedNewsImage(url: string | null): url is string {
   return !!url && !url.includes('motor1.com') && !url.includes('hearstapps.com');
 }
-interface Props { allMakes: Make[]; topRanked: TopCar[]; recentReviews: Review[]; tickerItems?: TickerItem[]; initialNews?: NewsItem[]; topPairs?: ComparePair[]; reviewTotal: number; recallTotal: number; homeIssues?: HomeIssue[]; }
+interface Props { allMakes: Make[]; topRanked: TopCar[]; recentReviews: Review[]; tickerItems?: TickerItem[]; initialNews?: NewsItem[]; topPairs?: ComparePair[]; reviewTotal: number; recallTotal: number; homeIssues?: HomeIssue[]; renderedAt: number; }
 
 /* ── Helpers ─────────────────────────────────────────────── */
-function timeAgo(dateStr: string, isHe: boolean) {
-  const diff = Date.now() - new Date(dateStr).getTime();
+// `now` is passed in (not Date.now()) so the first browser render matches the server HTML.
+function timeAgo(dateStr: string, isHe: boolean, now: number) {
+  const diff = now - new Date(dateStr).getTime();
   const h = Math.floor(diff / 3600000);
   if (h < 1) return isHe ? 'לפני פחות משעה' : 'less than an hour ago';
   if (h < 24) return isHe ? `לפני ${h} שעות` : `${h}h ago`;
@@ -117,7 +118,7 @@ function useCountUp(ref: React.RefObject<HTMLElement | null>, to: number, decima
 /* ═══════════════════════════════════════════════════════════
    Main component
    ═══════════════════════════════════════════════════════════ */
-export default function HomeClient({ allMakes, topRanked, recentReviews, tickerItems: tickerProp, initialNews, topPairs = [], reviewTotal, recallTotal, homeIssues = [] }: Props) {
+export default function HomeClient({ allMakes, topRanked, recentReviews, tickerItems: tickerProp, initialNews, topPairs = [], reviewTotal, recallTotal, homeIssues = [], renderedAt }: Props) {
   const { locale } = useLocale();
   // isHe = Hebrew data + RTL. UI text goes through tr() so each language has its own string.
   // The Russian page (/ru) gets no news, model, review or ticker data (none exists in
@@ -129,6 +130,16 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
   const totalModels = allMakes.reduce((s, m) => s + m.models.length, 0);
 
   const tickerItems = tickerProp ?? [];
+
+  // Relative times ("3 hours ago"): hydrate with the server's render time, then switch to the
+  // browser clock, since the cached HTML can be minutes old.
+  const [now, setNow] = useState(renderedAt);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    const first = setTimeout(tick, 0);
+    const every = setInterval(tick, 60_000);
+    return () => { clearTimeout(first); clearInterval(every); };
+  }, []);
 
   /* Search + autocomplete */
   const router = useRouter();
@@ -441,7 +452,7 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
                     <NewsImage src={sizedImageUrl(news[0].image_url, 960)} isHe={isHe} style={{ width: '100%', aspectRatio: '16/9' }} />
                     <div style={{ padding: 18 }}>
                       <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 12.5, color: '#5b6a86', fontWeight: 600 }}>
-                        <span>{news[0].published_at ? timeAgo(news[0].published_at, isHe) : ''}</span>
+                        <span>{news[0].published_at ? timeAgo(news[0].published_at, isHe, now) : ''}</span>
                       </div>
                       <h3 style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: 'clamp(18px,2vw,24px)', lineHeight: 1.25, letterSpacing: '-.03em', margin: '10px 0 10px', direction: isHe ? 'rtl' : 'ltr' }}>
                         {isHe ? (news[0].title_he ?? news[0].title_en) : (news[0].title_en ?? news[0].title_he)}
@@ -475,7 +486,7 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
                         {isHe ? (item.title_he ?? item.title_en) : (item.title_en ?? item.title_he)}
                       </span>
                       <span style={{ display: 'block', fontSize: 12.5, color: '#5b6a86', marginTop: 6 }}>
-                        {item.published_at ? timeAgo(item.published_at, isHe) : ''}
+                        {item.published_at ? timeAgo(item.published_at, isHe, now) : ''}
                       </span>
                     </span>
                   </Link>
@@ -563,7 +574,7 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
                         <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14, color: '#0d1b2f' }}>{carName}</span>
                         {rv.year && <span style={{ fontSize: 12, color: '#8595a6' }}>{rv.year}</span>}
                         <span style={{ fontSize: 13, color: '#f59e0b', letterSpacing: 1 }}>{'★'.repeat(stars)}{'☆'.repeat(5 - stars)}</span>
-                        <span style={{ fontSize: 11.5, color: '#a0adb8', marginInlineStart: 'auto' }}>{timeAgo(rv.created_at, isHe)}</span>
+                        <span style={{ fontSize: 11.5, color: '#a0adb8', marginInlineStart: 'auto' }}>{timeAgo(rv.created_at, isHe, now)}</span>
                       </span>
                       {title && <span style={{ display: 'block', fontWeight: 700, fontSize: 14, color: '#1c2733', marginBottom: 3 }}>{title}</span>}
                       <span style={{ display: 'block', fontSize: 13, color: '#5b6a86', lineHeight: 1.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
