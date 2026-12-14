@@ -32,7 +32,6 @@ import PriceHistoryChart from '@/components/PriceHistoryChart';
 import CarComparisonAI from '@/components/CarComparisonAI';
 import RecallsCompare from '@/components/RecallsCompare';
 import ReviewsCompare from '@/components/ReviewsCompare';
-import DragRaceLazy from '@/components/DragRaceLazy';
 import { pickRaceCar, raceSummary, RACE_DISTANCE_M } from '@/lib/dragRace';
 import { ownerAggregateRating } from '@/lib/ownerRating';
 import { getUsdRate } from '@/lib/usdRate';
@@ -598,31 +597,33 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
           </div>
         )}
 
-        {/* 400 m drag race - the visitor launches one of the two cars */}
+        {/* 400 m drag race - a fun fact computed from each model's quickest trim */}
         {raceA && raceB && race && (
-          <section id="drag-race" className="card" style={{ padding: '20px', marginBottom: 28, scrollMarginTop: 90 }}>
-            <h2 style={{ fontWeight: 800, fontSize: '1rem', marginBottom: 6 }}>
-              {isEn ? `${nameA} vs ${nameB}: ${RACE_DISTANCE_M} m drag race` : `${nameA} מול ${nameB}: מרוץ ${RACE_DISTANCE_M} מטר`}
-            </h2>
-            <p style={{ margin: '0 0 14px', fontSize: '0.9rem', lineHeight: 1.65, color: 'var(--text-muted)' }}>
-              {(() => {
-                const [w, l, tw, tl] = race.winner === 'b' ? [raceB, raceA, race.timeB, race.timeA] : [raceA, raceB, race.timeA, race.timeB];
-                if (race.winner === 'tie') {
+          <section id="drag-race" className="card" style={{ padding: '16px 20px', marginBottom: 28, scrollMarginTop: 90, display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+            <span aria-hidden="true" style={{ fontSize: '2rem', lineHeight: 1 }}>🏁</span>
+            <div>
+              <h2 style={{ fontWeight: 800, fontSize: '1rem', margin: '0 0 6px' }}>
+                {isEn ? `Fun fact: ${RACE_DISTANCE_M} m drag race` : `עובדה מעניינת: מרוץ ${RACE_DISTANCE_M} מטר`}
+              </h2>
+              <p style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.65, color: 'var(--text-muted)' }}>
+                {(() => {
+                  const [w, l, tw, tl] = race.winner === 'b' ? [raceB, raceA, race.timeB, race.timeA] : [raceA, raceB, race.timeA, race.timeB];
+                  if (race.winner === 'tie') {
+                    return isEn
+                      ? `On paper it is a dead heat: both cover ${RACE_DISTANCE_M} m in about ${tw.toFixed(1)} s (${raceA.name} ${raceA.trim}, 0-100 in ${raceA.accel} s; ${raceB.name} ${raceB.trim}, ${raceB.accel} s).`
+                      : `על הנייר זה תיקו: שתיהן עוברות ${RACE_DISTANCE_M} מטר בכ-${tw.toFixed(1)} שניות (${raceA.name} ${raceA.trim}, 0-100 ב-${raceA.accel} שנ׳; ${raceB.name} ${raceB.trim}, ${raceB.accel} שנ׳).`;
+                  }
                   return isEn
-                    ? `On paper it is a dead heat: both cover ${RACE_DISTANCE_M} m in about ${tw.toFixed(1)} s (${raceA.name} ${raceA.trim}, 0-100 in ${raceA.accel} s; ${raceB.name} ${raceB.trim}, ${raceB.accel} s). Your launch decides it.`
-                    : `על הנייר זה תיקו: שתיהן עוברות ${RACE_DISTANCE_M} מטר בכ-${tw.toFixed(1)} שניות (${raceA.name} ${raceA.trim}, 0-100 ב-${raceA.accel} שנ׳; ${raceB.name} ${raceB.trim}, ${raceB.accel} שנ׳). הזינוק שלכם יכריע.`;
-                }
-                return isEn
-                  ? `From a standing start the ${w.name} (${w.trim}, 0-100 in ${w.accel} s) covers ${RACE_DISTANCE_M} m in about ${tw.toFixed(1)} s, against ${tl.toFixed(1)} s for the ${l.name} (${l.trim}, ${l.accel} s) - roughly ${Math.round(race.gapM)} m ahead at the line. Pick a car and see if your launch changes that.`
-                  : `בזינוק מהמקום ${w.name} (${w.trim}, 0-100 ב-${w.accel} שנ׳) עוברת ${RACE_DISTANCE_M} מטר בכ-${tw.toFixed(1)} שניות, מול ${tl.toFixed(1)} שניות ל${l.name} (${l.trim}, ${l.accel} שנ׳) - פער של כ-${Math.round(race.gapM)} מטר בקו הסיום. בחרו מכונית ובדקו אם הזינוק שלכם משנה את התוצאה.`;
-              })()}
-            </p>
-            <DragRaceLazy a={raceA} b={raceB} isEn={isEn} />
-            <p style={{ margin: '12px 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-              {isEn
-                ? 'A simulation built from each trim\'s published 0-100 km/h time and top speed. It is an estimate, not a measured run.'
-                : 'סימולציה על בסיס נתוני היצרן של כל גרסה: זמן 0-100 קמ"ש ומהירות מרבית. זו הערכה, לא מדידה במסלול.'}
-            </p>
+                    ? `From a standing start the ${w.name} (${w.trim}, 0-100 in ${w.accel} s) covers ${RACE_DISTANCE_M} m in about ${tw.toFixed(1)} s, against ${tl.toFixed(1)} s for the ${l.name} (${l.trim}, ${l.accel} s) - roughly ${Math.round(race.gapM)} m ahead at the line.`
+                    : `בזינוק מהמקום ${w.name} (${w.trim}, 0-100 ב-${w.accel} שנ׳) עוברת ${RACE_DISTANCE_M} מטר בכ-${tw.toFixed(1)} שניות, מול ${tl.toFixed(1)} שניות ל${l.name} (${l.trim}, ${l.accel} שנ׳) - פער של כ-${Math.round(race.gapM)} מטר בקו הסיום.`;
+                })()}
+              </p>
+              <p style={{ margin: '8px 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                {isEn
+                  ? 'Estimated from each trim\'s published 0-100 km/h time and top speed, not a measured run.'
+                  : 'הערכה על בסיס נתוני היצרן (0-100 קמ"ש ומהירות מרבית), לא מדידה במסלול.'}
+              </p>
+            </div>
           </section>
         )}
 
