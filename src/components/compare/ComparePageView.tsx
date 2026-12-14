@@ -29,7 +29,6 @@ import StarRating from '@/components/StarRating';
 import MakeLogo from '@/components/MakeLogo';
 import Car3DViewer from '@/components/Car3DViewer';
 import PriceHistoryChart from '@/components/PriceHistoryChart';
-import CarComparisonAI from '@/components/CarComparisonAI';
 import RecallsCompare from '@/components/RecallsCompare';
 import ReviewsCompare from '@/components/ReviewsCompare';
 import { pickRaceCar, raceSummary, RACE_DISTANCE_M } from '@/lib/dragRace';
@@ -965,53 +964,29 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
           </div>
         )}
 
-        {/* Verdict */}
-        {(hasVerdict || useCases.length > 0) && (() => {
-          const winner = verdictWinner;
-          return (
-            <div className="card" style={{ padding: '24px 28px', marginBottom: 28, borderInlineStart: '4px solid var(--accent)' }}>
-              <h2 style={{ fontWeight: 800, fontSize: '1rem', marginBottom: 12 }}>{sp.verdictTitle}</h2>
-              {useCases.length > 0 && (
-                <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  {useCases.map((u) => (
-                    <li key={u.label} style={{ display: 'flex', gap: 10, alignItems: 'baseline', fontSize: '0.9375rem', lineHeight: 1.6 }}>
-                      <span aria-hidden="true">{u.icon}</span>
-                      <span>
-                        <span style={{ color: 'var(--text-muted)' }}>{u.label}: </span>
-                        <strong>{u.name}</strong>
-                        <span style={{ color: 'var(--text-muted)' }}> - {u.why}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {!hasVerdict ? null : winner && winner !== 'tie' ? (
-                <p style={{ margin: 0, fontSize: '0.9375rem', lineHeight: 1.7, color: 'var(--text-muted)' }}>
-                  {verdictBasis} <strong>{winnerName}</strong> {sp.verdictWinnerMid} {loserName}.
-                  {(expertA[0]?.pros?.length ?? 0) > 0 || (expertB[0]?.pros?.length ?? 0) > 0 ? ` ${sp.verdictHasPros}` : ''}
-                </p>
-              ) : (
-                <p style={{ margin: 0, fontSize: '0.9375rem', lineHeight: 1.7, color: 'var(--text-muted)' }}>
-                  {sp.verdictTie}
-                </p>
-              )}
-              <div style={{ marginTop: 12, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                {tr({ he: 'מבוסס על נתונים רשמיים', en: 'Based on official data', ru: 'На основе официальных данных' })}
-              </div>
+        {/* Who is better, by use case. The overall verdict line is the short summary at the top. */}
+        {useCases.length > 0 && (
+          <div className="card" style={{ padding: '24px 28px', marginBottom: 28, borderInlineStart: '4px solid var(--accent)' }}>
+            <h2 style={{ fontWeight: 800, fontSize: '1rem', marginBottom: 12 }}>{sp.verdictTitle}</h2>
+            <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {useCases.map((u) => (
+                <li key={u.label} style={{ display: 'flex', gap: 10, alignItems: 'baseline', fontSize: '0.9375rem', lineHeight: 1.6 }}>
+                  <span aria-hidden="true">{u.icon}</span>
+                  <span>
+                    <span style={{ color: 'var(--text-muted)' }}>{u.label}: </span>
+                    <strong>{u.name}</strong>
+                    <span style={{ color: 'var(--text-muted)' }}> - {u.why}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <div style={{ marginTop: 12, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+              {tr({ he: 'מבוסס על נתונים רשמיים', en: 'Based on official data', ru: 'На основе официальных данных' })}
             </div>
-          );
-        })()}
+          </div>
+        )}
 
-        {/* AI comparison, recall list and owner-review highlights have Hebrew/English text only */}
-        {!isRu && <CarComparisonAI
-          make1={make1} model1={model1}
-          make2={make2} model2={model2}
-          nameAhe={`${mA.nameHe} ${modA.nameHe}`}
-          nameBhe={`${mB.nameHe} ${modB.nameHe}`}
-          nameAen={`${mA.nameEn} ${modA.nameEn}`}
-          nameBen={`${mB.nameEn} ${modB.nameEn}`}
-          locale={isEn ? 'en' : 'he'}
-        />}
+        {/* Recall list and owner-review highlights have Hebrew/English text only */}
         {!isRu && <RecallsCompare
           make1={make1} model1={model1} name1={nameA}
           make2={make2} model2={model2} name2={nameB}
