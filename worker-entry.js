@@ -140,10 +140,11 @@ async function logVisit(env, request, url) {
 // cache it here in the per-colo Cache API, keyed by the full URL (host included).
 // Only plain document GETs on the canonical hosts with no query string are cached, and
 // requests that middleware would treat differently bypass it: the `clang` preference
-// cookie (cross-host redirects) and carissues.net/ (geo redirect for Israel).
+// cookie (cross-host redirects). carissues.net is not cached: since 2026-11-29 every
+// path there 301s to en.carissues.co.il, and only 200 HTML is ever stored.
 // Trade-off: a page can be up to EDGE_HTML_TTL_SEC stale (e.g. a new review); deploys start fresh.
 const EDGE_HTML_TTL_SEC = 3 * 60 * 60;
-const EDGE_CACHE_HOSTS = new Set(["carissues.co.il", "carissues.net"]);
+const EDGE_CACHE_HOSTS = new Set(["carissues.co.il", "en.carissues.co.il"]);
 
 function isEdgeCacheable(request, url) {
   if (request.method !== "GET") return false;
@@ -154,7 +155,6 @@ function isEdgeCacheable(request, url) {
   if (url.search) return false;
   const p = url.pathname;
   if (p.startsWith("/api/") || p.startsWith("/_next/") || p.startsWith("/admin") || p.startsWith("/cdn-cgi/")) return false;
-  if (url.hostname === "carissues.net" && p === "/") return false;
   if (!(request.headers.get("accept") || "").includes("text/html")) return false;
   if (request.headers.get("rsc") || request.headers.get("next-router-prefetch") || request.headers.get("next-router-state-tree")) return false;
   if (request.headers.get("authorization")) return false;
