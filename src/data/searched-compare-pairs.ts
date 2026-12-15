@@ -41,4 +41,47 @@ export const SEARCHED_COMPARE_PAIRS: ReadonlyArray<readonly [string, string]> = 
   ['mg/hs', 'mg/mgs9'],                    // 'mg hs vs mg s9'
   ['hyundai/bayon', 'seat/arona'],         // 'hyundai bayon vs seat arona'
   ['ford/kuga', 'toyota/rav4'],            // 'ford kuga vs toyota rav4'
+
+  // Search Console 2026-09-16 to 2026-12-14 (impressions, avg position): searches that
+  // name both models, 8+ impressions, pair not listed yet.
+  ['renault/clio', 'toyota/yaris'],          // 358, 4.7
+  ['renault/arkana', 'toyota/chr'],          // 70, 3.3
+  ['bmw/series3', 'mercedes/c-class'],       // 67, 8.4
+  ['opel/corsa', 'renault/clio'],            // 50, 5.9
+  ['mazda/mazda3', 'nissan/sentra'],         // 34, 7.9
+  ['renault/clio', 'skoda/fabia'],           // 33, 5.2
+  ['peugeot/2008', 'renault/captur'],        // 32, 4.3
+  ['bmw/ix', 'tesla/model-x'],               // 25, 62.3
+  ['opel/astra', 'opel/corsa'],              // 22, 12.3
+  ['byd/atto3', 'byd/sealion6'],             // 20, 15.1
+  ['nissan/juke', 'suzuki/vitara'],          // 19, 7.8
+  ['bmw/series4', 'mercedes/cle'],           // 17, 55.2
+  ['volvo/xc40', 'volvo/xc60'],              // 17, 53.1
+  ['honda/hrv', 'toyota/rav4'],              // 14, 12.3
+  ['mazda/cx5', 'volkswagen/tiguan'],        // 12, 5.3
+  ['hyundai/kona', 'renault/captur'],        // 12, 4.8
+  ['nissan/qashqai', 'toyota/chr'],          // 12, 23.0
+  ['bmw/ix', 'bmw/ix1'],                     // 10, 10.5
+  ['nissan/x-trail', 'toyota/rav4'],         // 10, 43.4
+  ['toyota/chr', 'volkswagen/troc'],         // 10, 9.2
+  ['chery/tiggo8', 'mg/mgs9'],               // 9, 9.1
+  ['nissan/sentra', 'toyota/corolla'],       // 9, 3.9
+  ['ford/kuga', 'toyota/corolla-cross'],     // 8, 7.5
+  ['xpeng/g6', 'xpeng/p7'],                  // 8, 4.8
+  ['bmw/x1', 'volvo/xc60'],                  // 8, 13.6
+  ['honda/jazz', 'toyota/yaris'],            // 8, 20.8
+  ['hyundai/i20', 'hyundai/i30'],            // 8, 7.1
+  ['seat/arona', 'suzuki/vitara'],           // 8, 28.3
+  // Same, but the page was noindex (also allowlisted in seoIndexing.ts):
+  ['tesla/model-s', 'xpeng/g9'],             // 30, 6.7
+  ['byd/tang', 'xpeng/g9'],                  // 27, 5.5
+  ['byd/tang', 'xpeng/p7'],                  // 24, 5.8
+  ['tesla/model-s', 'xpeng/p7'],             // 21, 5.0
+  ['audi/q4-etron', 'bmw/ix1'],              // 18, 7.6
+  ['audi/q5', 'bmw/x4'],                     // 18, 7.7
+  ['byd/han', 'xpeng/g9'],                   // 16, 8.7
+  ['tesla/model-x', 'xpeng/g6'],             // 14, 3.6
+  ['hyundai/santa-fe', 'nissan/x-trail'],    // 13, 5.2
+  ['tesla/model-y', 'xpeng/p7'],             // 10, 2.0
+  ['bmw/x5', 'mercedes/gle'],                // 8, 12.3
 ];

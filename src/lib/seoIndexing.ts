@@ -90,6 +90,11 @@ const SEARCHED_COMPARE_PAIRS = new Set([
   'mazda/cx5|toyota/chr', 'mazda/cx5|toyota/rav4', 'mazda/mazda3|volkswagen/golf',
   'ssangyong/rexton|subaru/forester', 'subaru/forester|toyota/land-cruiser',
   'ford/ranger|toyota/hilux', // 'ford ranger vs toyota hilux' (Search Console, Dec 2026)
+  // Searched by name (Search Console, Sept-Dec 2026); see searched-compare-pairs.ts
+  'tesla/model-s|xpeng/g9', 'byd/tang|xpeng/g9', 'byd/tang|xpeng/p7',
+  'tesla/model-s|xpeng/p7', 'audi/q4-etron|bmw/ix1', 'audi/q5|bmw/x4',
+  'byd/han|xpeng/g9', 'tesla/model-x|xpeng/g6', 'hyundai/santa-fe|nissan/x-trail',
+  'tesla/model-y|xpeng/p7', 'bmw/x5|mercedes/gle',
 ]);
 
 /**
