@@ -44,6 +44,8 @@ interface Props {
   /** Weaknesses found in published road tests, each with its source. */
   articleFindings?: ArticleFinding[];
   children: React.ReactNode;
+  /** Server-rendered block shown at the top of the issues tab (reported faults). */
+  issuesTop?: React.ReactNode;
 }
 
 /* ── Section anchor IDs used by the main content ── */
@@ -54,7 +56,7 @@ function resolveTab(raw?: string): Tab {
   return VALID_TABS.includes(raw as Tab) ? raw as Tab : 'reviews';
 }
 
-export default function CarSidebarLayout({ makeSlug, modelSlug, makeNameHe, modelNameHe, makeNameEn, modelNameEn, makeEn, modelEn, modelYears, defaultYear, hasSpecs = true, hasTrimEquipment = false, hasImages = true, hasVideos = true, hasRepairCosts = true, sketchfabModel, initialTab, year, safetyHe, techComfortHe, initialRecalls, recallsIntro, articleFindings, children }: Props) {
+export default function CarSidebarLayout({ makeSlug, modelSlug, makeNameHe, modelNameHe, makeNameEn, modelNameEn, makeEn, modelEn, modelYears, defaultYear, hasSpecs = true, hasTrimEquipment = false, hasImages = true, hasVideos = true, hasRepairCosts = true, sketchfabModel, initialTab, year, safetyHe, techComfortHe, initialRecalls, recallsIntro, articleFindings, children, issuesTop }: Props) {
   const hasSafety = hasTrimEquipment || !!(safetyHe || techComfortHe);
   const { t, locale } = useLocale();
   const s = t.sidebar;
@@ -281,6 +283,7 @@ export default function CarSidebarLayout({ makeSlug, modelSlug, makeNameHe, mode
           {/* Issues tab - recalls */}
           {tab === 'recalls' && makeEn && modelEn && (
             <div>
+              {issuesTop}
               <RecallsSection makeEn={makeEn} modelEn={modelEn} years={modelYears} initialRecalls={initialRecalls} intro={recallsIntro} articleFindings={articleFindings} />
             </div>
           )}

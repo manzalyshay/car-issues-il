@@ -107,8 +107,8 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
     Promise.all(similarModels.map(({ makeSlug: ms, model: m }) => getImagesForCar(ms, m.slug).catch(() => []))),
   ]);
   // Most-searched comparisons first, rather than the first models in catalogue order.
-  // Reported faults (known_issues) are shown on the problems view only.
-  const knownIssues = issuesView ? await getKnownIssues(makeSlug, modelSlug, 8).catch(() => []) : [];
+  // Reported faults (known_issues), shown at the top of the issues tab.
+  const knownIssues = await getKnownIssues(makeSlug, modelSlug, 8).catch(() => []);
   const comparePairs = comparePairsForModel(await getAllMakes().catch(() => []), makeSlug, modelSlug, 6);
   const expertReview = expertReviewsList[0] ?? null;
   const curatedModelData = expertReview?.curatedModelData ?? null;
@@ -372,12 +372,6 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
         />
       )}
 
-      {issuesView && knownIssues.length > 0 && (
-        <div className="container" style={{ paddingTop: 20 }}>
-          <KnownIssuesSection issues={knownIssues} makeName={makeName} modelName={modelName} isEn={isEn} />
-        </div>
-      )}
-
       {/* ── SIDEBAR + CONTENT ────────── */}
       <CarSidebarLayout
         makeSlug={makeSlug}
@@ -399,6 +393,9 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
         initialRecalls={pageRecalls}
         recallsIntro={recallsIntro}
         articleFindings={articleFindings}
+        issuesTop={knownIssues.length > 0
+          ? <KnownIssuesSection issues={knownIssues} makeName={makeName} modelName={modelName} isEn={isEn} />
+          : undefined}
         safetyHe={safetyHeForClient}
         techComfortHe={techComfortHeForClient}
       >
