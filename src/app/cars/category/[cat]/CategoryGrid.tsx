@@ -20,6 +20,9 @@ export interface GridModel {
   expertScoreConfidence?: 'high' | 'medium' | 'low' | null;
   avgRating: number | null;
   reviewCount: number;
+  /** Electric hub only: cheapest verified EV list price and best WLTP range. */
+  priceFrom?: number | null;
+  rangeMaxKm?: number | null;
 }
 
 interface Props {
@@ -82,6 +85,16 @@ function ModelRow({ m, idx, isEn }: { m: GridModel; idx: number; isEn: boolean }
                 <StarRating rating={m.avgRating * 2} size={11} />
                 <span style={{ fontSize: '0.72rem', color: 'var(--text-faint)', fontWeight: 600 }}>{m.avgRating.toFixed(1)}</span>
               </div>
+            )}
+            {m.priceFrom != null && (
+              <span style={{ fontSize: '0.72rem', color: 'var(--text)', fontWeight: 700 }}>
+                {isEn ? 'from ' : 'מ-'}₪{m.priceFrom.toLocaleString('en-US')}
+              </span>
+            )}
+            {m.rangeMaxKm != null && (
+              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                ⚡ {isEn ? `up to ${m.rangeMaxKm} km` : `עד ${m.rangeMaxKm} ק"מ`}
+              </span>
             )}
             {m.reviewCount > 0 && (
               <span style={{ fontSize: '0.72rem', color: 'var(--accent)', fontWeight: 600 }}>

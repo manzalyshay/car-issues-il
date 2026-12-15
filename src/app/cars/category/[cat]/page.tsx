@@ -9,6 +9,37 @@ import { getAllHeadlineTestAverages } from '@/lib/proReviewScores';
 import { blendWithTestScore } from '@/lib/proReviewScoreLabels';
 import { notFound } from 'next/navigation';
 import CategoryGrid, { type GridModel } from './CategoryGrid';
+import EvHubSections, { evHubFaqs, type EvHubModel } from './EvHubSections';
+import { getEvModelStats, isCurrentEv, type EvModelStats } from '@/lib/evHub';
+
+/**
+ * The electric hub lists every model with Israeli electric trims, not just
+ * category='electric': pure EVs filed as SUVs/sedans (Geely EX5, Deepal S05, Lynk & Co 02,
+ * Mercedes EQA...) and the EV versions of mixed models (Kona, Niro, 2008) were missing.
+ */
+async function loadEvHub(makes: Awaited<ReturnType<typeof getAllMakes>>) {
+  const stats = await getEvModelStats().catch(() => new Map<string, EvModelStats>());
+  const years = [...stats.values()].map((s) => s.latestYear ?? 0);
+  const year = years.length ? Math.max(...years) : new Date().getFullYear();
+  const hub: EvHubModel[] = [];
+  let fleetAsOf: string | null = null;
+  for (const make of makes) {
+    for (const model of make.models) {
+      const st = stats.get(`${make.slug}/${model.slug}`);
+      if (!st || !isCurrentEv(st, year)) continue;
+      const suffixHe = st.evOnly ? '' : ' (חשמלי)';
+      const suffixEn = st.evOnly ? '' : ' Electric';
+      hub.push({
+        stats: st,
+        nameHe: `${make.nameHe} ${model.nameHe}${suffixHe}`,
+        nameEn: `${make.nameEn} ${model.nameEn}${suffixEn}`,
+        fleet: st.evOnly ? model.activeVehiclesIl ?? null : null,
+      });
+      if (!fleetAsOf && model.activeVehiclesIlAsOf) fleetAsOf = model.activeVehiclesIlAsOf;
+    }
+  }
+  return { stats, year, hub, fleetAsOf };
+}
 
 export const revalidate = 3600; // cache 1 hour
 
@@ -48,8 +79,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const locale = await getHostLocale();
   const base = getBaseUrl(locale);
   const label = CAT_LABELS[cat]!;
-  const title = locale === 'en' ? `${label.en} Cars | CarIssues` : `${label.he} בישראל | CarIssues`;
-  const description = locale === 'en' ? label.desc_en : label.desc_he;
+  // The root layout's title template appends " | CarIssues".
+  let title = locale === 'en' ? `${label.en} Cars` : `${label.he} בישראל`;
+  let description = locale === 'en' ? label.desc_en : label.desc_he;
+  if (cat === 'electric') {
+    const { year, hub } = await loadEvHub(await getAllMakes().catch(() => []));
+    const prices = hub.map((m) => m.stats.priceFrom!).sort((a, b) => a - b);
+    const ranges = hub.map((m) => m.stats.rangeMaxKm).filter((v): v is number => v != null);
+    const from = prices.length ? `₪${prices[0].toLocaleString('en-US')}` : null;
+    title = locale === 'en'
+      ? `Electric Cars in Israel ${year}: Prices, Range & Problems`
+      : `רכבים חשמליים בישראל ${year} – מחירים, טווח נסיעה ובעיות`;
+    description = locale === 'en'
+      ? `All ${hub.length} electric cars on sale in Israel${from ? ` from ${from}` : ''}: list prices, WLTP range${ranges.length ? ` up to ${Math.max(...ranges)} km` : ''}, battery size, common problems and owner reviews.`
+      : `כל ${hub.length} הרכבים החשמליים בישראל${from ? ` מ-${from}` : ''}: מחירון, טווח נסיעה WLTP${ranges.length ? ` עד ${Math.max(...ranges)} ק"מ` : ''}, קיבולת סוללה, בעיות נפוצות וחוות דעת בעלים.`;
+  }
   return {
     title,
     description,
@@ -66,6 +110,7 @@ export default async function CategoryPage({ params }: Props) {
   const label = CAT_LABELS[cat]!;
   const dbCategories = CAT_DB_CATEGORIES[cat]!;
   const cp = translations[locale].carsPage;
+  const ev = cat === 'electric' ? await loadEvHub(makes) : null;
 
   // Fetch review counts, AI scores, verified test scores and 3D models in parallel
   const [reviewCounts, aiScores, testScoreAvgs, models3d] = await Promise.all([
@@ -105,8 +150,9 @@ export default async function CategoryPage({ params }: Props) {
   const models: GridModel[] = [];
   for (const make of makes) {
     for (const model of make.models) {
-      if (!dbCategories.includes(model.category)) continue;
       const key = `${make.slug}/${model.slug}`;
+      const evStats = ev?.stats.get(key) ?? null;
+      if (!dbCategories.includes(model.category) && !evStats) continue;
       const ai = aiScores[key] ?? null;
       const avgRating = ratingMap[key] ?? null;
       const reviewCount = countMap[key] ?? 0;
@@ -127,6 +173,9 @@ export default async function CategoryPage({ params }: Props) {
         expertScoreConfidence: ai?.confidence ?? null,
         avgRating,
         reviewCount,
+        ...(ev && evStats && isCurrentEv(evStats, ev.year)
+          ? { priceFrom: evStats.priceFrom, rangeMaxKm: evStats.rangeMaxKm }
+          : {}),
       });
     }
   }
@@ -139,10 +188,41 @@ export default async function CategoryPage({ params }: Props) {
     return sb - sa || b.reviewCount - a.reviewCount || a.makeNameEn.localeCompare(b.makeNameEn);
   });
 
-  const title = isEn ? label.en : label.he;
+  const title = ev
+    ? (isEn ? `Electric Cars in Israel ${ev.year}` : `רכבים חשמליים בישראל ${ev.year}`)
+    : (isEn ? label.en : label.he);
+  const base = isEn ? 'https://en.carissues.co.il' : 'https://carissues.co.il';
+  const evJsonLd = ev
+    ? [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'ItemList',
+          name: title,
+          itemListElement: models.slice(0, 50).map((m, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            url: `${base}/cars/${m.makeSlug}/${m.modelSlug}`,
+            name: isEn ? `${m.makeNameEn} ${m.modelNameEn}` : `${m.makeNameHe} ${m.modelNameHe}`,
+          })),
+        },
+        ...(() => {
+          const faqs = evHubFaqs({ models: ev.hub, year: ev.year, fleetAsOf: ev.fleetAsOf, isEn });
+          return faqs.length
+            ? [{
+                '@context': 'https://schema.org',
+                '@type': 'FAQPage',
+                mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+              }]
+            : [];
+        })(),
+      ]
+    : null;
 
   return (
     <div className="page-section">
+      {evJsonLd && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(evJsonLd).replace(/</g, '\\u003c') }} />
+      )}
       <div className="container">
         {/* Breadcrumb */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)', fontSize: '0.875rem', marginBottom: 20, flexWrap: 'wrap' }}>
@@ -160,9 +240,13 @@ export default async function CategoryPage({ params }: Props) {
             {models.length}
           </span>
         </div>
-        <p style={{ color: 'var(--text-muted)', marginBottom: 28, fontSize: '0.9375rem' }}>
-          {isEn ? label.desc_en : label.desc_he}
-        </p>
+        {ev ? (
+          <EvHubSections models={ev.hub} year={ev.year} fleetAsOf={ev.fleetAsOf} isEn={isEn} />
+        ) : (
+          <p style={{ color: 'var(--text-muted)', marginBottom: 28, fontSize: '0.9375rem' }}>
+            {isEn ? label.desc_en : label.desc_he}
+          </p>
+        )}
 
         {/* Category nav chips */}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 32 }}>

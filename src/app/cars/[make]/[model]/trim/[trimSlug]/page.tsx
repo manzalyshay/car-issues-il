@@ -83,9 +83,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const priceStr = trim.priceIls ? ` · מחיר מומלץ ₪${trim.priceIls.toLocaleString('he-IL')}` : '';
   const hpStr = trim.engineHp ? ` ${trim.engineHp} כ"ס` : '';
+  // EV searches on these pages are mostly about range ("<model> טווח נסיעה"), so electric
+  // trims lead with the WLTP figure in the title and description.
+  const evRange = trim.engineType === 'electric' ? trim.evRangeKm : undefined;
+  const evStr = evRange
+    ? ` טווח נסיעה WLTP ${evRange} ק"מ${trim.batteryKwh ? `, סוללה ${trim.batteryKwh} קוט"ש` : ''}.`
+    : '';
   return {
-    title: `${make.nameHe} ${model.nameHe} ${trimName} ${year} – מפרט, ציוד ומחיר`,
-    description: `מפרט מלא של ${make.nameHe} ${model.nameHe} גימור ${trimName} ${year}.${hpStr}${priceStr}. ציוד, בטיחות, נוחות וטכנולוגיה.`,
+    title: evRange
+      ? `${make.nameHe} ${model.nameHe} ${trimName} ${year} – טווח ${evRange} ק"מ, מפרט ומחיר`
+      : `${make.nameHe} ${model.nameHe} ${trimName} ${year} – מפרט, ציוד ומחיר`,
+    description: `מפרט מלא של ${make.nameHe} ${model.nameHe} גימור ${trimName} ${year}.${evStr}${hpStr}${priceStr}. ציוד, בטיחות, נוחות וטכנולוגיה.`,
     alternates: { canonical: url, languages: trimLangs },
     openGraph: {
       title: `${make.nameHe} ${model.nameHe} ${trimName} | CarIssues IL`,
@@ -127,9 +135,11 @@ export default async function TrimPage({ params }: Props) {
   // "product snippets" critical issue). Trims have no owner reviews, so a Product is only
   // emitted when the trim has a sourced list price; otherwise the page is a plain WebPage.
   const trimTitle = `${make.nameEn} ${model.nameEn} ${trimName} ${year}`;
+  const isEv = trim.engineType === 'electric';
+  const evRangeKm = isEv ? trim.evRangeKm : undefined;
   const trimDescription = isEn
-    ? `${make.nameEn} ${model.nameEn} ${trimName} ${year} - specs, features and equipment`
-    : `${make.nameHe} ${model.nameHe} גימור ${trimName} ${year} - מפרט ציוד ומחיר`;
+    ? `${make.nameEn} ${model.nameEn} ${trimName} ${year} - ${evRangeKm ? `${evRangeKm} km WLTP range, ` : ''}specs, features and equipment`
+    : `${make.nameHe} ${model.nameHe} גימור ${trimName} ${year} - ${evRangeKm ? `טווח WLTP ${evRangeKm} ק"מ, ` : ''}מפרט ציוד ומחיר`;
   const jsonLd = !isEn && trim.priceIls
     ? {
         '@context': 'https://schema.org',
@@ -156,6 +166,8 @@ export default async function TrimPage({ params }: Props) {
       };
 
   const specs: { label: string; value: string }[] = [];
+  // EV consumption is stored in fuel_consumption as kWh/100km; only plausible values are shown.
+  const evKwh100 = isEv && trim.fuelConsumption && trim.fuelConsumption >= 8 && trim.fuelConsumption <= 40 ? trim.fuelConsumption : null;
   if (isEn) {
     const engineEn = trimValueLabel(trim.engineType, engineKey(trim.engineType), ENGINE_TYPE_EN, 'en');
     if (engineEn) specs.push({ label: 'Engine Type', value: engineEn });
@@ -169,6 +181,9 @@ export default async function TrimPage({ params }: Props) {
     if (seatsEn) specs.push({ label: 'Upholstery', value: seatsEn });
     if (trim.seatCount) specs.push({ label: 'Seats', value: String(trim.seatCount) });
     if (trim.screenSize) specs.push({ label: 'Multimedia Screen', value: `${trim.screenSize}"` });
+    if (trim.evRangeKm) specs.push({ label: isEv ? 'Range (WLTP)' : 'Electric range (WLTP)', value: `${trim.evRangeKm} km` });
+    if (trim.batteryKwh) specs.push({ label: 'Battery', value: `${trim.batteryKwh} kWh` });
+    if (isEv && evKwh100) specs.push({ label: 'Energy use', value: `${evKwh100} kWh/100 km` });
   } else {
     if (trim.engineType) specs.push({ label: 'סוג מנוע', value: ENGINE_TYPE_HE[trim.engineType] ?? trim.engineType });
     if (trim.engineCc) specs.push({ label: 'נפח מנוע', value: `${trim.engineCc} סמ"ק` });
@@ -178,6 +193,9 @@ export default async function TrimPage({ params }: Props) {
     if (trim.seats) specs.push({ label: 'ריפוד', value: SEATS_HE[trim.seats] ?? trim.seats });
     if (trim.seatCount) specs.push({ label: 'מושבים', value: String(trim.seatCount) });
     if (trim.screenSize) specs.push({ label: 'מסך מולטימדיה', value: `${trim.screenSize}"` });
+    if (trim.evRangeKm) specs.push({ label: isEv ? 'טווח נסיעה (WLTP)' : 'טווח חשמלי (WLTP)', value: `${trim.evRangeKm} ק"מ` });
+    if (trim.batteryKwh) specs.push({ label: 'קיבולת סוללה', value: `${trim.batteryKwh} קוט"ש` });
+    if (isEv && evKwh100) specs.push({ label: 'צריכת חשמל', value: `${evKwh100} קוט"ש ל-100 ק"מ` });
   }
 
   return (
@@ -239,6 +257,20 @@ export default async function TrimPage({ params }: Props) {
             ))}
           </div>
         </section>
+
+        {/* EV range - the figure most EV searches on trim pages ask about */}
+        {evRangeKm && (
+          <section style={{ marginBottom: 36 }}>
+            <h2 style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: 12 }}>
+              {isEn ? `${makeName} ${modelName} ${trimName} range` : `טווח נסיעה של ${makeName} ${modelName} ${trimName}`}
+            </h2>
+            <p style={{ color: 'var(--text-muted)', lineHeight: 1.7, margin: 0 }}>
+              {isEn
+                ? `Under the WLTP test, the ${makeName} ${modelName} ${trimName} has a range of ${evRangeKm} km on a full charge${trim.batteryKwh ? ` from a ${trim.batteryKwh} kWh battery` : ''}${evKwh100 ? `, using ${evKwh100} kWh per 100 km` : ''}. Real-world range depends on speed, temperature and air-conditioning use, and at highway speeds it is usually below the WLTP figure.`
+                : `לפי תקן WLTP, ${/^[A-Za-z0-9]/.test(makeName) ? 'ל-' : 'ל'}${makeName} ${modelName} בגימור ${trimName} טווח נסיעה של ${evRangeKm} ק"מ בטעינה מלאה${trim.batteryKwh ? `, מסוללה בקיבולת ${trim.batteryKwh} קוט"ש` : ''}${evKwh100 ? `, וצריכת חשמל של ${evKwh100} קוט"ש ל-100 ק"מ` : ''}. הטווח בפועל משתנה לפי המהירות, הטמפרטורה והשימוש במיזוג, ובנסיעה בינעירונית מהירה הוא נמוך בדרך כלל מנתון ה-WLTP.`}
+            </p>
+          </section>
+        )}
 
         {/* Features */}
         {FEATURE_GROUPS.map(group => {

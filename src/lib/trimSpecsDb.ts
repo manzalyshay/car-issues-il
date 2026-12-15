@@ -44,6 +44,8 @@ function rowToTrimSpec(row: Record<string, unknown>): TrimSpecWithYear {
     fuelConsumption: (row.fuel_consumption as number) ?? undefined,
     cargoLiters: (row.cargo_liters as number) ?? undefined,
     curbWeightKg: (row.curb_weight_kg as number) ?? undefined,
+    evRangeKm: derived?.evRangeKm,
+    batteryKwh: derived?.batteryKwh,
     modelYear: (row.model_year as number) ?? null,
     isIsrael: (row.is_israel as number) === 1,
   };

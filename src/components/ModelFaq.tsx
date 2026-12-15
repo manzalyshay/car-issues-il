@@ -73,6 +73,28 @@ export function buildFaqs(props: Props): FaqItem[] {
   // Electric: kWh/100km. Fuel: L/100km (plug-in hybrids excluded - their official figure is mostly electric driving).
   const electricTrims = cur.filter(t => t.engineType === 'electric' && within(t.fuelConsumption, PLAUSIBLE.electricKwh));
   const fuelTrims = cur.filter(t => t.engineType !== 'electric' && String(t.engineType ?? '') !== 'phev' && within(t.fuelConsumption, PLAUSIBLE.fuelL100));
+  // ── EV range (WLTP) - the most-searched EV question ("<model> טווח נסיעה") ─────
+  const evTrims = cur.filter(t => t.engineType === 'electric');
+  // Hebrew prefix letters take a maqaf before a Latin name: "ל-BYD", but "לטסלה".
+  const pre = (letter: string, name: string) => (/^[A-Za-z0-9]/.test(name) ? `${letter}-${name}` : `${letter}${name}`);
+  const rangeVals = evTrims.map(t => t.evRangeKm).filter((v): v is number => typeof v === 'number');
+  if (rangeVals.length) {
+    const mixed = evTrims.length < cur.length; // also sold with a combustion engine
+    const batt = evTrims.map(t => t.batteryKwh).filter((v): v is number => typeof v === 'number');
+    const rangeStr = range(rangeVals);
+    const battStr = batt.length ? range(batt, 1) : null;
+    faqs.push(isEn
+      ? {
+          q: `What is the range of the ${mixed ? `electric ${carEn}` : carEn}?`,
+          a: `The ${mixed ? `electric ${carEn}` : carEn} sold in Israel has a WLTP range of ${rangeStr} km depending on version${battStr ? `, with a ${battStr} kWh battery` : ''}. Real-world range is usually lower at highway speeds and in hot weather with the air conditioning on.`,
+        }
+      : {
+          q: mixed ? `מה טווח הנסיעה של גרסת החשמל של ${pre('ה', carHe)}?` : `מה טווח הנסיעה של ${pre('ה', carHe)}?`,
+          a: `${mixed ? `לגרסת החשמל של ${pre('ה', carHe)}` : pre('ל', carHe)} הנמכרת בישראל טווח נסיעה של ${rangeStr} ק"מ לפי תקן WLTP, בהתאם לגרסה${battStr ? `, עם סוללה בקיבולת ${battStr} קוט"ש` : ''}. בנסיעה בינעירונית מהירה ובקיץ עם מיזוג הטווח בפועל נמוך בדרך כלל מהנתון הרשמי.`,
+        }
+    );
+  }
+
   if (electricTrims.length) {
     const vals = electricTrims.map(t => t.fuelConsumption!);
     const val = range(vals, 1);

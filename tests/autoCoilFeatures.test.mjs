@@ -60,3 +60,14 @@ test('panoramic roof and real leather', () => {
   assert.ok(d.features.includes('panoramic_roof') && !d.features.includes('sunroof'));
   assert.equal(d.seats, 'leather');
 });
+
+test('EV range and battery come from the price-list rows, implausible values dropped', async () => {
+  const { evSpecsFromAutoCoil } = await import('../src/lib/autoCoilFeatures.ts');
+  const ev = { ...LX, 'טווח נסיעה חשמלי WLTP (ק"מ)': '468', 'קיבולת סוללה (קוט"ש)': '64.8' };
+  assert.deepEqual(evSpecsFromAutoCoil(ev), { evRangeKm: 468, batteryKwh: 64.8 });
+  const d = deriveFromAutoCoil(ev);
+  assert.equal(d.evRangeKm, 468);
+  assert.equal(d.batteryKwh, 64.8);
+  assert.deepEqual(evSpecsFromAutoCoil({ 'טווח נסיעה חשמלי WLTP (ק"מ)': '0', 'קיבולת סוללה (קוט"ש)': '' }), { evRangeKm: undefined, batteryKwh: undefined });
+  assert.equal(deriveFromAutoCoil(LX).evRangeKm, undefined);
+});

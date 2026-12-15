@@ -43,6 +43,9 @@ export interface TrimSpec {
   fuelConsumption?: number; // L/100km combined
   cargoLiters?: number;     // boot/trunk in liters
   curbWeightKg?: number;    // kg
+  // EV figures from the Israeli price list (auto.co.il equipment table)
+  evRangeKm?: number;       // WLTP electric range, km
+  batteryKwh?: number;      // battery capacity, kWh
 }
 
 /** All feature keys used in TrimSpec.features */
