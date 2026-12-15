@@ -15,7 +15,9 @@ export default function KnownIssuesSection({ issues, makeName, modelName, isEn }
 }) {
   const items = issues
     .map((i) => ({ ...i, label: isEn ? i.title : staticHebrewTitle(i.title) }))
-    .filter((i): i is typeof i & { label: string } => !!i.label);
+    .filter((i): i is typeof i & { label: string } => !!i.label)
+    // Some models hold the same complaint title more than once (e.g. three "Excessive Oil Consumption").
+    .filter((i, idx, all) => all.findIndex((o) => o.label === i.label) === idx);
   if (!items.length) return null;
 
   const fmt = (n: number) => n.toLocaleString(isEn ? 'en-US' : 'he-IL');
@@ -23,9 +25,10 @@ export default function KnownIssuesSection({ issues, makeName, modelName, isEn }
   // Name only the kinds of source this model actually has.
   const hasUs = items.some((i) => i.source === 'nhtsa');
   const hasUk = items.some((i) => i.source === 'which' || i.source === 'whatcar');
+  const hasCc = items.some((i) => i.source === 'carcomplaints');
   const sources = isEn
-    ? [hasUs && 'US safety complaints (NHTSA)', hasUk && 'UK owner surveys'].filter(Boolean).join(' and ')
-    : [hasUs && 'תלונות לרשות הבטיחות בדרכים בארה״ב (NHTSA)', hasUk && 'סקרי בעלים בבריטניה'].filter(Boolean).join(' ו');
+    ? [hasUs && 'US safety complaints (NHTSA)', hasCc && 'US owner complaints (CarComplaints.com)', hasUk && 'UK owner surveys'].filter(Boolean).join(' and ')
+    : [hasUs && 'תלונות לרשות הבטיחות בדרכים בארה״ב (NHTSA)', hasCc && 'תלונות בעלים באתר CarComplaints בארה״ב', hasUk && 'סקרי בעלים בבריטניה'].filter(Boolean).join(' ו');
   const intro = isEn
     ? `The faults owners report most${sources ? `, from ${sources}` : ''}. These are owner reports, not a manufacturer finding, and the cars sold in Israel may differ.`
     : `התקלות שבעלי רכב מדווחים עליהן הכי הרבה${sources ? `, לפי ${sources}` : ''}. אלה דיווחים של בעלים ולא ממצא של היצרן, והדגמים שנמכרים בישראל עשויים להיות שונים.`;
