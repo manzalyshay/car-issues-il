@@ -34,6 +34,7 @@ import RecallsCompare from '@/components/RecallsCompare';
 import ReviewsCompare from '@/components/ReviewsCompare';
 import DragRaceLazy from '@/components/DragRaceLazy';
 import { pickRaceCar, raceSummary, RACE_DISTANCE_M } from '@/lib/dragRace';
+import { trimDisplayName } from '@/lib/trimLabels';
 import { ownerAggregateRating } from '@/lib/ownerRating';
 import { getUsdRate } from '@/lib/usdRate';
 import { getImportEstimate, importEstimateText } from '@/lib/importEstimate';
@@ -212,8 +213,10 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   };
 
   // 400 m drag race: each model sends its quickest trim (Hebrew and English sites only)
-  const raceA = isRu ? null : pickRaceCar(nameA, trimsA, { body: modA.category, logoUrl: mA.logoUrl });
-  const raceB = isRu ? null : pickRaceCar(nameB, trimsB, { body: modB.category, logoUrl: mB.logoUrl });
+  // Trim names come from Israeli price lists (often Hebrew): show them in the page language.
+  const raceTrim = (car: ReturnType<typeof pickRaceCar>) => (car ? { ...car, trim: trimDisplayName(car.trim, locale) } : null);
+  const raceA = isRu ? null : raceTrim(pickRaceCar(nameA, trimsA, { body: modA.category, logoUrl: mA.logoUrl }));
+  const raceB = isRu ? null : raceTrim(pickRaceCar(nameB, trimsB, { body: modB.category, logoUrl: mB.logoUrl }));
   const race = raceA && raceB ? raceSummary(raceA, raceB) : null;
 
   type PerfKey = keyof typeof perfA;

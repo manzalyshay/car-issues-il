@@ -84,4 +84,8 @@ export const SEARCHED_COMPARE_PAIRS: ReadonlyArray<readonly [string, string]> = 
   ['hyundai/santa-fe', 'nissan/x-trail'],    // 13, 5.2
   ['tesla/model-y', 'xpeng/p7'],             // 10, 2.0
   ['bmw/x5', 'mercedes/gle'],                // 8, 12.3
+  // English pages with Google impressions (Nov 2026) that the policy had made noindex:
+  ['fiat/panda', 'toyota/yaris'],          // 'fiat panda vs toyota yaris', 65 impr., pos 7
+  ['toyota/camry', 'volkswagen/passat'],   // 'vw passat vs toyota camry', 15 impr.
+  ['toyota/corolla-cross', 'volkswagen/tiguan'], // 19 impr.
 ];
