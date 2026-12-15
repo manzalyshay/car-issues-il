@@ -20,6 +20,15 @@ export default function KnownIssuesSection({ issues, makeName, modelName, isEn }
 
   const fmt = (n: number) => n.toLocaleString(isEn ? 'en-US' : 'he-IL');
   const prefix = /^[A-Za-z0-9]/.test(makeName) ? 'ל-' : 'ל';
+  // Name only the kinds of source this model actually has.
+  const hasUs = items.some((i) => i.source === 'nhtsa');
+  const hasUk = items.some((i) => i.source === 'which' || i.source === 'whatcar');
+  const sources = isEn
+    ? [hasUs && 'US safety complaints (NHTSA)', hasUk && 'UK owner surveys'].filter(Boolean).join(' and ')
+    : [hasUs && 'תלונות לרשות הבטיחות בדרכים בארה״ב (NHTSA)', hasUk && 'סקרי בעלים בבריטניה'].filter(Boolean).join(' ו');
+  const intro = isEn
+    ? `The faults owners report most${sources ? `, from ${sources}` : ''}. These are owner reports, not a manufacturer finding, and the cars sold in Israel may differ.`
+    : `התקלות שבעלי רכב מדווחים עליהן הכי הרבה${sources ? `, לפי ${sources}` : ''}. אלה דיווחים של בעלים ולא ממצא של היצרן, והדגמים שנמכרים בישראל עשויים להיות שונים.`;
 
   return (
     <section className="card" aria-labelledby="known-issues-title" style={{ padding: '18px 20px', marginBottom: 20 }}>
@@ -27,11 +36,9 @@ export default function KnownIssuesSection({ issues, makeName, modelName, isEn }
         {isEn ? `Reported faults: ${makeName} ${modelName}` : `תקלות מדווחות ${prefix}${makeName} ${modelName}`}
       </h2>
       <p style={{ margin: '0 0 14px', fontSize: '0.86rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>
-        {isEn
-          ? 'The faults owners report most, from US safety complaints (NHTSA) and UK owner surveys. These are owner reports, not a manufacturer finding, and the cars sold in Israel may differ.'
-          : 'התקלות שבעלי רכב מדווחים עליהן הכי הרבה, לפי תלונות לרשות הבטיחות בדרכים בארה״ב (NHTSA) וסקרי בעלים בבריטניה. אלה דיווחים של בעלים ולא ממצא של היצרן, והדגמים שנמכרים בישראל עשויים להיות שונים.'}
+        {intro}
       </p>
-      <ol style={{ margin: 0, paddingInlineStart: 22, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 10 }}>
         {items.map((i) => (
           <li key={i.id} style={{ lineHeight: 1.55 }}>
             <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>{i.label}</div>
@@ -42,9 +49,9 @@ export default function KnownIssuesSection({ issues, makeName, modelName, isEn }
               {isEn ? 'Source: ' : 'מקור: '}
               {i.sourceUrl ? (
                 <a href={i.sourceUrl} target="_blank" rel="noopener nofollow" style={{ color: 'var(--accent)' }}>
-                  {knownIssueSourceLabel(i.source)}
+                  <bdi>{knownIssueSourceLabel(i.source)}</bdi>
                 </a>
-              ) : knownIssueSourceLabel(i.source)}
+              ) : <bdi>{knownIssueSourceLabel(i.source)}</bdi>}
             </div>
           </li>
         ))}
