@@ -6,11 +6,15 @@
  * Run: node scripts/fetch-youtube-d1.mjs [--dry-run] [--delay 3000]
  */
 
-import { execSync, execFileSync } from 'child_process';
+import { execFileSync } from 'child_process';
 import { writeFileSync, unlinkSync } from 'fs';
 import { randomUUID } from 'crypto';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import { fileURLToPath } from 'url';
+
+// Repo root, wherever the checkout lives (local machine or GitHub Actions runner).
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 const args = process.argv.slice(2);
 const DRY_RUN = args.includes('--dry-run');
@@ -36,26 +40,30 @@ function parseDurationToSeconds(dur) {
   return 0;
 }
 
+// Runs wrangler against remote D1 and returns the rows of the last statement.
+// Throws (failing the job) if wrangler fails, instead of silently returning no rows.
+function wrangler(target) {
+  const out = execFileSync(
+    'npx',
+    ['wrangler', 'd1', 'execute', 'car-issues-db', '--config', 'wrangler.toml', '--remote', '--json', ...target],
+    { encoding: 'utf8', cwd: ROOT, stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 64 * 1024 * 1024 }
+  );
+  const parsed = JSON.parse(out);
+  const last = Array.isArray(parsed) ? parsed[parsed.length - 1] : parsed;
+  if (!last?.success) throw new Error(`wrangler d1 execute failed: ${out.slice(0, 500)}`);
+  return last.results ?? [];
+}
+
 function d1(sql) {
   // Collapse to single line for --command (multiline fails)
-  const oneLiner = sql.replace(/\s+/g, ' ').trim();
-  const out = execSync(
-    `npx wrangler d1 execute car-issues-db --config wrangler.toml --remote --command ${JSON.stringify(oneLiner)} 2>/dev/null`,
-    { encoding: 'utf8', cwd: '/workspace/car-issues-il' }
-  );
-  const match = out.match(/"results"\s*:\s*(\[[\s\S]*?\])\s*,\s*"success"/);
-  if (!match) return [];
-  try { return JSON.parse(match[1]); } catch { return []; }
+  return wrangler(['--command', sql.replace(/\s+/g, ' ').trim()]);
 }
 
 function d1File(sql) {
   const file = join(tmpdir(), `yt-d1-${Date.now()}.sql`);
   writeFileSync(file, sql);
   try {
-    execSync(
-      `npx wrangler d1 execute car-issues-db --config wrangler.toml --remote --file ${JSON.stringify(file)} 2>/dev/null`,
-      { encoding: 'utf8', cwd: '/workspace/car-issues-il' }
-    );
+    wrangler(['--file', file]);
   } finally {
     try { unlinkSync(file); } catch {}
   }
@@ -125,6 +133,8 @@ const hasVideos = new Set(
   d1('SELECT DISTINCT make_slug || \'/\' || model_slug as key FROM car_videos')
     .map(r => r.key)
 );
+
+if (allModels.length === 0) throw new Error('D1 returned no car_models rows — refusing to continue');
 
 const missing = allModels.filter(m => !hasVideos.has(`${m.make_slug}/${m.model_slug}`));
 console.log(`Models with videos: ${hasVideos.size} / ${allModels.length}`);
