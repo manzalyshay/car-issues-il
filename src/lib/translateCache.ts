@@ -16,6 +16,18 @@ const MISTRAL_URL = 'https://api.mistral.ai/v1/chat/completions';
 // English. Only a title added after this list falls through to the AI translators below.
 // When new known_issues titles are scraped, add their translations here.
 const STATIC_TITLES_HE: Record<string, string> = {
+  // EV known issues (scripts/data-changes/2026-12-15-add-ev-known-issues.sql)
+  "Phantom Braking On Cruise Control/Autopilot": "בלימת פאנטום (בלימה פתאומית ללא סיבה) בשיוט אדפטיבי/Autopilot",
+  "Front Suspension Control Arm Wear/Failure": "בלאי או כשל בזרועות המתלה הקדמי",
+  "Steering Assist Reduced/Lost While Driving": "סיוע ההגה נחלש או נעלם בזמן נסיעה",
+  "ICCU Failure: 12V Battery Drains, Car Won't Start Or Charge": "תקלה ביחידת הטעינה ICCU: מצבר 12V מתרוקן, הרכב לא מתניע ולא נטען",
+  "Sudden Loss Of Power While Driving (Reduced-Power Mode)": "איבוד כוח פתאומי בנסיעה (מצב הספק מוגבל)",
+  "Flat Or Failed 12V Battery (18.8% Of Cars Aged 0-4)": "מצבר 12V ריק או תקול (18.8% מהרכבים בגיל 0-4)",
+  "Kona Electric: Flat Or Failed 12V Battery (16.7% Of Cars Aged 0-4)": "קונה חשמלית: מצבר 12V ריק או תקול (16.7% מהרכבים בגיל 0-4)",
+  "Lane Keep Assist Steers The Car Unexpectedly": "מערכת שמירת הנתיב מסיטה את ההגה באופן לא צפוי",
+  "Electrical Faults, Software Glitches And Warning Lights": "תקלות חשמל, באגים בתוכנה ונוריות אזהרה",
+  "Warning Lights Without A Clear Cause": "נוריות אזהרה שנדלקות ללא סיבה ברורה",
+  "Charging Issues And Infotainment Glitches": "בעיות טעינה ותקלות במערכת המולטימדיה",
   "\"Check Hybrid Engine System\" Error": "שגיאת \"בדוק מערכת הנעה היברידית\"",
   "'Change Oil' Warning Repeatedly Sounds": "התראת החלפת שמן חוזרת שוב ושוב",
   "A/C Leakage": "דליפה במזגן",

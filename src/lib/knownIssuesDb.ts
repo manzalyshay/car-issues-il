@@ -56,6 +56,8 @@ export function knownIssueSourceLabel(source: string): string {
     edmunds: 'Edmunds',
     carscom: 'Cars.com',
     reddit: 'Reddit',
+    which: 'Which?',
+    whatcar: 'What Car?',
   };
   return labels[source?.toLowerCase()] ?? source ?? 'Unknown';
 }
