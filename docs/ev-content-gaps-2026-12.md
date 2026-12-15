@@ -39,7 +39,10 @@ Source: Search Console, `sc-domain:carissues.co.il`, 2026-09-15 → 2026-12-13, 
 
 ## Not done: needs a decision or a D1 write
 
-- **Known issues are almost empty for EVs.** `known_issues` has rows for only 7 of the 110 EV models, all of them petrol-or-EV mixes or rarely bought EVs (Niro, Kona, Fiat 500/500e, Doblo, Macan, G80), yet `/issues` pages are the best EV performers. The best next step is EV-specific issues (12V battery, charging-port and OBC faults, software, range loss) for the top ~20 by fleet: Atto 3, Model 3/Y, Geometry C, G6, MG4, Ioniq 5, Dolphin, EX5, S05, Enyaq. This is a D1 write and needs approval.
+- **Known issues are almost empty for EVs.** `known_issues` has rows for only 7 of the 110 EV models, all of them petrol-or-EV mixes or rarely bought EVs (Niro, Kona, Fiat 500/500e, Doblo, Macan, G80).
+  - Correction: until this branch, `known_issues` was not shown on the model page or on `/issues` at all, only in the plate-lookup result and the brand summary. This branch adds a "reported faults" (תקלות מדווחות) section to the `/issues` view, with source and complaint count. Hebrew pages list only issues that have a Hebrew title in `STATIC_TITLES_HE`.
+  - `scripts/data-changes/2026-12-15-add-ev-known-issues.sql` holds 14 rows for Model 3, Model Y, Ioniq 5, EV6, Kona Electric, MG4 and Enyaq, from NHTSA complaint counts, Which? and What Car?. It has a rollback and is **not applied**: it is a D1 write and needs approval.
+  - Still missing: Atto 3, Geometry C, G6, Dolphin, EX5 and S05. There is no NHTSA data for these, and the UK sources are paywalled or have no fault list.
 - **No DC charging data.** There is no column or `features` key for maximum DC kW or 10–80% charge time. A new column would be needed, plus a source.
 - **Missing brands and models** (check that each is still imported, then add rows to D1):
   - Zeekr (X, 7X, 001)
