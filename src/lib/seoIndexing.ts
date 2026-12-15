@@ -8,6 +8,9 @@
  */
 import { dbAll, dbFirst } from './db';
 import { getAllMakes } from './carsDb';
+import { TOP_COMPARE_PAIRS } from '@/data/top-compare-pairs';
+import { SEARCHED_COMPARE_PAIRS as CURATED_SEARCHED_PAIRS } from '@/data/searched-compare-pairs';
+import { NET_ORGANIC_COMPARE_PAIRS } from '@/data/net-organic-compare-pairs';
 
 // ── Model-year pages ──────────────────────────────────────────────────────────
 
@@ -107,6 +110,17 @@ const LONG_TAIL_MAKES = new Set([
   'polestar', 'alfa-romeo', 'porsche', 'land-rover',
 ]);
 
+/**
+ * Pairs the sitemaps list by hand: top-clicked (Search Console), searched "X vs Y" pairs and
+ * pairs with organic English visits. They are always indexable, whatever their category or
+ * price: before this, 117 of the 282 compare URLs in the English sitemap (and the curated
+ * pairs in the Hebrew one) were served noindex (Search Console, 2026-12-15).
+ */
+const CURATED_COMPARE_KEYS = new Set(
+  [...TOP_COMPARE_PAIRS, ...CURATED_SEARCHED_PAIRS, ...NET_ORGANIC_COMPARE_PAIRS]
+    .map(([a, b]) => [a, b].sort().join('|')),
+);
+
 /** Body types shoppers cross-shop within one brand (Yaris vs Yaris Cross, Camry vs RAV4). */
 const CROSS_SHOPPED_CATEGORIES = new Set(['suv', 'hatchback', 'sedan', 'electric']);
 
@@ -161,7 +175,7 @@ export async function getComparePolicy(): Promise<ComparePolicy> {
 
   const keep = (a: CompareModel, b: CompareModel): boolean => {
     const [k1, k2] = [a.key, b.key].sort();
-    if (SEARCHED_COMPARE_PAIRS.has(`${k1}|${k2}`)) return true;
+    if (SEARCHED_COMPARE_PAIRS.has(`${k1}|${k2}`) || CURATED_COMPARE_KEYS.has(`${k1}|${k2}`)) return true;
     if (a.make === b.make) {
       return a.category === b.category
         || (CROSS_SHOPPED_CATEGORIES.has(a.category) && CROSS_SHOPPED_CATEGORIES.has(b.category));
