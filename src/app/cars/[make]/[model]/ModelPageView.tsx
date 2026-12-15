@@ -38,6 +38,8 @@ import { getAiScore } from '@/lib/aiScore';
 import { getProReviewScoreSets, scoreSetsForPageYear } from '@/lib/proReviewScores';
 import { ownerAggregateRating } from '@/lib/ownerRating';
 import MakeServiceBox from '@/components/MakeServiceBox';
+import { getKnownIssues } from '@/lib/knownIssuesDb';
+import KnownIssuesSection from './KnownIssuesSection';
 import { MAKE_SERVICE_INFO } from '@/data/make-service-info';
 
 
@@ -105,6 +107,8 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
     Promise.all(similarModels.map(({ makeSlug: ms, model: m }) => getImagesForCar(ms, m.slug).catch(() => []))),
   ]);
   // Most-searched comparisons first, rather than the first models in catalogue order.
+  // Reported faults (known_issues) are shown on the problems view only.
+  const knownIssues = issuesView ? await getKnownIssues(makeSlug, modelSlug, 8).catch(() => []) : [];
   const comparePairs = comparePairsForModel(await getAllMakes().catch(() => []), makeSlug, modelSlug, 6);
   const expertReview = expertReviewsList[0] ?? null;
   const curatedModelData = expertReview?.curatedModelData ?? null;
@@ -366,6 +370,12 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
             }),
           }}
         />
+      )}
+
+      {issuesView && knownIssues.length > 0 && (
+        <div className="container" style={{ paddingTop: 20 }}>
+          <KnownIssuesSection issues={knownIssues} makeName={makeName} modelName={modelName} isEn={isEn} />
+        </div>
       )}
 
       {/* ── SIDEBAR + CONTENT ────────── */}
