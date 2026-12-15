@@ -89,6 +89,7 @@ const SEARCHED_COMPARE_PAIRS = new Set([
   'toyota/rav4|volkswagen/tiguan', 'hyundai/venue|suzuki/swift', 'jeep/grand-cherokee|subaru/forester',
   'mazda/cx5|toyota/chr', 'mazda/cx5|toyota/rav4', 'mazda/mazda3|volkswagen/golf',
   'ssangyong/rexton|subaru/forester', 'subaru/forester|toyota/land-cruiser',
+  'ford/ranger|toyota/hilux', // 'ford ranger vs toyota hilux' (Search Console, Dec 2026)
 ]);
 
 /**
