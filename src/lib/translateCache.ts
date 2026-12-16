@@ -16,6 +16,21 @@ const MISTRAL_URL = 'https://api.mistral.ai/v1/chat/completions';
 // English. Only a title added after this list falls through to the AI translators below.
 // When new known_issues titles are scraped, add their translations here.
 const STATIC_TITLES_HE: Record<string, string> = {
+  // Chinese-brand models (scripts/data-changes/2026-12-16-add-chinese-car-known-issues.sql)
+  "Rear Axle Weld May Crack Or Tear (Recall In Australia And China, 2023 Builds)": "ריתוך בסרן האחורי עלול להיסדק או להיקרע (ריקול באוסטרליה ובסין, ייצור 2023)",
+  "Brake Pipe Bolt May Be Loose, Brake Fluid Can Leak (Recall In Australia, 2022-2023)": "בורג צינור הבלמים עלול להיות רופף ונוזל הבלמים עלול לדלוף (ריקול באוסטרליה, 2022–2023)",
+  "Brake Pipe May Chafe Against The Engine (Recall In Australia, 2023-2026)": "צינור בלמים עלול להשתפשף במנוע ולהיפגע (ריקול באוסטרליה, 2023–2026)",
+  "AEB Warning Alarm May Not Sound (Recall, 2024 Builds)": "התרעת הקול של הבלימה האוטונומית (AEB) עלולה לא להישמע (ריקול, ייצור 2024)",
+  "ECU Wiring Harness May Chafe And Stall The Engine (Recall In China, 1.6T, 2025 Builds)": "צמת החיווט של מחשב המנוע עלולה להישחק ולגרום לדום מנוע בנסיעה (ריקול בסין, מנוע 1.6 טורבו, ייצור 2025)",
+  "Non-Engine Electrical Faults (17% Of Cars In What Car? Survey)": "תקלות חשמל שאינן במנוע (17% מהרכבים בסקר What Car?)",
+  "Infotainment And Sat-Nav Faults (13% Of Cars In What Car? Survey)": "תקלות במערכת המולטימדיה והניווט (13% מהרכבים בסקר What Car?)",
+  "Bodywork Faults (13% Of Cars In What Car? Survey)": "תקלות במרכב (13% מהרכבים בסקר What Car?)",
+  "Long Repair Waits: 65% Of Faulty Cars Off The Road Over A Week": "המתנה ארוכה לתיקון: 65% מהרכבים התקולים עמדו במוסך יותר משבוע",
+  "Hybrid+: Power Drops Sharply When The Hybrid Battery Runs Low": "בגרסה ההיברידית: ההספק יורד בחדות כשסוללת ההיברידית מתרוקנת",
+  "Steering Control Unit May Crack And Catch Fire (Recall In China, Nov 2022-Dec 2023 Builds)": "יחידת הבקרה של ההגה החשמלי עלולה להיסדק ולהתלקח (ריקול בסין, ייצור 11/2022–12/2023)",
+  "A/C Fan Resistor Connector May Overheat, Fire Risk (Recall In Australia)": "מחבר הנגד של מאוורר המיזוג עלול להתחמם ולגרום לשריפה (ריקול באוסטרליה)",
+  "Sudden Heavy Steering From Under-Lubricated Power Steering (Recall In Australia, 2022-2025)": "ההגה עלול להתכבד פתאום בנסיעה בגלל שימון חסר בהגה החשמלי (ריקול באוסטרליה, 2022–2025)",
+  "Airbags May Deploy Unexpectedly While Driving (Recall In Australia, 2024-2026)": "כריות האוויר עלולות להיפתח בנסיעה ללא סיבה (ריקול באוסטרליה, 2024–2026)",
   // EV known issues (scripts/data-changes/2026-12-15-add-ev-known-issues.sql)
   "Phantom Braking On Cruise Control/Autopilot": "בלימת פאנטום (בלימה פתאומית ללא סיבה) בשיוט אדפטיבי/Autopilot",
   "Front Suspension Control Arm Wear/Failure": "בלאי או כשל בזרועות המתלה הקדמי",

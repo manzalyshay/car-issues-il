@@ -23,15 +23,21 @@ export default function KnownIssuesSection({ issues, makeName, modelName, isEn }
   const fmt = (n: number) => n.toLocaleString(isEn ? 'en-US' : 'he-IL');
   const prefix = /^[A-Za-z0-9]/.test(makeName) ? 'ל-' : 'ל';
   // Name only the kinds of source this model actually has.
+  const isRecall = (i: KnownIssue) => i.id.startsWith('recall-');
   const hasUs = items.some((i) => i.source === 'nhtsa');
   const hasUk = items.some((i) => i.source === 'which' || i.source === 'whatcar');
   const hasCc = items.some((i) => i.source === 'carcomplaints');
-  const sources = isEn
-    ? [hasUs && 'US safety complaints (NHTSA)', hasCc && 'US owner complaints (CarComplaints.com)', hasUk && 'UK owner surveys'].filter(Boolean).join(' and ')
-    : [hasUs && 'תלונות לרשות הבטיחות בדרכים בארה״ב (NHTSA)', hasCc && 'תלונות בעלים באתר CarComplaints בארה״ב', hasUk && 'סקרי בעלים בבריטניה'].filter(Boolean).join(' ו');
+  const hasRecall = items.some(isRecall);
+  // Findings from car-site testing abroad (e.g. CarExpert), not recalls and not owner surveys.
+  const hasTest = items.some((i) => !isRecall(i) && ['carexpert', 'carsguide', 'carnewschina'].includes(i.source));
+  const ownerOnly = !hasRecall && !hasTest;
+  const sources = (isEn
+    ? [hasUs && 'US safety complaints (NHTSA)', hasCc && 'US owner complaints (CarComplaints.com)', hasUk && 'UK owner surveys', hasTest && 'car-site testing abroad', hasRecall && 'recalls issued abroad']
+    : [hasUs && 'תלונות לרשות הבטיחות בדרכים בארה״ב (NHTSA)', hasCc && 'תלונות בעלים באתר CarComplaints בארה״ב', hasUk && 'סקרי בעלים בבריטניה', hasTest && 'מבחנים של אתרי רכב בחו״ל', hasRecall && 'ריקולים שפורסמו בחו״ל']
+  ).filter(Boolean).join(isEn ? ', ' : ', ');
   const intro = isEn
-    ? `The faults owners report most${sources ? `, from ${sources}` : ''}. These are owner reports, not a manufacturer finding, and the cars sold in Israel may differ.`
-    : `התקלות שבעלי רכב מדווחים עליהן הכי הרבה${sources ? `, לפי ${sources}` : ''}. אלה דיווחים של בעלים ולא ממצא של היצרן, והדגמים שנמכרים בישראל עשויים להיות שונים.`;
+    ? `${ownerOnly ? 'The faults owners report most' : 'Faults reported for this model'}${sources ? `, from ${sources}` : ''}.${ownerOnly ? ' These are owner reports, not a manufacturer finding.' : ''}${hasRecall ? ' A recall issued in another country does not necessarily cover cars sold in Israel: check with the importer by VIN.' : ''} The cars sold in Israel may differ.`
+    : `${ownerOnly ? 'התקלות שבעלי רכב מדווחים עליהן הכי הרבה' : 'תקלות שדווחו בדגם הזה'}${sources ? `, לפי ${sources}` : ''}.${ownerOnly ? ' אלה דיווחים של בעלים ולא ממצא של היצרן.' : ''}${hasRecall ? ' ריקול שפורסם במדינה אחרת לא בהכרח חל על הרכבים שנמכרו בישראל, וכדאי לבדוק מול היבואן לפי מספר השלדה.' : ''} הדגמים שנמכרים בישראל עשויים להיות שונים.`;
 
   return (
     <section className="card" aria-labelledby="known-issues-title" style={{ padding: '18px 20px', marginBottom: 20 }}>
