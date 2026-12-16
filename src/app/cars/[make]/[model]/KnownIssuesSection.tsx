@@ -14,6 +14,9 @@ export default function KnownIssuesSection({ issues, makeName, modelName, isEn }
   isEn: boolean;
 }) {
   const items = issues
+    // CarComplaints rows are single complaint titles with no counts or model years; hidden here
+    // until they are replaced with counted data (plate lookup and the brand summary still use them).
+    .filter((i) => i.source !== 'carcomplaints')
     .map((i) => ({ ...i, label: isEn ? i.title : staticHebrewTitle(i.title) }))
     .filter((i): i is typeof i & { label: string } => !!i.label)
     // Some models hold the same complaint title more than once (e.g. three "Excessive Oil Consumption").
@@ -26,14 +29,13 @@ export default function KnownIssuesSection({ issues, makeName, modelName, isEn }
   const isRecall = (i: KnownIssue) => i.id.startsWith('recall-');
   const hasUs = items.some((i) => i.source === 'nhtsa');
   const hasUk = items.some((i) => i.source === 'which' || i.source === 'whatcar');
-  const hasCc = items.some((i) => i.source === 'carcomplaints');
   const hasRecall = items.some(isRecall);
   // Findings from car-site testing abroad (e.g. CarExpert), not recalls and not owner surveys.
   const hasTest = items.some((i) => !isRecall(i) && ['carexpert', 'carsguide', 'carnewschina'].includes(i.source));
   const ownerOnly = !hasRecall && !hasTest;
   const sources = (isEn
-    ? [hasUs && 'US safety complaints (NHTSA)', hasCc && 'US owner complaints (CarComplaints.com)', hasUk && 'UK owner surveys', hasTest && 'car-site testing abroad', hasRecall && 'recalls issued abroad']
-    : [hasUs && 'תלונות לרשות הבטיחות בדרכים בארה״ב (NHTSA)', hasCc && 'תלונות בעלים באתר CarComplaints בארה״ב', hasUk && 'סקרי בעלים בבריטניה', hasTest && 'מבחנים של אתרי רכב בחו״ל', hasRecall && 'ריקולים שפורסמו בחו״ל']
+    ? [hasUs && 'US safety complaints (NHTSA)', hasUk && 'UK owner surveys', hasTest && 'car-site testing abroad', hasRecall && 'recalls issued abroad']
+    : [hasUs && 'תלונות לרשות הבטיחות בדרכים בארה״ב (NHTSA)', hasUk && 'סקרי בעלים בבריטניה', hasTest && 'מבחנים של אתרי רכב בחו״ל', hasRecall && 'ריקולים שפורסמו בחו״ל']
   ).filter(Boolean).join(isEn ? ', ' : ', ');
   const intro = isEn
     ? `${ownerOnly ? 'The faults owners report most' : 'Faults reported for this model'}${sources ? `, from ${sources}` : ''}.${ownerOnly ? ' These are owner reports, not a manufacturer finding.' : ''}${hasRecall ? ' A recall issued in another country does not necessarily cover cars sold in Israel: check with the importer by VIN.' : ''} The cars sold in Israel may differ.`
