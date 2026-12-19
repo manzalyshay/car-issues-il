@@ -61,3 +61,7 @@
 | אסקלייד | 2021 | 1 | תומר מועלם -רויאלטי ייעוץ וסחר | P.LUXURY, 6.2 ל', אוט', 420 כ"ס |
 | אסקלייד | 2020 | 1 | דוד ויונתן מוטורס בע"מ | LUXURY, 6.2 ל', אוט', 420 כ"ס |
 | BRZ | 2022 | 2 | חן זגה | LIMITED, 2.4 ל', ידני, 228 כ"ס; LIMITED, 2.4 ל', אוט', 228 כ"ס |
+
+## Prices
+
+Each row carries the parallel importer's list price from the Ministry price list (lowest for that name, 119,900-3,500,000 ILS), price_source `gov-parallel`. Models whose lowest list price would come from a parallel row: cupra/born, chevrolet/corvette, chevrolet/tahoe, nissan/leaf, mercedes/slc, mercedes/glb; kia/cerato gets its first price.
