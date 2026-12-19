@@ -7,7 +7,7 @@ import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 import { translations } from '@/lib/translations';
 import { getReviewsForModel } from '@/lib/reviewsDb';
 import { getExpertReviews } from '@/lib/expertReviews';
-import { getTrimSpecs } from '@/lib/trimSpecsDb';
+import { getTrimSpecs, getReviewTrimsByYear } from '@/lib/trimSpecsDb';
 import { getImportEstimate, importEstimateText } from '@/lib/importEstimate';
 import EstimatedPrice from '@/components/EstimatedPrice';
 import { getYearPageData } from '@/lib/yearPageData';
@@ -198,6 +198,8 @@ export default async function CarYearPage({ params }: Props) {
   // ReviewList already hides Hebrew-only reviews on EN (no bodyEn) and shows the
   // translated text/an anonymized author - but the raw Hebrew title/body/author
   // still rode along in the client payload regardless. Strip it at the source.
+  // Trims per model year for the review form (a 2019 owner sees only 2019 versions).
+  const reviewTrimsByYear = isEn ? undefined : await getReviewTrimsByYear(makeSlug, modelSlug);
   const reviewsForClient = isEn
     ? allReviews.filter(r => r.bodyEn).map(r => ({
         ...r,
@@ -433,6 +435,7 @@ export default async function CarYearPage({ params }: Props) {
             modelSlug={modelSlug}
             years={model.years}
             trims={isEn ? undefined : model.trims}
+            trimsByYear={isEn ? undefined : reviewTrimsByYear}
             initialReviews={reviewsForClient}
             initialYear={yearNum}
           />

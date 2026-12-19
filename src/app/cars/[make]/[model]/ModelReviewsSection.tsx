@@ -15,11 +15,12 @@ interface Props {
   modelSlug: string;
   years: number[];
   trims?: string[];
+  trimsByYear?: Record<number, string[]>;
   initialReviews: Review[];
   initialYear?: number | null;
 }
 
-export default function ModelReviewsSection({ makeSlug, modelSlug, years, trims, initialReviews, initialYear }: Props) {
+export default function ModelReviewsSection({ makeSlug, modelSlug, years, trims, trimsByYear, initialReviews, initialYear }: Props) {
   const { t, locale } = useLocale();
   const cp = t.carPage;
   const [reviews, setReviews] = useState<Review[]>(initialReviews);
@@ -164,6 +165,7 @@ export default function ModelReviewsSection({ makeSlug, modelSlug, years, trims,
             modelSlug={modelSlug}
             years={years}
             trims={trims}
+            trimsByYear={trimsByYear}
             initialRating={starRating ?? 5}
             onSuccess={handleNewReview}
           />
