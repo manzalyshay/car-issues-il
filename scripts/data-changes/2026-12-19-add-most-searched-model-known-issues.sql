@@ -1,6 +1,6 @@
 -- Reported faults for the most-searched models (Search Console impressions), starting with the Toyota Corolla.
 -- Prepared 2026-12-19 at Shay's request ("fill the most-searched models, start with the Corolla").
--- NOT APPLIED - awaiting his explicit approval before running against the live D1 database.
+-- APPLIED to live D1 2026-12-19 with Shay's approval (68 rows).
 --
 -- 68 rows, 17 models. Every row names its source; the comment above each row says what the source states.
 -- Ids starting with "recall-" are recalls issued abroad (shown with a check-by-VIN note).
@@ -100,7 +100,7 @@ INSERT INTO known_issues (id, make_slug, model_slug, model_year, title, category
 -- kia/stonic: What Car? 18 May 2024: Stonic 88.8% (2023 survey), 19th of 22; 71% of repairs took over a week.
 INSERT INTO known_issues (id, make_slug, model_slug, model_year, title, category, rank, report_count, avg_cost_usd, avg_mileage, source, source_url, scraped_at) VALUES ('whatcar-kia-stonic-b2-engine-warning-light-comes-unexpectedly', 'kia', 'stonic', NULL, 'Engine Warning Light Comes On Unexpectedly; 1 In 4 Owners Reported A Fault In A UK Survey (2017 Onwards)', 'engine', 202, NULL, NULL, NULL, 'whatcar', 'https://whatcar.com/kia/stonic/estate/used-review/n18483/reliability', '2026-12-19 18:00:00');
 -- hyundai/kona: CarsGuide Q&A 16 May 2023 and 18 Nov 2024, driveline control electronics.
-INSERT INTO known_issues (id, make_slug, model_slug, model_year, title, category, rank, report_count, avg_cost_usd, avg_mileage, source, source_url, scraped_at) VALUES ('recall-hyundai-kona-b1-7-speed-dual-clutch-gearbox', 'hyundai', 'kona', NULL, '7-Speed Dual-Clutch Gearbox May Lose Drive (Recall In Australia, 2020-2022)', 'transmission', 201, NULL, NULL, NULL, 'carsguide', 'https://www.carsguide.com.au/hyundai/kona/problems', '2026-12-19 18:00:00');
+INSERT INTO known_issues (id, make_slug, model_slug, model_year, title, category, rank, report_count, avg_cost_usd, avg_mileage, source, source_url, scraped_at) VALUES ('recall-hyundai-kona-b1-dual-clutch-gearbox-lose-drive', 'hyundai', 'kona', NULL, 'Dual-Clutch Gearbox May Lose Drive (Recall In Australia, 2020-2022)', 'transmission', 201, NULL, NULL, NULL, 'carsguide', 'https://www.carsguide.com.au/hyundai/kona/problems', '2026-12-19 18:00:00');
 -- hyundai/kona: CarsGuide Q&A 16 May 2023; build years not stated.
 INSERT INTO known_issues (id, make_slug, model_slug, model_year, title, category, rank, report_count, avg_cost_usd, avg_mileage, source, source_url, scraped_at) VALUES ('recall-hyundai-kona-b2-defective-piston-rings-cause-early', 'hyundai', 'kona', NULL, 'Defective Piston Rings Can Cause Early Engine Wear And Possibly A Fire (Recall In Australia)', 'engine', 202, NULL, NULL, NULL, 'carsguide', 'https://www.carsguide.com.au/hyundai/kona/problems', '2026-12-19 18:00:00');
 -- hyundai/kona: CarsGuide 21 Apr 2026: 3,445 MY2025 Hyundais.

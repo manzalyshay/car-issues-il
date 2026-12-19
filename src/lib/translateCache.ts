@@ -57,7 +57,7 @@ const STATIC_TITLES_HE: Record<string, string> = {
   "Hybrid Battery Pack (3%), Bodywork (2%) And Brakes (2%) Faults In A UK Owner Survey (2020 Onwards)": "תקלות בסוללת ההנעה ההיברידית (3%), במרכב (2%) ובבלמים (2%) בסקר בעלים בבריטניה (2020 ואילך)",
   "Possible Fault That Could Reduce Braking Ability, 20,781 Cars (Recall In The UK, 2019-2020)": "תקלה אפשרית שעלולה להפחית את יכולת הבלימה, 20,781 רכבים (ריקול בבריטניה, 2019-2020)",
   "Engine Warning Light Comes On Unexpectedly; 1 In 4 Owners Reported A Fault In A UK Survey (2017 Onwards)": "נורת אזהרת מנוע נדלקת בלי סיבה ברורה; אחד מכל ארבעה בעלים דיווח על תקלה בסקר בבריטניה (2017 ואילך)",
-  "7-Speed Dual-Clutch Gearbox May Lose Drive (Recall In Australia, 2020-2022)": "תיבת הילוכים כפולת מצמדים עלולה לאבד הנעה (ריקול באוסטרליה, 2020-2022)",
+  "Dual-Clutch Gearbox May Lose Drive (Recall In Australia, 2020-2022)": "תיבת הילוכים כפולת מצמדים עלולה לאבד הנעה (ריקול באוסטרליה, 2020-2022)",
   "Defective Piston Rings Can Cause Early Engine Wear And Possibly A Fire (Recall In Australia)": "טבעות בוכנה פגומות עלולות לגרום לשחיקה מוקדמת של המנוע ואף לשריפה (ריקול באוסטרליה)",
   "Instrument Cluster May Not Show The Vehicle Speed, Software Fix (Recall In Australia, 2025)": "לוח המחוונים עלול לא להציג את מהירות הנסיעה, תיקון בעדכון תוכנה (ריקול באוסטרליה, 2025)",
   "17% Of Owners Had A Fault In A UK Survey, Mostly Bodywork, Gearbox/Clutch And Interior Trim (2015-2020)": "ל-17% מהבעלים הייתה תקלה בסקר בבריטניה, בעיקר במרכב, בתיבה/מצמד ובחיפויי הפנים (2015-2020)",
