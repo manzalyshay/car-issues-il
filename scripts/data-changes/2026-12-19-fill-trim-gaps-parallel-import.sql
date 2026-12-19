@@ -1,6 +1,6 @@
 -- Third pass of the trim gap fill (see 2026-12-19-fill-trim-gaps-gov.sql): model-years sold in Israel only
 -- by parallel importers (the official importer did not list the model that year). Prepared 2026-12-19 at
--- Shay's request. NOT APPLIED - awaiting his explicit approval.
+-- Shay's request. Applied to D1 2026-12-19 with his approval.
 --
 -- 89 trims, 60 model-years. Source: Ministry of Transport importer price list + WLTP list (data.gov.il).
 -- Name ends with "(יבוא מקביל)". Price: the parallel importer's own list price from the Ministry list

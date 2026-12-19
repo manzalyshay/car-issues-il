@@ -1,4 +1,4 @@
-# Parallel-import trim fill (dry run)
+# Parallel-import trim fill (applied 2026-12-19)
 
 | model | year | trims | importer | examples |
 |---|---|---|---|---|
