@@ -32,7 +32,7 @@ export default function KnownIssuesSection({ issues, makeName, modelName, isEn }
   const hasDe = items.some((i) => i.source === 'adac');
   const hasRecall = items.some(isRecall);
   // Car-press findings abroad (tests, used-car guides, "what breaks" articles), not recalls and not owner surveys.
-  const hasTest = items.some((i) => !isRecall(i) && ['carexpert', 'carsguide', 'carnewschina', 'autoru', 'zr'].includes(i.source));
+  const hasTest = items.some((i) => !isRecall(i) && ['carexpert', 'carsguide', 'carnewschina', 'autoru', 'zr', 'autoexpress', 'cararac'].includes(i.source));
   const ownerOnly = !hasRecall && !hasTest && !hasDe;
   const sources = (isEn
     ? [hasUs && 'US safety complaints (NHTSA)', hasUk && 'UK owner surveys', hasDe && 'ADAC breakdown statistics (Germany)', hasTest && 'car-press articles and tests abroad', hasRecall && 'recalls issued abroad']

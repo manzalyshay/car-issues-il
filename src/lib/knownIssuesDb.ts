@@ -67,6 +67,8 @@ export function knownIssueSourceLabel(source: string): string {
     adac: 'ADAC',
     autoru: 'Auto.ru',
     zr: 'Za Rulem',
+    autoexpress: 'Auto Express',
+    cararac: 'Cararac',
   };
   return labels[source?.toLowerCase()] ?? source ?? 'Unknown';
 }
