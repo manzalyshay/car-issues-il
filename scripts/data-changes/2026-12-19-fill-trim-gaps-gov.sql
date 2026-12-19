@@ -1,7 +1,7 @@
 -- Missing model years in the Israeli trim catalog (car_trims), filled from the Ministry of Transport's
 -- open data: importer price list (data.gov.il 39f455bf-...) joined to the WLTP model list (142afde2-...).
 -- Prepared 2026-12-19 at Shay's request ("make sure the sub-model catalog is up to date").
--- NOT APPLIED - awaiting his explicit approval before running against the live D1 database.
+-- APPLIED to live D1 2026-12-19 with Shay's approval (399 rows, 137 model-years).
 --
 -- 399 trims for 137 model-years that were on sale in Israel but missing here (auto.co.il, the catalog's
 -- main source, has no page for those years). Rules:
