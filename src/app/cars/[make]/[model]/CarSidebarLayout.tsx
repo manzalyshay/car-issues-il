@@ -56,7 +56,7 @@ function resolveTab(raw?: string): Tab {
   return VALID_TABS.includes(raw as Tab) ? raw as Tab : 'reviews';
 }
 
-export default function CarSidebarLayout({ makeSlug, modelSlug, makeNameHe, modelNameHe, makeNameEn, modelNameEn, makeEn, modelEn, modelYears, defaultYear, hasSpecs = true, hasTrimEquipment = false, hasImages = true, hasVideos = true, hasRepairCosts = true, sketchfabModel, initialTab, year, safetyHe, techComfortHe, initialRecalls, recallsIntro, articleFindings, children, issuesTop }: Props) {
+export default function CarSidebarLayout({ makeSlug, modelSlug, makeNameHe, modelNameHe, makeNameEn, modelNameEn, makeEn, modelEn, modelYears, defaultYear, hasSpecs = true, hasTrimEquipment = false, hasImages = true, hasVideos = true, sketchfabModel, initialTab, year, safetyHe, techComfortHe, initialRecalls, recallsIntro, articleFindings, children, issuesTop }: Props) {
   const hasSafety = hasTrimEquipment || !!(safetyHe || techComfortHe);
   const { t, locale } = useLocale();
   const s = t.sidebar;
@@ -172,10 +172,11 @@ export default function CarSidebarLayout({ makeSlug, modelSlug, makeNameHe, mode
   /* ── Subnav items - sections that scroll + media tabs ── */
   const subnavItems: { id: string; label: string; icon: string; isTab?: Tab; isAnchor?: boolean }[] = [
     { id: 'reviews', label: s.reviews, icon: '⭐', isAnchor: true },
+    // Common problems right after reviews: it is what most visitors come for.
+    { id: 'recalls', label: s.issues, icon: '⚠️', isTab: 'recalls' as Tab },
     ...(hasSpecs ? [{ id: 'specs', label: s.specs, icon: '📋', isTab: 'specs' as Tab }] : []),
     ...(hasSafety ? [{ id: 'safety', label: locale === 'en' ? 'Safety' : 'בטיחות ואבזור', icon: '🛡️', isTab: 'safety' as Tab }] : []),
-    ...(hasRepairCosts ? [{ id: 'repair', label: s.tco, icon: '🔧', isAnchor: true }] : []),
-    { id: 'recalls', label: s.issues, icon: '⚠️', isTab: 'recalls' as Tab },
+    // No "TCO" item: it only scrolled to the repair-costs block further down the reviews page.
     ...(hasVideos ? [{ id: 'videos', label: s.videos, icon: '🎬', isTab: 'videos' as Tab }] : []),
     ...(hasImages ? [{ id: 'images', label: s.images, icon: '📷', isTab: 'images' as Tab }] : []),
   ];
