@@ -174,6 +174,7 @@ export async function getReviewTrimsByYear(makeSlug: string, modelSlug: string):
     const rows = await dbAll<{ model_year: number; name: string }>(
       `SELECT model_year, name FROM car_trims
        WHERE make_slug = ? AND model_slug = ? AND is_israel = 1 AND model_year IS NOT NULL
+         AND name <> 'גרסה לא משווקת'
        ORDER BY model_year, sort_order, name`,
       makeSlug, modelSlug,
     );
