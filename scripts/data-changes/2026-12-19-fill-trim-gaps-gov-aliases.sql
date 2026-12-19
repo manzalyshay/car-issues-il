@@ -3,7 +3,7 @@
 -- toyota/aygo (the current Aygo), SX4 CROSSOVER -> suzuki/sx4 (the site lists SX4 to 2022).
 -- Left out: OMODA 4 (not the Omoda 5), MONTERO SPORT 2022 (one parallel-import row only),
 -- Renegade 4xe 2023 and Grandland 2018 (parallel importers only).
--- NOT APPLIED yet.
+-- APPLIED to live D1 2026-12-19 with Shay's approval (54 rows).
 --
 -- ROLLBACK: DELETE FROM car_trims WHERE id LIKE 'govfill2-%';
 
