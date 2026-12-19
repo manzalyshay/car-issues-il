@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { bannerImages } from '@/lib/ogShare';
 import { getAllMakes } from '@/lib/carsDb';
 import { resolvePairs } from '@/lib/comparePairs';
 import { RU_COMPARE_PAIRS } from '@/data/ru-compare-pairs';
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
     canonical: `${BASE}/ru`,
     languages: { 'he': BASE, 'ru-IL': `${BASE}/ru`, en: 'https://en.carissues.co.il', 'x-default': 'https://en.carissues.co.il' },
   },
-  openGraph: { title: 'CarIssues на русском', url: `${BASE}/ru`, locale: 'ru_IL' },
+  openGraph: { title: 'CarIssues на русском', url: `${BASE}/ru`, locale: 'ru_IL', images: bannerImages('default', 'ru') },
 };
 
 /** Russian home page (/ru): the shared home page in Russian, plus its own metadata and list schema. */

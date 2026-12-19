@@ -6,6 +6,7 @@ import { getMakeBySlug, getModelBySlug } from '@/lib/carsDb';
 import { getAllTrimSpecs } from '@/lib/trimSpecsDb';
 import { TRIM_FEATURES } from '@/data/cars';
 import { getHostLocale } from '@/lib/hostLocale';
+import { carShareImages } from '@/lib/ogShare';
 
 export const revalidate = 900; // cache 15 minutes
 
@@ -63,6 +64,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ? `https://en.carissues.co.il/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}`
     : `https://carissues.co.il/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}`;
 
+  const images = await carShareImages({ makeSlug, modelSlug, year }, isEn ? 'en' : 'he', `${make.nameEn} ${model.nameEn}`);
   const trimLangs = { he: `https://carissues.co.il/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}`, en: `https://en.carissues.co.il/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}`, 'x-default': `https://en.carissues.co.il/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}` };
   if (isEn) {
     const hpStr = trim.engineHp ? ` · ${trim.engineHp} hp` : '';
@@ -77,6 +79,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         title: `${make.nameEn} ${model.nameEn} ${trimName} | CarIssues`,
         description: `${make.nameEn} ${model.nameEn} ${trimName} ${year}${hpStr}`,
         url,
+        images,
       },
     };
   }
@@ -99,6 +102,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: `${make.nameHe} ${model.nameHe} ${trimName} | CarIssues IL`,
       description: `${make.nameHe} ${model.nameHe} ${trimName} ${year}${priceStr}`,
       url,
+      images,
     },
   };
 }

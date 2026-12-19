@@ -12,7 +12,8 @@ import { getImportEstimate, importEstimateText } from '@/lib/importEstimate';
 import EstimatedPrice from '@/components/EstimatedPrice';
 import { getYearPageData } from '@/lib/yearPageData';
 import { findCarModel } from '@/lib/sketchfab';
-import { getImagesForYear, getOgImage } from '@/lib/carImages';
+import { getImagesForYear } from '@/lib/carImages';
+import { carShareImages } from '@/lib/ogShare';
 import { getModelRepairCosts } from '@/lib/repairCostsDb';
 import { getRecallsForPage } from '@/lib/recallsForPage';
 import { isModelYearIndexable } from '@/lib/seoIndexing';
@@ -89,10 +90,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // Same photo YearHero itself shows as this year's default (getImagesForYear's
   // first result) - not the separate leading_image_url field, which is model-wide
   // and can be a different photo (even a different angle) than this year's pick.
-  const ogImage = await getOgImage(makeSlug, modelSlug, yearNum).catch(() => null);
-  const ogImages = ogImage
-    ? [{ url: ogImage.url, width: ogImage.width, height: ogImage.height }]
-    : [{ url: '/og-default.png', width: 1200, height: 630 }];
+  const ogImages = await carShareImages({ makeSlug, modelSlug, year: yearNum }, locale === 'en' ? 'en' : 'he', `${make.nameEn} ${model.nameEn}`);
 
   if (locale === 'en') {
     const ratingStr = avgRating ? ` ⭐ ${avgRating.toFixed(1)}` : '';

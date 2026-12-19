@@ -1,4 +1,5 @@
 import { dbAll, dbFirst, dbRun } from './db';
+import { exactModel, makeFromRegistry } from './registryMatch';
 import { readStored, writeStoredLater, storeKey } from './r2Store';
 
 const DATA_GOV_URL       = 'https://data.gov.il/api/3/action/datastore_search';
@@ -266,6 +267,11 @@ async function matchToDb(
 ): Promise<DbMatch | null> {
   let makeSlug = resolveSlugFromHebrew(tozetNm);
   let modelPart = kinuyMishari.toUpperCase().trim();
+  // Makes known only by their full registry spelling get the strict name match alone:
+  // the loose word score below would show a Seal for a SEAL U.
+  const strictMake = makeSlug ? null : makeFromRegistry(tozetNm);
+  // MINIs are registered under BMW
+  if (strictMake) makeSlug = strictMake === 'bmw' && /^(?:MINI|COOPER)\b/.test(modelPart) ? 'mini' : strictMake;
 
   if (!makeSlug) {
     const en = resolveSlugFromEnglish(kinuyMishari);
@@ -280,6 +286,10 @@ async function matchToDb(
   ).catch(() => []);
 
   if (!models.length) return null;
+
+  const exact = exactModel(makeSlug, kinuyMishari, models);
+  if (exact) return { makeSlug, modelSlug: exact, year: shnatYitzur };
+  if (strictMake) return null;
 
   const modelWords = modelPart.split(/\s+/).filter(Boolean);
   const classCode = extractClassCode(modelPart);

@@ -50,7 +50,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: {
       title: title ?? '',
       description: desc?.slice(0, 160) ?? '',
-      images: [{ url: licensedImage ?? '/og-default.png', width: 1200, height: 630 }],
+      images: [{ url: licensedImage ?? '/og/default-he.png', width: 1200, height: 630 }],
       type: 'article',
     },
   };

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { bannerImages } from '@/lib/ogShare';
 import VehicleLookupLanding, { VEHICLE_LOOKUP_LANGS as LANGS } from '@/components/vehicle-lookup/VehicleLookupLanding';
 
 export const revalidate = 3600;
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Проверка авто по номеру в Израиле | CarIssues',
     description: 'Техосмотр, история владения и пробег по номеру автомобиля. Бесплатно, без регистрации.',
-    url: URL_RU, locale: 'ru_IL',
+    url: URL_RU, locale: 'ru_IL', images: bannerImages('plate', 'ru'),
   },
 };
 

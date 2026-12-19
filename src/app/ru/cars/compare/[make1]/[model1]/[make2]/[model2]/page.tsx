@@ -40,7 +40,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       canonical: url,
       languages: { 'he': `${BASE}${hePath}`, 'ru-IL': url, en: `https://en.carissues.co.il${hePath}`, 'x-default': `https://en.carissues.co.il${hePath}` },
     },
-    openGraph: { title: `${nameA} или ${nameB}: что лучше?`, url, locale: 'ru_IL' },
+    openGraph: { title: `${nameA} или ${nameB}: что лучше?`, url, locale: 'ru_IL',
+      // The English image: Latin car names, no Hebrew on a Russian share
+      images: [{ url: `https://en.carissues.co.il${hePath}/opengraph-image`, width: 720, height: 378 }] },
   };
 }
 

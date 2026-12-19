@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
+import { bannerImages } from '@/lib/ogShare';
 import VehicleLookupLanding, { VEHICLE_LOOKUP_LANGS as LANGS } from '@/components/vehicle-lookup/VehicleLookupLanding';
 
 export const revalidate = 3600;
@@ -16,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
       title: 'Israeli License Plate Lookup | CarIssues',
       description: 'Instant vehicle history by Israeli license plate. Test date, ownership history, odometer and more.',
       url: `${base}/vehicle-lookup`,
-      images: [{ url: '/og-default.png', width: 1200, height: 630 }],
+      images: bannerImages('plate', 'en'),
     },
   } : {
     // The root layout's title template appends " | CarIssues"
@@ -27,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
       title: 'בדיקת רכב לפי מספר רישוי | CarIssues',
       description: 'בדיקת רכב מהירה לפי לוחית רישוי - טסט, בעלות, קילומטראז׳ ועוד.',
       url: `${base}/vehicle-lookup`,
-      images: [{ url: '/og-default.png', width: 1200, height: 630 }],
+      images: bannerImages('plate', 'he'),
     },
   };
 }

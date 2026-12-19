@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { getAllMakes } from '@/lib/carsDb';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
+import { bannerImages } from '@/lib/ogShare';
 import stats from '@/data/fleetStats.json';
 
 // Snapshot of the Ministry of Transport active-vehicle registry, rebuilt with
@@ -54,7 +55,7 @@ export async function generateMetadata(): Promise<Metadata> {
       canonical: `${base}${PATH}`,
       languages: { he: `https://carissues.co.il${PATH}`, en: `https://en.carissues.co.il${PATH}`, 'x-default': `https://en.carissues.co.il${PATH}` },
     },
-    openGraph: { title, description, url: `${base}${PATH}`, type: 'article' },
+    openGraph: { title, description, url: `${base}${PATH}`, type: 'article', images: bannerImages('default', isEn ? 'en' : 'he') },
   };
 }
 
