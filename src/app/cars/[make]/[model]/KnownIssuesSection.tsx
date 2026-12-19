@@ -3,8 +3,8 @@ import { knownIssueSourceLabel } from '@/lib/knownIssuesDb';
 import { staticHebrewTitle } from '@/lib/translateCache';
 
 /**
- * "Reported faults" on the problems page: faults owners report abroad (NHTSA complaints,
- * Which? and What Car? owner surveys), each with its source. Hebrew pages show only
+ * "Reported faults" on the problems page: faults reported abroad (NHTSA complaints, Which? and
+ * What Car? owner surveys, ADAC breakdown statistics, car-press articles), each with its source. Hebrew pages show only
  * issues that have a hand-written Hebrew title, so no English text slips in.
  */
 export default function KnownIssuesSection({ issues, makeName, modelName, isEn }: {
@@ -29,13 +29,14 @@ export default function KnownIssuesSection({ issues, makeName, modelName, isEn }
   const isRecall = (i: KnownIssue) => i.id.startsWith('recall-');
   const hasUs = items.some((i) => i.source === 'nhtsa');
   const hasUk = items.some((i) => i.source === 'which' || i.source === 'whatcar');
+  const hasDe = items.some((i) => i.source === 'adac');
   const hasRecall = items.some(isRecall);
-  // Findings from car-site testing abroad (e.g. CarExpert), not recalls and not owner surveys.
-  const hasTest = items.some((i) => !isRecall(i) && ['carexpert', 'carsguide', 'carnewschina'].includes(i.source));
-  const ownerOnly = !hasRecall && !hasTest;
+  // Car-press findings abroad (tests, used-car guides, "what breaks" articles), not recalls and not owner surveys.
+  const hasTest = items.some((i) => !isRecall(i) && ['carexpert', 'carsguide', 'carnewschina', 'autoru', 'zr'].includes(i.source));
+  const ownerOnly = !hasRecall && !hasTest && !hasDe;
   const sources = (isEn
-    ? [hasUs && 'US safety complaints (NHTSA)', hasUk && 'UK owner surveys', hasTest && 'car-site testing abroad', hasRecall && 'recalls issued abroad']
-    : [hasUs && 'תלונות לרשות הבטיחות בדרכים בארה״ב (NHTSA)', hasUk && 'סקרי בעלים בבריטניה', hasTest && 'מבחנים של אתרי רכב בחו״ל', hasRecall && 'ריקולים שפורסמו בחו״ל']
+    ? [hasUs && 'US safety complaints (NHTSA)', hasUk && 'UK owner surveys', hasDe && 'ADAC breakdown statistics (Germany)', hasTest && 'car-press articles and tests abroad', hasRecall && 'recalls issued abroad']
+    : [hasUs && 'תלונות לרשות הבטיחות בדרכים בארה״ב (NHTSA)', hasUk && 'סקרי בעלים בבריטניה', hasDe && 'סטטיסטיקת קריאות השירות של ADAC בגרמניה', hasTest && 'כתבות ומבחנים של אתרי רכב בחו״ל', hasRecall && 'ריקולים שפורסמו בחו״ל']
   ).filter(Boolean).join(isEn ? ', ' : ', ');
   const intro = isEn
     ? `${ownerOnly ? 'The faults owners report most' : 'Faults reported for this model'}${sources ? `, from ${sources}` : ''}.${ownerOnly ? ' These are owner reports, not a manufacturer finding.' : ''}${hasRecall ? ' A recall issued in another country does not necessarily cover cars sold in Israel: check with the importer by VIN.' : ''} The cars sold in Israel may differ.`

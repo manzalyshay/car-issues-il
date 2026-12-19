@@ -108,7 +108,7 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
   ]);
   // Most-searched comparisons first, rather than the first models in catalogue order.
   // Reported faults (known_issues), shown at the top of the issues tab.
-  const knownIssues = await getKnownIssues(makeSlug, modelSlug, 8).catch(() => []);
+  const knownIssues = await getKnownIssues(makeSlug, modelSlug, 40).catch(() => []);
   const comparePairs = comparePairsForModel(await getAllMakes().catch(() => []), makeSlug, modelSlug, 6);
   const expertReview = expertReviewsList[0] ?? null;
   const curatedModelData = expertReview?.curatedModelData ?? null;
