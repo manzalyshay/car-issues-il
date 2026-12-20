@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { cache } from 'react';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 import { bannerImages, carShareImages } from '@/lib/ogShare';
 import { lookupVehicle, detectCountry } from '@/lib/vehicleLookup';
@@ -18,11 +19,13 @@ function fmtPlate(raw: string): string {
     : `${p.slice(0, 3)}-${p.slice(3, 5)}-${p.slice(5)}`;
 }
 
-async function lookupByPlate(plate: string) {
+// One lookup per request: the share preview and the page read the same result, so the
+// registry is asked once instead of twice in parallel.
+const lookupByPlate = cache(async (plate: string) => {
   const country = detectCountry(plate);
   if (country === 'uk') return lookupUkVehicle(plate);
   return lookupVehicle(plate);
-}
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { plate } = await params;

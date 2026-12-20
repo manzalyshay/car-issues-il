@@ -541,6 +541,16 @@ export async function lookupVehicle(rawPlate: string): Promise<LookupResult> {
   return result;
 }
 
+/**
+ * The main registry query. data.gov.il sometimes takes 7+ seconds on the first query for a
+ * plate and answers fast once it has seen it, so a slow or failed first try is asked once more.
+ */
+async function fetchMainRecord(url: string): Promise<Response> {
+  const first = await fetch(url, { signal: AbortSignal.timeout(6000) }).catch(() => null);
+  if (first?.ok) return first;
+  return fetch(url, { signal: AbortSignal.timeout(6000) });
+}
+
 async function lookupVehicleLive(rawPlate: string): Promise<LookupResult> {
   const plate = rawPlate.replace(/\D/g, '');
   if (plate.length < 5 || plate.length > 8) return { status: 'not_found' };
@@ -551,7 +561,7 @@ async function lookupVehicleLive(rawPlate: string): Promise<LookupResult> {
 
     // Fetch primary + extra + ownership + per-plate recalls and disabled tag in parallel
     const [mainRes, extraRes, ownershipResult, openRecalls, disabledTag] = await Promise.all([
-      fetch(`${DATA_GOV_URL}?resource_id=${RESOURCE_ID}&filters=${filters}&limit=1`, { signal: AbortSignal.timeout(8000) }),
+      fetchMainRecord(`${DATA_GOV_URL}?resource_id=${RESOURCE_ID}&filters=${filters}&limit=1`),
       fetch(`${DATA_GOV_URL}?resource_id=${EXTRA_RESOURCE}&filters=${filters}&limit=1`, { signal: AbortSignal.timeout(6000) }).catch(() => null),
       fetchOwnershipHistory(plateNum).catch(() => ({ records: [], fromCache: false })),
       fetchOpenRecalls(plateNum),

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { cache } from 'react';
 import { lookupVehicle, detectCountry } from '@/lib/vehicleLookup';
 import { lookupUkVehicle } from '@/lib/vehicleLookupUk';
 import { getModelInfo } from '@/lib/modelInfo';
@@ -16,9 +17,9 @@ function fmtPlate(raw: string): string {
   return p.length === 7 ? `${p.slice(0, 2)}-${p.slice(2, 5)}-${p.slice(5)}` : `${p.slice(0, 3)}-${p.slice(3, 5)}-${p.slice(5)}`;
 }
 
-async function lookupByPlate(plate: string) {
-  return detectCountry(plate) === 'uk' ? lookupUkVehicle(plate) : lookupVehicle(plate);
-}
+// One lookup per request, shared by the share preview and the page
+const lookupByPlate = cache(async (plate: string) =>
+  detectCountry(plate) === 'uk' ? lookupUkVehicle(plate) : lookupVehicle(plate));
 
 /** Latin name for a matched model ("Kia Sportage"); the registry's own Latin name otherwise. */
 function latinName(v: { name: string; dbMatch: { makeSlug: string; modelSlug: string } | null }): string {
