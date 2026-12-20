@@ -15,7 +15,7 @@ export interface MatchMake {
 /** Other spellings of a make that headlines use. */
 const MAKE_ALIASES: Record<string, string[]> = {
   volkswagen: ['VW'],
-  mercedes: ['Mercedes-Benz', 'Mercedes Benz', 'Mercedes'],
+  mercedes: ['Mercedes-Benz', 'Mercedes Benz', 'Mercedes-AMG', 'Mercedes', 'AMG'],
   'land-rover': ['Range Rover'],
   chevrolet: ['Chevy'],
   'alfa-romeo': ['Alfa'],
@@ -81,4 +81,36 @@ export function matchCatalogModel(
 /** Drop model years ("2028 Subaru Getaway" -> "Subaru Getaway") from a Commons search query. */
 export function stripYears(q: string): string {
   return q.replace(/\b(19|20)\d{2}(\.\d)?\b/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Makes the site has no catalogue pages for but that news covers. They count only as
+ * "this headline is about a car brand" for the Commons photo search, never for catalogue matching.
+ */
+export const OTHER_NEWS_MAKES: Pick<MatchMake, 'slug' | 'nameEn'>[] = [
+  'Abarth', 'Acura', 'Aston Martin', 'Bentley', 'Bugatti', 'Chrysler', 'DS', 'Dodge',
+  'Ferrari', 'Fisker', 'GMC', 'Hongqi', 'Ineos', 'Jaguar', 'Koenigsegg', 'Lancia', 'Lincoln', 'Lotus',
+  'Lucid', 'McLaren', 'NIO', 'Pagani', 'Ram', 'Rimac', 'Rivian', 'Rolls-Royce', 'Saab',
+  'VinFast', 'Xiaomi', 'Zeekr', 'Hummer', 'Pontiac', 'Plymouth', 'Datsun', 'Lada', 'Corvette', 'Alpina', 'GWM',
+].map((nameEn) => ({ slug: nameEn.toLowerCase().replace(/[^a-z0-9]+/g, '-'), nameEn }));
+
+/** Every name a make goes by in headlines and file names (its own name plus aliases). */
+export const makeNames = (make: Pick<MatchMake, 'slug' | 'nameEn'>): string[] =>
+  [make.nameEn, ...(MAKE_ALIASES[make.slug] ?? [])].filter(Boolean);
+
+/** Names of the catalogue makes a headline mentions (as proper nouns: "a mini SUV" is not Mini). */
+export function makesInTitle(title: string | null | undefined, makes: Pick<MatchMake, 'slug' | 'nameEn'>[]): string[][] {
+  if (!title) return [];
+  return makes.map(makeNames).filter((names) => names.some((n) => makeIn(n, title)));
+}
+
+/**
+ * True when `text` (a search query or a Commons file title) names one of the given makes.
+ * Case-insensitive, since file names are often lower-case ("toyota_corolla.jpg");
+ * a digit may follow directly ("MG4").
+ */
+export function namesAnyMake(text: string, makes: string[][]): boolean {
+  const t = text.replace(/_/g, ' ');
+  return makes.some((names) => names.some((n) =>
+    new RegExp(`(?<![A-Za-z0-9])${flexible(n)}(?![A-Za-z])`, 'i').test(t)));
 }

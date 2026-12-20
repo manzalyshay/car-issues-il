@@ -73,3 +73,36 @@ test('stripYears', () => {
   assert.equal(stripYears('2027.5 Ford Ranger'), 'Ford Ranger');
   assert.equal(stripYears('BMW X5'), 'BMW X5');
 });
+
+// Commons photo search: only for headlines naming a make, and only files naming that make.
+import { makesInTitle, namesAnyMake } from '../src/lib/newsCatalogMatch.ts';
+
+test('roundup headline with no make gets no Commons search', () => {
+  const t = 'Here are the 10 most popular used vehicles on our website in 2026';
+  assert.deepEqual(makesInTitle(t, MAKES), []);
+  assert.equal(namesAnyMake('Here', makesInTitle(t, MAKES)), false);
+});
+
+test('a lower-case common word is not a make', () => {
+  assert.deepEqual(makesInTitle('Why a mini SUV makes sense', MAKES), []);
+});
+
+test('query and file title must name the headline make', () => {
+  const makes = makesInTitle('2026 Toyota RAV4 gets a hybrid update', MAKES);
+  assert.equal(makes.length, 1);
+  assert.equal(namesAnyMake('Toyota RAV4', makes), true);
+  assert.equal(namesAnyMake('File:2019 toyota_rav4 (XA50) front.jpg', makes), true);
+  assert.equal(namesAnyMake('File:(Venice) Here-was-born plaques - Riccardo Selvatico.jpg', makes), false);
+  assert.equal(namesAnyMake('File:Honda CR-V 2023.jpg', makes), false);
+});
+
+test('aliases count in file titles', () => {
+  const makes = makesInTitle('VW Golf GTI returns', MAKES);
+  assert.equal(namesAnyMake('File:Volkswagen Golf VIII GTI.jpg', makes), true);
+  assert.equal(namesAnyMake('File:VW Golf 8.jpg', makes), true);
+});
+
+test('Mercedes-AMG headlines count as Mercedes', () => {
+  const makes = makesInTitle('2028 Mercedes-AMG C53 EV Packs as Much Power as the Last C63', MAKES);
+  assert.equal(namesAnyMake('File:Mercedes_C63_(74387).jpg', makes), true);
+});
