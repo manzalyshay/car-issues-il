@@ -6,6 +6,7 @@ import { dbAll } from '@/lib/db';
 import { getRecallsForPage } from '@/lib/recallsForPage';
 import MakeLogo from '@/components/MakeLogo';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
+import { makeShareImages } from '@/lib/ogShare';
 import { translations } from '@/lib/translations';
 import MakeServiceBox from '@/components/MakeServiceBox';
 
@@ -35,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         'x-default': `https://en.carissues.co.il/cars/${make.slug}/problems`,
       },
     },
-    openGraph: { title: isEn ? `${make.nameEn} Problems & Recalls` : `בעיות ב${make.nameHe}`, url },
+    openGraph: { title: isEn ? `${make.nameEn} Problems & Recalls` : `בעיות ב${make.nameHe}`, url, images: await makeShareImages(make, isEn ? 'en' : 'he') },
   };
 }
 

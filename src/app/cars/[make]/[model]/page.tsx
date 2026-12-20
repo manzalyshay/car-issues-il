@@ -3,7 +3,7 @@ import { getMakeBySlug, getModelBySlug } from '@/lib/carsDb';
 import { getReviewsForModel, getAverageRating } from '@/lib/reviewsDb';
 import { getTrimSpecs } from '@/lib/trimSpecsDb';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
-import { getOgImage } from '@/lib/carImages';
+import { carShareImages } from '@/lib/ogShare';
 import { hebrewModelTitle } from '@/lib/modelTitle';
 import ModelPageView from './ModelPageView';
 
@@ -37,10 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // Same photo the page itself shows as its default (getImagesForCar's first
   // result) - not the separate, independently-set leading_image_url field,
   // which can drift out of sync with what's actually displayed.
-  const ogImage = await getOgImage(makeSlug, modelSlug).catch(() => null);
-  const ogImages = ogImage
-    ? [{ url: ogImage.url, width: ogImage.width, height: ogImage.height }]
-    : [{ url: '/og-default.png', width: 1200, height: 630 }];
+  const ogImages = await carShareImages({ makeSlug, modelSlug }, locale === 'en' ? 'en' : 'he', `${make.nameEn} ${model.nameEn}`);
 
   if (locale === 'en') {
     const ratingStr = avgRating ? ` · ${avgRating.toFixed(1)}★` : '';

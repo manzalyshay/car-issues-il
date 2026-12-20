@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
+import { bannerImages, carShareImages } from '@/lib/ogShare';
 import { lookupVehicle, detectCountry } from '@/lib/vehicleLookup';
 import { lookupUkVehicle } from '@/lib/vehicleLookupUk';
 import { getModelInfo } from '@/lib/modelInfo';
 import VehicleLookupClient from '@/components/VehicleLookupClient';
-import { getAllMakes } from '@/lib/carsDb';
+import { getAllMakes, getMakeBySlug, getModelBySlug } from '@/lib/carsDb';
 import { COLOR_EN, FUEL_EN, translateValue } from '@/lib/vehicleLookupLabels';
 
 interface Props { params: Promise<{ plate: string }> }
@@ -43,6 +44,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: isHe ? `בדיקת רכב ${displayPlate} | CarIssues` : `Vehicle Check ${displayPlate} | CarIssues`,
       robots: { index: false, follow: true },
       alternates: { canonical: `${base}/vehicle-lookup/${plate}`, languages: langs },
+      openGraph: {
+        title: isHe ? `בדיקת רכב ${displayPlate}` : `Vehicle Check ${displayPlate}`,
+        url: `${base}/vehicle-lookup/${plate}`,
+        images: bannerImages('plate', isHe ? 'he' : 'en'),
+      },
     };
   }
 
@@ -63,6 +69,32 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     : (v.hasAccident === true ? ' Damage recorded.' : v.hasAccident === false ? ' No damage recorded.' : '');
   const kmStr = v.odometer ? (isHe ? ` ${v.odometer.toLocaleString()} ק"מ.` : ` ${v.odometer.toLocaleString()} km.`) : '';
 
+  // Share title: the catalogue's name ("טויוטה קורולה"). The registry's make carries the country
+  // of manufacture ("טויוטה טורקיה COROLLA"), which reads as noise in a chat.
+  const [make, model] = v.dbMatch
+    ? await Promise.all([getMakeBySlug(v.dbMatch.makeSlug), getModelBySlug(v.dbMatch.makeSlug, v.dbMatch.modelSlug)]).catch(() => [])
+    : [];
+  const [makeName, modelName] = isHe ? [make?.nameHe, model?.nameHe] : [make?.nameEn, model?.nameEn];
+  const shareName = makeName && modelName
+    ? (modelName.toLowerCase().startsWith(makeName.toLowerCase()) ? modelName : `${makeName} ${modelName}`)
+    : name;
+
+  // What a person sees under the photo in WhatsApp/SMS: facts about this car, not "vehicle check"
+  const owners = v.ownershipAnalysis?.periodCount ?? 0;
+  const testUntil = v.validUntil?.match(/^(\d{4})-(\d{2})/);
+  const testExpired = !!testUntil && v.validUntil.slice(0, 10) < new Date().toISOString().slice(0, 10);
+  const recalls = v.openRecalls?.length;
+  const shareFacts = [
+    v.odometer ? (isHe ? `${v.odometer.toLocaleString()} ק"מ` : `${v.odometer.toLocaleString()} km`) : null,
+    owners > 0 ? (isHe ? (owners === 1 ? 'בעלות אחת' : `${owners} בעלויות`) : `${owners} owner${owners === 1 ? '' : 's'}`) : null,
+    testUntil
+      ? `${isHe ? (testExpired ? 'הטסט פג' : 'טסט עד') : (testExpired ? 'Test expired' : 'Test valid to')} ${testUntil[2]}/${testUntil[1]}`
+      : null,
+    recalls === undefined ? null
+      : recalls === 0 ? (isHe ? 'אין ריקול פתוח' : 'No open recalls')
+        : (isHe ? (recalls === 1 ? 'ריקול פתוח אחד' : `${recalls} ריקולים פתוחים`) : `${recalls} open recall${recalls === 1 ? '' : 's'}`),
+  ].filter(Boolean).join(' · ');
+
   return {
     title: isHe
       ? `${name}${yearStr} - בדיקת רכב ${displayPlate}`
@@ -72,9 +104,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       : `Vehicle ${displayPlate}: ${name}${yearStr}. Fuel: ${fuel}. Color: ${color}.${kmStr}${damageStr} MOT status and more.`,
     alternates: { canonical: `${base}/vehicle-lookup/${plate}`, languages: langs },
     openGraph: {
-      title: `${name}${yearStr} - ${displayPlate}`,
-      description: isHe ? `בדיקת רכב ${displayPlate}` : `Vehicle check for plate ${displayPlate}`,
+      title: `${shareName}${yearStr} - ${displayPlate}`,
+      description: shareFacts,
       url: `${base}/vehicle-lookup/${plate}`,
+      images: await carShareImages(v.dbMatch, isHe ? 'he' : 'en', `${shareName}${yearStr}`, 'plate'),
     },
   };
 }

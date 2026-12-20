@@ -1,3 +1,4 @@
+import { bannerImages } from '@/lib/ogShare';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import PlateSearch from '@/components/PlateSearch';
@@ -128,7 +129,7 @@ export function plateCheckMetadata(kind: PlateCheckKind): Metadata {
     title: c.title,
     description: c.description,
     alternates: { canonical: url },
-    openGraph: { title: `${c.h1} | CarIssues`, description: c.description, url, images: [{ url: '/og-default.png', width: 1200, height: 630 }] },
+    openGraph: { title: `${c.h1} | CarIssues`, description: c.description, url, images: bannerImages('plate', 'he') },
   };
 }
 

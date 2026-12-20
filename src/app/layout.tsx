@@ -1,3 +1,4 @@
+import { bannerImages } from '@/lib/ogShare';
 import type { Metadata } from 'next';
 import { headers, cookies } from 'next/headers';
 import Script from 'next/script';
@@ -85,7 +86,7 @@ export async function generateMetadata(): Promise<Metadata> {
       alternateLocale: isEn ? 'he_IL' : 'en_US',
       siteName: 'CarIssues',
       url: baseUrl,
-      images: [{ url: '/og-default.png', width: 1200, height: 630, alt: 'CarIssues' }],
+      images: bannerImages('default', isEn ? 'en' : 'he'),
     },
     twitter: { card: 'summary_large_image' },
     alternates: {

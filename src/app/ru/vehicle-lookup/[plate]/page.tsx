@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { lookupVehicle, detectCountry } from '@/lib/vehicleLookup';
 import { lookupUkVehicle } from '@/lib/vehicleLookupUk';
 import { getModelInfo } from '@/lib/modelInfo';
+import { bannerImages, carShareImages } from '@/lib/ogShare';
 import { fuelRu, colorRu } from '@/lib/vehicleLookupRu';
 import VehicleLookupClient from '@/components/VehicleLookupClient';
 
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const languages = { 'he': `${BASE}/vehicle-lookup/${plate}`, 'ru-IL': url, 'x-default': `${BASE}/vehicle-lookup/${plate}` };
   const result = await lookupByPlate(plate);
   if (result.status !== 'found') {
-    return { title: { absolute: `Проверка авто ${display} | CarIssues` }, robots: { index: false, follow: true }, alternates: { canonical: url, languages } };
+    return { title: { absolute: `Проверка авто ${display} | CarIssues` }, robots: { index: false, follow: true }, alternates: { canonical: url, languages }, openGraph: { title: `Проверка авто ${display}`, url, locale: 'ru_IL', images: bannerImages('plate', 'ru') } };
   }
   const v = result.vehicle;
   const name = latinName(v);
@@ -43,7 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: { absolute: `${name}${year} — проверка по номеру ${display} | CarIssues` },
     description: `Автомобиль ${display}: ${name}${year}. Топливо: ${fuelRu(v.fuel)}. Цвет: ${colorRu(v.color)}.${km}${dmg} Техосмотр и история владения.`,
     alternates: { canonical: url, languages },
-    openGraph: { title: `${name}${year} — ${display}`, description: `Проверка авто по номеру ${display}`, url, locale: 'ru_IL' },
+    openGraph: { title: `${name}${year} — ${display}`, description: [v.odometer ? `${v.odometer.toLocaleString('ru-RU')} км` : null, fuelRu(v.fuel), 'техосмотр, владельцы, отзывы'].filter(Boolean).join(' · '), url, locale: 'ru_IL', images: await carShareImages(v.dbMatch, 'ru', `${name}${year}`, 'plate') },
   };
 }
 
