@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import type { ModelInfo } from '@/lib/modelInfo';
+import { plateClickEvent, trackEvent } from '@/lib/analytics';
 import Link from 'next/link';
 import type { Vehicle } from '@/lib/vehicleLookup';
 import { detectCountry } from '@/lib/vehicleLookup';
@@ -138,7 +139,7 @@ const RU_LABELS = {
   commonProblems: 'Типичные проблемы', mostReported: 'Чаще всего', allProblems: 'Все проблемы (на иврите) →',
   recallsForModel: 'Отзывные кампании модели', recallsCount: 'кампаний', noRecalls: 'Отзывных кампаний для этой модели нет', recallsDetails: 'Подробнее (на иврите) →',
   repairCosts: 'Стоимость ремонта', repairCostsSub: 'Ежегодное ТО и типичный ремонт', repairCostsLink: 'Цены на ремонт (на иврите) →',
-  recentReviews: 'Свежие отзывы владельцев', allReviewsLink: 'Все отзывы (на иврите) →', writeReview: 'Написать отзыв (на иврите)',
+  recentReviews: 'Свежие отзывы владельцев', allReviewsLink: 'Все отзывы (на иврите) →', writeReview: 'У вас такая машина? Напишите отзыв (на иврите)',
   fullRegistry: 'Все регистрационные данные', manufacturer: 'Производитель', model: 'Модель', year: 'Год выпуска', frame: 'Шасси',
   reliabilityScore: 'Оценка модели', notEnoughData: 'Мало данных', noSources: 'Нет подходящих тестов для этого года/модели', ownersReportMostly: 'Владельцы чаще всего сообщают:',
   compareSimilar: 'Сравнить с похожими моделями', comparison: 'Сравнение',
@@ -200,7 +201,7 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
     commonProblems: 'בעיות נפוצות', mostReported: 'הכי מדווח', allProblems: 'ראו את כל הבעיות ←',
     recallsForModel: 'ריקולים לדגם', recallsCount: 'קריאות שירות', noRecalls: 'אין ריקולים ידועים לדגם זה', recallsDetails: 'לפרטי הריקולים ←',
     repairCosts: 'עלויות תיקון', repairCostsSub: 'טיפול שנתי ותיקונים נפוצים', repairCostsLink: 'למחירון התיקונים ←',
-    recentReviews: 'ביקורות אחרונות של בעלי', allReviewsLink: 'לכל הביקורות ←', writeReview: 'כתבו ביקורת',
+    recentReviews: 'ביקורות אחרונות של בעלי', allReviewsLink: 'לכל הביקורות ←', writeReview: 'יש לכם רכב כזה? ספרו איך הוא',
     fullRegistry: 'כל פרטי הרישוי', manufacturer: 'יצרן', model: 'דגם', year: 'שנת ייצור', frame: 'מסגרת',
     reliabilityScore: 'ציון הדגם', notEnoughData: 'אין מספיק נתונים', noSources: 'אין מקורות מבחן ישימים לשנה/דגם זה', ownersReportMostly: 'בעלים מדווחים בעיקר על',
     compareSimilar: 'השוו לרכבים דומים', comparison: 'השוואה',
@@ -233,7 +234,7 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
     commonProblems: 'Common problems', mostReported: 'Most reported', allProblems: 'See all problems →',
     recallsForModel: 'Recalls for this model', recallsCount: 'service bulletins', noRecalls: 'No known recalls for this model', recallsDetails: 'Recall details →',
     repairCosts: 'Repair costs', repairCostsSub: 'Annual service and common repairs', repairCostsLink: 'Repair price list →',
-    recentReviews: 'Recent reviews from owners of', allReviewsLink: 'All reviews →', writeReview: 'Write a review',
+    recentReviews: 'Recent reviews from owners of', allReviewsLink: 'All reviews →', writeReview: 'Own this car? Tell others what it’s like',
     fullRegistry: 'Full registration details', manufacturer: 'Manufacturer', model: 'Model', year: 'Year', frame: 'Frame',
     reliabilityScore: 'Model score', notEnoughData: 'Not enough data', noSources: 'No applicable test sources for this year/model', ownersReportMostly: 'Owners mostly report',
     compareSimilar: 'Compare to similar vehicles', comparison: 'Compare',
@@ -244,6 +245,7 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
   // see /api/vehicle-lookup/log). found = null: the registry did not answer.
   // Fire-and-forget: never blocks or breaks the lookup itself.
   function logLookup(searched: string, found: boolean | null, car?: Vehicle | null) {
+    trackEvent(found === null ? 'plate_check_error' : found ? 'plate_found' : 'plate_not_found');
     try {
       fetch('/api/vehicle-lookup/log', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -260,6 +262,13 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
     loggedInitialRef.current = true;
     logLookup(initialPlate, initialStatus === 'error' ? null : initialStatus === 'found', initialVehicle);
   }, [initialPlate, initialStatus, initialVehicle]);
+
+  // One place counts every link on the result page (see plateClickEvent)
+  function handleResultClick(e: React.MouseEvent) {
+    const href = (e.target as Element).closest?.('a')?.getAttribute('href');
+    const event = href ? plateClickEvent(href) : null;
+    if (event) trackEvent(event);
+  }
 
   async function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -422,7 +431,7 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
       </div>
 
       {/* ── RESULT ── */}
-      <div ref={resultRef} className="container vl-result" style={{ maxWidth: 1240, margin: 'clamp(-70px,-7vw,-96px) auto 0', padding: '0 16px 64px', position: 'relative' }}>
+      <div ref={resultRef} onClick={handleResultClick} className="container vl-result" style={{ maxWidth: 1240, margin: 'clamp(-70px,-7vw,-96px) auto 0', padding: '0 16px 64px', position: 'relative' }}>
 
         {status === 'found' && v && (() => {
           return (
@@ -572,7 +581,7 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                         <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
                           {modelInfo.topProblems.map((p) => (
                             <li key={p.title} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 14, color: '#dfe6f3' }}>
-                              <span>{p.title}</span>
+                              <Link href={modelInfo.issuesUrl} style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3 }}>{p.title}</Link>
                               <span style={{ color: p.severity === 'שכיח' ? 'var(--warn)' : '#aab6cf', flexShrink: 0 }}>{isRu ? severityRu(p.severity) : p.severity}</span>
                             </li>
                           ))}
@@ -640,15 +649,17 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                     </section>
                   )}
 
-                  {/* o3: recent reviews - hidden when there are none (no empty box) */}
-                  {modelInfo && reviewsShown.length > 0 && (
+                  {/* o3: recent reviews; the invitation to write one shows for every matched car */}
+                  {modelInfo && (
                     <section className="vl-o3 card" style={{ padding: 'clamp(18px,4vw,28px)' }}>
-                      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-                        <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>{L.recentReviews} {modelInfo.name}</h2>
-                        {modelInfo.reviewCount > 0 && <Link href={`${modelInfo.modelUrl}#reviews`} style={{ fontSize: 15, fontWeight: 700, textDecoration: 'none' }}>{L.allReviewsLink}</Link>}
-                      </div>
                       {reviewsShown.length > 0 && (
-                        <div style={{ marginTop: 20, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
+                        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
+                          <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>{L.recentReviews} {modelInfo.name}</h2>
+                          {modelInfo.reviewCount > 0 && <Link href={`${modelInfo.modelUrl}#reviews`} style={{ fontSize: 15, fontWeight: 700, textDecoration: 'none' }}>{L.allReviewsLink}</Link>}
+                        </div>
+                      )}
+                      {reviewsShown.length > 0 && (
+                        <div style={{ marginTop: 20, marginBottom: 16, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
                           {reviewsShown.map((rv) => (
                             <figure key={rv.id} style={{ margin: 0, background: 'var(--surface-2)', borderRadius: 16, padding: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -662,7 +673,7 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                           ))}
                         </div>
                       )}
-                      <Link href={`${modelInfo.modelUrl}#write-review`} style={{ marginTop: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, border: '1.5px dashed var(--border-strong)', borderRadius: 14, padding: 14, textDecoration: 'none', fontSize: 15, fontWeight: 600, color: 'var(--accent)' }}>
+                      <Link href={`${modelInfo.modelUrl}#write-review`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, border: '1.5px dashed var(--border-strong)', borderRadius: 14, padding: 14, textDecoration: 'none', fontSize: 15, fontWeight: 600, color: 'var(--accent)' }}>
                         + {L.writeReview}
                       </Link>
                     </section>
@@ -846,7 +857,7 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                           <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
                             {modelInfo.topProblems.map((p) => (
                               <li key={p.title} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, color: '#dfe6f3' }}>
-                                <span>{p.title}</span>
+                                <Link href={modelInfo.issuesUrl} style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3 }}>{p.title}</Link>
                                 <span style={{ color: p.severity === 'שכיח' ? 'var(--warn)' : '#aab6cf' }}>{isRu ? severityRu(p.severity) : p.severity}</span>
                               </li>
                             ))}
@@ -938,8 +949,8 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
           .vl-body-cols { flex-direction: column !important; flex-wrap: nowrap !important; align-items: stretch !important; gap: 16px !important; }
           .vl-col-main, .vl-col-rail { display: contents; }
           /* Buyer facts first: registry, mileage and ownership history; then model context */
-          .vl-o4 { order: 1; } .vl-o1 { order: 2; } .vl-o2 { order: 3; }
-          .vl-o5 { order: 4; } .vl-o3 { order: 5; } .vl-o6 { order: 6; }
+          .vl-o4 { order: 1; } .vl-o1 { order: 2; } .vl-o5 { order: 3; }
+          .vl-o2 { order: 4; } .vl-o3 { order: 5; } .vl-o6 { order: 6; }
         }
         @media (max-width: 600px) {
           /* Phones: the search band and the vehicle summary read as one continuous blue block */

@@ -105,6 +105,12 @@ export async function middleware(req: NextRequest) {
 
   if (isHeHost && RETIRED_HE_PATHS.has(pathname)) return goneResponse();
 
+  // A mistyped Russian address: "ru" was read as a licence plate and rendered an empty result.
+  if (/^\/vehicle-lookup\/ru\/?$/.test(pathname)) {
+    const url = isLocalhost ? new URL('/ru/vehicle-lookup', req.url) : `https://${HE_HOST}/ru/vehicle-lookup`;
+    return NextResponse.redirect(url, { status: 301 });
+  }
+
   // ── Russian pilot (/ru) ─────────────────────────────────────────────────────
   // Path-based third language on carissues.co.il only (docs/ru-pilot-plan.md). The
   // x-locale request header tells the root layout to render lang="ru" dir="ltr" with

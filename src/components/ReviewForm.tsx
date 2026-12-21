@@ -5,6 +5,7 @@ import StarRating from './StarRating';
 import type { Review } from '@/data/reviews';
 import { useAuth, displayName } from '@/lib/authContext';
 import { useLocale } from '@/lib/localeContext';
+import { trackEvent } from '@/lib/analytics';
 
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
 
@@ -176,6 +177,7 @@ export default function ReviewForm({ makeSlug, modelSlug, year: yearProp, years,
       const data = await resp.json();
       submitKey.current = ''; // the next review from this form is a new submission
       setSuccess(true);
+      trackEvent('review_submitted', { car: `${makeSlug}/${modelSlug}` });
       onSuccess(data.review);
       setAuthorName(''); setTitle(''); setBody(''); setMileage(''); setSubModel('');
       setRating(5); setCategory('general'); setImages([]);
