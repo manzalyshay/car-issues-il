@@ -391,7 +391,7 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                   ref={inputRef}
                   className="input-in-box"
                   value={inputVal}
-                  onChange={e => setInputVal(westernDigits(e.target.value).toUpperCase())}
+                  onChange={e => setInputVal((isAr ? westernDigits(e.target.value) : e.target.value).toUpperCase())}
                   placeholder={L.placeholder}
                   inputMode={isUk ? 'text' : 'numeric'}
                   maxLength={10}

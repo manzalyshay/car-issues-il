@@ -21,8 +21,6 @@ export const VEHICLE_LOOKUP_LANGS = {
   he: 'https://carissues.co.il/vehicle-lookup',
   ru: 'https://carissues.co.il/ru/vehicle-lookup',
   'ru-IL': 'https://carissues.co.il/ru/vehicle-lookup',
-  ar: 'https://carissues.co.il/ar/vehicle-lookup',
-  'ar-IL': 'https://carissues.co.il/ar/vehicle-lookup',
   en: 'https://en.carissues.co.il/vehicle-lookup',
   'x-default': 'https://en.carissues.co.il/vehicle-lookup',
 };
@@ -318,8 +316,6 @@ export default function VehicleLookupLanding({ locale }: { locale: LandingLocale
           {isHe && (
             <p style={{ fontSize: '0.8rem', marginTop: 6 }}>
               <Link href="/ru/vehicle-lookup" hrefLang="ru" lang="ru" style={{ color: '#93c5fd', textDecoration: 'none' }}>Проверка авто по номеру на русском ←</Link>
-              {' · '}
-              <Link href="/ar/vehicle-lookup" hrefLang="ar" lang="ar" style={{ color: '#93c5fd', textDecoration: 'none' }}>فحص سيارة حسب الرقم بالعربية ←</Link>
             </p>
           )}
           {isRu && (

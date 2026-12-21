@@ -71,7 +71,6 @@ ${brandLines.join('\n')}
 - [בדיקת אופנוע לפי מספר רישוי / Motorcycle check by plate](${base}/motorcycle-check): make, model, year, engine size and frame number for two-wheelers
 - [בדיקת תו נכה לפי מספר רכב / Disabled parking tag check](${base}/disabled-tag-check): whether a plate is listed in the Ministry of Transport disabled-tag dataset
 - [Проверка автомобиля по номеру / Vehicle lookup in Russian](${base}/ru/vehicle-lookup)
-- [فحص سيارة حسب الرقم / Vehicle lookup in Arabic](${base}/ar/vehicle-lookup)
 - [עלויות תיקון / Repair costs](${base}/repairs): repair cost data reported by owners
 
 ## Most-Read Comparisons

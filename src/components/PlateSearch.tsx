@@ -271,7 +271,7 @@ export default function PlateSearch({ isHe, lang, navigateOnSearch, initialVehic
             ref={inputRef}
             className="input-in-box"
             value={plate}
-            onChange={e => setPlate(westernDigits(e.target.value).toUpperCase())}
+            onChange={e => setPlate((isAr ? westernDigits(e.target.value) : e.target.value).toUpperCase())}
             placeholder={t.placeholder}
             inputMode={detectedCountry === 'uk' ? 'text' : 'numeric'}
             maxLength={10}

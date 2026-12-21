@@ -158,7 +158,6 @@ export default function Footer() {
                 textDecoration: 'none', border: '1.5px solid rgba(255,255,255,.2)', borderRadius: 8, padding: '5px 12px',
               }}>Русский</Link>
             )}
-            {locale === 'he' && <Link href="/ar/vehicle-lookup" lang="ar" hrefLang="ar" className="lang-switch-dark" style={pillStyle}>العربية</Link>}
           </div>
         </div>
 
