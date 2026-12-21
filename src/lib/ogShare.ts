@@ -5,12 +5,12 @@
  */
 import { getOgImage } from './carImages';
 
-export type ShareLocale = 'he' | 'en' | 'ru';
+export type ShareLocale = 'he' | 'en' | 'ru' | 'ar';
 export interface ShareImage { url: string; width: number; height: number; alt?: string }
 
 const BANNERS = {
-  default: { he: '/og/default-he.png', en: '/og/default-en.png', ru: '/og/plate-ru.png' },
-  plate: { he: '/og/plate-he.png', en: '/og/plate-en.png', ru: '/og/plate-ru.png' },
+  default: { he: '/og/default-he.png', en: '/og/default-en.png', ru: '/og/plate-ru.png', ar: '/og/plate-ar.png' },
+  plate: { he: '/og/plate-he.png', en: '/og/plate-en.png', ru: '/og/plate-ru.png', ar: '/og/plate-ar.png' },
 } as const;
 
 export function bannerImages(kind: keyof typeof BANNERS, locale: ShareLocale): ShareImage[] {

@@ -1,11 +1,16 @@
 /**
- * Plate-lookup landing page for all three languages: /vehicle-lookup on carissues.co.il (he)
- * and carissues.net (en), and /ru/vehicle-lookup (ru). Each route sets its own metadata.
+ * Plate-lookup landing page for every language: /vehicle-lookup on carissues.co.il (he)
+ * and carissues.net (en), /ru/vehicle-lookup (ru) and /ar/vehicle-lookup (ar). Each route sets its own metadata.
  */
 import Link from 'next/link';
 import { getBaseUrl } from '@/lib/hostLocale';
 import PlateSearch from '@/components/PlateSearch';
-import { pick, type Locale, type Tri } from '@/lib/i18n';
+import type { Locale } from '@/lib/i18n';
+import { AR_LANDING as AR } from '@/lib/vehicleLookupAr';
+
+type LandingLocale = Locale | 'ar';
+type ByLocale<T = string> = Record<LandingLocale, T>;
+const pick = <T,>(locale: LandingLocale, v: ByLocale<T>): T => v[locale];
 
 /**
  * hreflang map shared by /vehicle-lookup (he + en) and /ru/vehicle-lookup so every version
@@ -16,6 +21,8 @@ export const VEHICLE_LOOKUP_LANGS = {
   he: 'https://carissues.co.il/vehicle-lookup',
   ru: 'https://carissues.co.il/ru/vehicle-lookup',
   'ru-IL': 'https://carissues.co.il/ru/vehicle-lookup',
+  ar: 'https://carissues.co.il/ar/vehicle-lookup',
+  'ar-IL': 'https://carissues.co.il/ar/vehicle-lookup',
   en: 'https://en.carissues.co.il/vehicle-lookup',
   'x-default': 'https://en.carissues.co.il/vehicle-lookup',
 };
@@ -62,7 +69,7 @@ const HISTORY_2_URL = 'https://www.gov.il/he/departments/dynamiccollectors/priva
  * (structure, LPG, color, tires) are not accident data - never describe them as such.
  * The example values are fictional and the same in all three languages.
  */
-const SOURCES: Tri<{
+const SOURCES: ByLocale<{
   title: string; how: string; scope: string;
   links: { url: string; label: string; note?: string; desc: string }[];
   limits: string; exampleTitle: string; example: { label: string; value: string }[];
@@ -118,14 +125,16 @@ const SOURCES: Tri<{
       { label: 'Записи о владении', value: '2-й квартал 2021: лизинг · 3-й квартал 2023: частное' },
     ],
   },
+  ar: AR.sources,
 };
 
-export default function VehicleLookupLanding({ locale }: { locale: Locale }) {
+export default function VehicleLookupLanding({ locale }: { locale: LandingLocale }) {
   const isHe = locale === 'he';
   const isRu = locale === 'ru';
-  // Russian pages live under /ru on the Hebrew host
-  const base = isRu ? 'https://carissues.co.il/ru' : getBaseUrl(locale);
-  const tr = (v: Tri) => pick(locale, v);
+  const isAr = locale === 'ar';
+  // Russian and Arabic pages live under /ru and /ar on the Hebrew host
+  const base = isRu ? 'https://carissues.co.il/ru' : isAr ? 'https://carissues.co.il/ar' : getBaseUrl(locale);
+  const tr = (v: ByLocale) => pick(locale, v);
   const sources = pick(locale, SOURCES);
 
   const features = pick(locale, { he: [
@@ -148,7 +157,7 @@ export default function VehicleLookupLanding({ locale }: { locale: Locale }) {
     { icon: '🌍', title: 'Vehicle Origin', desc: 'Original, European import, US or other - when recorded' },
     { icon: '📢', title: 'Model Recalls', desc: 'Recall campaigns published for the model, in Israel and the US' },
     { icon: '⭐', title: 'Common Problems & Reviews', desc: 'The model\'s common problems and owner reviews - when we have them' },
-  ], ru: RU.features });
+  ], ru: RU.features, ar: AR.features });
 
   const steps = pick(locale, { he: [
     { n: '1', title: 'הזן מספר רישוי', desc: 'הקלד את מספר הלוחית של הרכב (7 או 8 ספרות לרכב ישראלי)' },
@@ -158,7 +167,7 @@ export default function VehicleLookupLanding({ locale }: { locale: Locale }) {
     { n: '1', title: 'Enter the plate number', desc: 'Type the vehicle\'s license plate (7 or 8 digits for Israeli plates, or a UK plate such as AB12 CDE)' },
     { n: '2', title: 'Instant lookup', desc: 'We query the Ministry of Transport records in real time' },
     { n: '3', title: 'Get the full report', desc: 'View all details immediately - no registration, no cost' },
-  ], ru: RU.steps });
+  ], ru: RU.steps, ar: AR.steps });
 
   const faqs = pick(locale, { he: [
     {
@@ -242,14 +251,14 @@ export default function VehicleLookupLanding({ locale }: { locale: Locale }) {
       q: 'Can I check whether a car was in an accident?',
       a: 'Not here. The Ministry of Transport records we use don\'t include accident or damage data, so the check can\'t show whether a car was in an accident. Have the car inspected before you buy.',
     },
-  ], ru: RU.faqs });
+  ], ru: RU.faqs, ar: AR.faqs });
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'WebApplication',
-        name: tr({ he: 'בדיקת רכב לפי מספר רישוי - CarIssues', en: 'Israeli License Plate Lookup - CarIssues', ru: 'Проверка авто по номеру — CarIssues' }),
+        name: tr({ he: 'בדיקת רכב לפי מספר רישוי - CarIssues', en: 'Israeli License Plate Lookup - CarIssues', ru: 'Проверка авто по номеру — CarIssues', ar: AR.appName }),
         inLanguage: locale,
         url: `${base}/vehicle-lookup`,
         applicationCategory: 'UtilityApplication',
@@ -258,7 +267,7 @@ export default function VehicleLookupLanding({ locale }: { locale: Locale }) {
         description: tr({
           he: 'כלי חינמי לבדיקת רכב ישראלי לפי מספר רישוי - נתונים ממשרד התחבורה',
           en: 'Free tool to check any Israeli vehicle by license plate - live data from Ministry of Transport',
-          ru: 'Бесплатная проверка израильского автомобиля по номеру: данные Министерства транспорта.',
+          ru: 'Бесплатная проверка израильского автомобиля по номеру: данные Министерства транспорта.', ar: AR.appDescription,
         }),
       },
       {
@@ -273,25 +282,25 @@ export default function VehicleLookupLanding({ locale }: { locale: Locale }) {
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: tr({ he: 'בית', en: 'Home', ru: 'Главная' }), item: base },
-          { '@type': 'ListItem', position: 2, name: tr({ he: 'בדיקת רכב', en: 'Vehicle Check', ru: 'Проверка авто по номеру' }), item: `${base}/vehicle-lookup` },
+          { '@type': 'ListItem', position: 1, name: tr({ he: 'בית', en: 'Home', ru: 'Главная', ar: 'CarIssues' }), item: isAr ? `${base}/vehicle-lookup` : base },
+          { '@type': 'ListItem', position: 2, name: tr({ he: 'בדיקת רכב', en: 'Vehicle Check', ru: 'Проверка авто по номеру', ar: AR.crumb }), item: `${base}/vehicle-lookup` },
         ],
       },
     ],
   };
 
   return (
-    <div style={{ background: 'var(--bg)', minHeight: '100vh', direction: isHe ? 'rtl' : 'ltr' }}>
+    <div style={{ background: 'var(--bg)', minHeight: '100vh', direction: isHe || isAr ? 'rtl' : 'ltr' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       {/* ── HERO ── */}
       <div style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%)', padding: '48px 0 40px' }}>
         <div className="container" style={{ maxWidth: 680 }}>
           <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.1em', color: '#60a5fa', textTransform: 'uppercase', marginBottom: 10 }}>
-            {tr({ he: 'כלי חינמי', en: 'Free Tool', ru: 'Бесплатно · без регистрации' })}
+            {tr({ he: 'כלי חינמי', en: 'Free Tool', ru: 'Бесплатно · без регистрации', ar: AR.badge })}
           </div>
           <h1 style={{ fontSize: 'clamp(1.6rem, 4vw, 2.4rem)', fontWeight: 900, color: '#f1f5f9', lineHeight: 1.2, marginBottom: 20 }}>
-            {tr({ he: 'בדיקת רכב לפי מספר רישוי', en: 'Israeli License Plate Lookup', ru: 'Проверка авто по номеру и истории в Израиле' })}
+            {tr({ he: 'בדיקת רכב לפי מספר רישוי', en: 'Israeli License Plate Lookup', ru: 'Проверка авто по номеру и истории в Израиле', ar: AR.h1 })}
           </h1>
           {/* Plate input first - it's what visitors come here for */}
           <PlateSearch isHe={isHe} lang={locale} navigateOnSearch />
@@ -299,16 +308,18 @@ export default function VehicleLookupLanding({ locale }: { locale: Locale }) {
             {tr({
               he: 'חיפוש רכב לפי מספר רישוי - רכב, אופנוע, משאית או רכב שירד מהכביש. בדיקה אחת מציגה הכל: תוקף טסט ורישיון, היסטוריית בעלות, קילומטראז׳, ריקולים פתוחים לרכב ותג חניה לנכה, ישירות ממשרד התחבורה.',
               en: 'Enter any Israeli license plate and instantly get full vehicle details - MOT status, ownership history, odometer reading and more, live from Israel\'s Ministry of Transport.',
-              ru: 'Введите номер израильского автомобиля и сразу получите данные Министерства транспорта: техосмотр, историю владения, пробег и технические данные.',
+              ru: 'Введите номер израильского автомобиля и сразу получите данные Министерства транспорта: техосмотр, историю владения, пробег и технические данные.', ar: AR.intro,
             })}
           </p>
           <p style={{ color: '#475569', fontSize: '0.72rem', marginTop: 14 }}>
-            {tr({ he: 'מקור: משרד התחבורה (data.gov.il)', en: 'Source: Israel Ministry of Transport (data.gov.il)', ru: 'Источник: Министерство транспорта Израиля (data.gov.il)' })}
+            {tr({ he: 'מקור: משרד התחבורה (data.gov.il)', en: 'Source: Israel Ministry of Transport (data.gov.il)', ru: 'Источник: Министерство транспорта Израиля (data.gov.il)', ar: AR.sourceLine })}
           </p>
           {/* The Hebrew and Russian versions link to each other (alongside hreflang) */}
           {isHe && (
             <p style={{ fontSize: '0.8rem', marginTop: 6 }}>
               <Link href="/ru/vehicle-lookup" hrefLang="ru" lang="ru" style={{ color: '#93c5fd', textDecoration: 'none' }}>Проверка авто по номеру на русском ←</Link>
+              {' · '}
+              <Link href="/ar/vehicle-lookup" hrefLang="ar" lang="ar" style={{ color: '#93c5fd', textDecoration: 'none' }}>فحص سيارة حسب الرقم بالعربية ←</Link>
             </p>
           )}
           {isRu && (
@@ -322,20 +333,20 @@ export default function VehicleLookupLanding({ locale }: { locale: Locale }) {
       {/* ── WHAT YOU GET ── */}
       <div className="container" style={{ maxWidth: 760, padding: '48px 16px' }}>
         <h2 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: 10 }}>
-          {tr({ he: 'בדיקת היסטוריית רכב לפי מספר, בחינם', en: 'Check a car\'s history by plate number, free', ru: 'Бесплатная проверка истории автомобиля по номеру' })}
+          {tr({ he: 'בדיקת היסטוריית רכב לפי מספר, בחינם', en: 'Check a car\'s history by plate number, free', ru: 'Бесплатная проверка истории автомобиля по номеру', ar: AR.historyTitle })}
         </h2>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.9375rem', lineHeight: 1.7, marginBottom: 40 }}>
           {tr({
             he: 'בדיקת רכב לפי מספר רישוי היא צעד ראשון טוב לפני קניית רכב יד שנייה. מזינים את מספר הרכב ורואים את מה שרשום במשרד התחבורה: תוקף טסט, קילומטראז׳ בטסט האחרון והיסטוריית בעלות, כשהם מופיעים במאגר. הבדיקה מראה מה נרשם, לא את מצבו המכני של הרכב, ולכן היא לא מחליפה בדיקה במכון.',
             en: 'Checking a car by its plate number is a good first step before buying used. Enter the plate to see what the Ministry of Transport has on record: test validity, odometer at the last test and ownership history, when they appear in the database. The check shows what was recorded, not the car\'s mechanical condition, so it doesn\'t replace an inspection at a garage.',
-            ru: 'Проверка по номеру — хороший первый шаг перед покупкой подержанного автомобиля. Она показывает то, что зарегистрировано в Министерстве транспорта: техосмотр, пробег на последнем техосмотре и историю владения, если они есть в базе. Это записи, а не техническое состояние машины, поэтому проверка не заменяет осмотр в гараже.',
+            ru: 'Проверка по номеру — хороший первый шаг перед покупкой подержанного автомобиля. Она показывает то, что зарегистрировано в Министерстве транспорта: техосмотр, пробег на последнем техосмотре и историю владения, если они есть в базе. Это записи, а не техническое состояние машины, поэтому проверка не заменяет осмотр в гараже.', ar: AR.historyText,
           })}
         </p>
         <h2 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: 6 }}>
-          {tr({ he: 'מה מראה בדיקת לוחית רישוי?', en: 'What does the check include?', ru: 'Что показывает проверка' })}
+          {tr({ he: 'מה מראה בדיקת לוחית רישוי?', en: 'What does the check include?', ru: 'Что показывает проверка', ar: AR.includesTitle })}
         </h2>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: 28 }}>
-          {tr({ he: 'כל הנתונים מגיעים ישירות ממאגרי ממשלת ישראל בזמן אמת', en: 'All data is pulled in real time from official Israeli government databases', ru: 'Все данные берутся из официальных баз правительства Израиля' })}
+          {tr({ he: 'כל הנתונים מגיעים ישירות ממאגרי ממשלת ישראל בזמן אמת', en: 'All data is pulled in real time from official Israeli government databases', ru: 'Все данные берутся из официальных баз правительства Израиля', ar: AR.includesText })}
         </p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 14 }}>
           {features.map(f => (
@@ -354,7 +365,7 @@ export default function VehicleLookupLanding({ locale }: { locale: Locale }) {
       <div style={{ background: 'var(--surface)', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
         <div className="container" style={{ maxWidth: 760, padding: '40px 16px' }}>
           <h2 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: 28 }}>
-            {tr({ he: 'איך זה עובד?', en: 'How it works', ru: 'Как это работает' })}
+            {tr({ he: 'איך זה עובד?', en: 'How it works', ru: 'Как это работает', ar: AR.howTitle })}
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 20 }}>
             {steps.map(s => (
@@ -377,7 +388,7 @@ export default function VehicleLookupLanding({ locale }: { locale: Locale }) {
       {/* ── WHY CARISSUES ── */}
       <div className="container" style={{ maxWidth: 760, padding: '48px 16px 0' }}>
         <h2 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: 20 }}>
-          {tr({ he: 'למה CarIssues ולא אתרים אחרים?', en: 'Why CarIssues over other services?', ru: 'Почему CarIssues' })}
+          {tr({ he: 'למה CarIssues ולא אתרים אחרים?', en: 'Why CarIssues over other services?', ru: 'Почему CarIssues', ar: AR.whyTitle })}
         </h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
           {pick(locale, { he: [
@@ -390,7 +401,7 @@ export default function VehicleLookupLanding({ locale }: { locale: Locale }) {
             { icon: '🚫', title: 'No ads', desc: 'Clean interface - no pop-ups, no banner ads, no distractions' },
             { icon: '🔓', title: 'No registration', desc: 'No account needed, no personal details required' },
             { icon: '⚡', title: 'Instant results', desc: 'Data pulled directly from Ministry of Transport in seconds' },
-          ], ru: RU.why }).map(item => (
+          ], ru: RU.why, ar: AR.why }).map(item => (
             <div key={item.title} className="card" style={{ padding: '16px 18px', display: 'flex', gap: 12, alignItems: 'flex-start' }}>
               <span style={{ fontSize: 22, flexShrink: 0 }}>{item.icon}</span>
               <div>
@@ -405,7 +416,7 @@ export default function VehicleLookupLanding({ locale }: { locale: Locale }) {
       {/* ── FAQ ── */}
       <div className="container" style={{ maxWidth: 760, padding: '48px 16px 40px' }}>
         <h2 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: 28 }}>
-          {tr({ he: 'שאלות נפוצות', en: 'Frequently Asked Questions', ru: 'Частые вопросы' })}
+          {tr({ he: 'שאלות נפוצות', en: 'Frequently Asked Questions', ru: 'Частые вопросы', ar: AR.faqTitle })}
         </h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {faqs.map(({ q, a }) => (

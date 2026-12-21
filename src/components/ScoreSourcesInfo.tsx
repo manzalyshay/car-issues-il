@@ -6,8 +6,8 @@ import { labelForScoreSet, type ProReviewScoreSet } from '@/lib/proReviewScoreLa
 interface Props {
   sets: ProReviewScoreSet[] | null | undefined;
   isHe: boolean;
-  /** 'ru' on the /ru pilot pages (falls back to English data, never Hebrew). */
-  lang?: 'he' | 'en' | 'ru';
+  /** 'ru' / 'ar' on the pilot pages (falls back to English data, never Hebrew). */
+  lang?: 'he' | 'en' | 'ru' | 'ar';
 }
 
 const L = {
@@ -44,13 +44,24 @@ const L = {
     reliabilityCaveat: 'Долгосрочную надёжность и опыт владения эти тесты не измеряют.',
     notCovered: 'Не входит в эту оценку:',
   },
+  ar: {
+    aria: 'المصادر وعلامات اختبارات أخرى',
+    heading: 'علامات من اختبارات السيارات',
+    definition: 'علامات من مواقع اختبار خارجية تم التحقق منها يدويًا، وهي أحد العوامل التي تستند إليها العلامة أعلاه.',
+    single: 'اختبار واحد، وليس إجماعًا',
+    basedOn: (n: number) => `عدد الاختبارات: ${n}`,
+    sources: 'المصادر', close: 'إغلاق',
+    notKnown: 'ما ليس معروفًا',
+    reliabilityCaveat: 'هذه الاختبارات لا تقيس الموثوقية على المدى الطويل أو تجربة الامتلاك.',
+    notCovered: 'غير مشمول في هذه العلامة:',
+  },
 };
 
 export default function ScoreSourcesInfo({ sets, isHe, lang }: Props) {
-  const isRu = lang === 'ru';
-  const t = isRu ? L.ru : isHe ? L.he : L.en;
+  const noHebrew = lang === 'ru' || lang === 'ar';
+  const t = lang === 'ru' ? L.ru : lang === 'ar' ? L.ar : isHe ? L.he : L.en;
   // Russian pages show the English data; anything that only exists in Hebrew is left out
-  const noHe = (x: string | null) => (isRu && x && /[\u0590-\u05FF]/.test(x) ? null : x);
+  const noHe = (x: string | null) => (noHebrew && x && /[\u0590-\u05FF]/.test(x) ? null : x);
   const [hovering, setHovering] = useState(false);
   const [pinned, setPinned] = useState(false);
   const open = hovering || pinned;

@@ -36,9 +36,11 @@ const LocaleContext = createContext<LocaleContextType>({
   isDomainLocked: false,
 });
 
-export function LocaleProvider({ children, initialLocale }: {
+export function LocaleProvider({ children, initialLocale, arabic = false }: {
   children: React.ReactNode;
   initialLocale?: Locale;
+  /** The Arabic pilot (/ar) has no Locale of its own: shared components fall back to English, right to left. */
+  arabic?: boolean;
 }) {
   const [locale, setLocaleState] = useState<Locale>(initialLocale ?? 'he');
   const [isDomainLocked, setIsDomainLocked] = useState(!!initialLocale);
@@ -69,13 +71,13 @@ export function LocaleProvider({ children, initialLocale }: {
     } catch {}
   }, []);
 
-  const dir = locale === 'he' ? 'rtl' : 'ltr';
+  const dir = locale === 'he' || arabic ? 'rtl' : 'ltr';
 
   useEffect(() => {
-    document.documentElement.lang = locale;
+    document.documentElement.lang = arabic ? 'ar' : locale;
     document.documentElement.dir = dir;
     document.body.style.direction = dir;
-  }, [locale, dir]);
+  }, [locale, dir, arabic]);
 
   return (
     <LocaleContext.Provider value={{ locale, setLocale, t: uiStrings(locale), dir, isDomainLocked }}>

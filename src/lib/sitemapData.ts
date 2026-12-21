@@ -323,6 +323,8 @@ export async function ruSitemapEntries(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: `${HE_BASE}/ru`, lastModified: RU_PAGES_UPDATED, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${HE_BASE}/ru/vehicle-lookup`, lastModified: RU_PAGES_UPDATED, changeFrequency: 'weekly', priority: 0.9 },
+    // The one Arabic page (pilot)
+    { url: `${HE_BASE}/ar/vehicle-lookup`, lastModified: new Date('2026-12-21T12:00:00Z'), changeFrequency: 'weekly', priority: 0.9 },
     ...resolvePairs(makes, RU_COMPARE_PAIRS).map((p) => ({
       url: `${HE_BASE}/ru${p.path}`, lastModified: RU_PAGES_UPDATED, changeFrequency: 'weekly' as const, priority: 0.7,
     })),

@@ -204,6 +204,11 @@ export interface Vehicle {
   dbMatch: DbMatch | null;
 }
 
+/** Arabic keyboards can type ٠-٩ (or ۰-۹): turn them into 0-9 before reading a plate. */
+export function westernDigits(s: string): string {
+  return s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+}
+
 /** Detects the country from a raw plate string. */
 export function detectCountry(plate: string): 'il' | 'uk' | 'unknown' {
   const s = plate.replace(/[\s\-]/g, '');

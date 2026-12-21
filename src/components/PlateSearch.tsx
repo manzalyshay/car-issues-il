@@ -5,13 +5,14 @@ import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import type { Vehicle } from '@/lib/vehicleLookup';
-import { detectCountry } from '@/lib/vehicleLookup';
+import { detectCountry, westernDigits } from '@/lib/vehicleLookup';
 import { COLOR_EN, FUEL_EN, ORIGIN_EN, translateValue, normalizeOwnership } from '@/lib/vehicleLookupLabels';
+import { AR_SEARCH } from '@/lib/vehicleLookupAr';
 
 interface Props {
   isHe: boolean;
-  /** UI language when it isn't Hebrew/English: 'ru' on carissues.co.il/ru (isHe is false there). */
-  lang?: 'he' | 'en' | 'ru';
+  /** UI language when it isn't Hebrew/English: 'ru' on /ru, 'ar' on /ar (isHe is false there). */
+  lang?: 'he' | 'en' | 'ru' | 'ar';
   navigateOnSearch?: boolean;
   initialVehicle?: Vehicle | null;
   initialPlate?: string;
@@ -77,7 +78,9 @@ function slugToDisplay(slug: string): string {
 }
 
 export default function PlateSearch({ isHe, lang, navigateOnSearch, initialVehicle, initialPlate }: Props) {
-  const locale = lang ?? (isHe ? 'he' : 'en');
+  const isAr = lang === 'ar';
+  const locale = isAr ? 'en' : lang ?? (isHe ? 'he' : 'en');
+  const resultHref = (p: string) => (isAr ? `/ar/vehicle-lookup/${encodeURIComponent(p)}` : localHref(locale, `/vehicle-lookup/${encodeURIComponent(p)}`));
   const router                  = useRouter();
   const [plate, setPlate]       = useState(initialPlate ?? '');
   const [loading, setLoading]   = useState(false);
@@ -88,7 +91,7 @@ export default function PlateSearch({ isHe, lang, navigateOnSearch, initialVehic
   // Auto-focus on mount
   useEffect(() => { inputRef.current?.focus(); }, []);
 
-  const t = locale === 'ru' ? RU_STRINGS : isHe ? {
+  const labels = locale === 'ru' ? RU_STRINGS : isHe ? {
     placeholder: 'הזן מספר רכב',
     btn: 'בדוק רכב',
     loading: 'מחפש...',
@@ -159,6 +162,8 @@ export default function PlateSearch({ isHe, lang, navigateOnSearch, initialVehic
     taxExpired: 'Tax not paid',
     engine: 'Engine',
   };
+  // The Arabic page only searches (navigateOnSearch): it never shows the inline result card
+  const t = isAr ? { ...labels, ...AR_SEARCH } : labels;
 
   async function search(e: React.FormEvent) {
     e.preventDefault();
@@ -176,7 +181,7 @@ export default function PlateSearch({ isHe, lang, navigateOnSearch, initialVehic
       // data loads, and handles not-found itself (no double wait).
       setLoading(true);
       window.dispatchEvent(new Event('carissues:nav-start'));
-      router.push(localHref(locale, `/vehicle-lookup/${encodeURIComponent(cleaned)}`));
+      router.push(resultHref(cleaned));
       return;
     }
     setLoading(true);
@@ -189,7 +194,7 @@ export default function PlateSearch({ isHe, lang, navigateOnSearch, initialVehic
         setError(res.status === 404 ? t.notFound : res.status === 400 ? t.invalidInput : t.apiError);
       } else if (d.vehicle) {
         if (navigateOnSearch) {
-          router.push(localHref(locale, `/vehicle-lookup/${encodeURIComponent(cleaned)}`));
+          router.push(resultHref(cleaned));
         } else {
           setVehicle(d.vehicle);
         }
@@ -266,7 +271,7 @@ export default function PlateSearch({ isHe, lang, navigateOnSearch, initialVehic
             ref={inputRef}
             className="input-in-box"
             value={plate}
-            onChange={e => setPlate(e.target.value.toUpperCase())}
+            onChange={e => setPlate(westernDigits(e.target.value).toUpperCase())}
             placeholder={t.placeholder}
             inputMode={detectedCountry === 'uk' ? 'text' : 'numeric'}
             maxLength={10}

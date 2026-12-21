@@ -14,7 +14,7 @@ export function withoutPlate(url: string): string {
 
 /** The goal event for a link clicked on a plate result page, or null for any other link. */
 export function plateClickEvent(href: string): string | null {
-  const path = href.replace(/^https?:\/\/[^/]+/, '').replace(/^\/ru(?=\/)/, '');
+  const path = href.replace(/^https?:\/\/[^/]+/, '').replace(/^\/(ru|ar)(?=\/)/, '');
   if (/^\/cars\/compare\//.test(path)) return 'plate_to_compare';
   if (/^\/cars\/[^/]+\/[^/#?]+#write-review$/.test(path)) return 'plate_to_review';
   if (/^\/cars\/[^/]+\/[^/]+/.test(path)) return 'plate_to_model';
