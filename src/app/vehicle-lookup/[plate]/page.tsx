@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
-import { bannerImages, carShareImages } from '@/lib/ogShare';
+import { bannerImages, carShareImages, carSharePhoto } from '@/lib/ogShare';
 import { lookupVehicle, detectCountry } from '@/lib/vehicleLookup';
 import { lookupUkVehicle } from '@/lib/vehicleLookupUk';
 import { getModelInfo } from '@/lib/modelInfo';
@@ -98,6 +98,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         : (isHe ? (recalls === 1 ? 'ריקול פתוח אחד' : `${recalls} ריקולים פתוחים`) : `${recalls} open recall${recalls === 1 ? '' : 's'}`),
   ].filter(Boolean).join(' · ');
 
+  const shareImages = await carShareImages(v.dbMatch, isHe ? 'he' : 'en', `${shareName}${yearStr}`, 'plate');
+  // A model photo, not this car: say so, as the page does under the same photo
+  const photoNote = shareImages[0]?.url.startsWith('/og/') ? null : (isHe ? 'תמונה להמחשה' : 'Illustrative photo');
+
   return {
     title: isHe
       ? `${name}${yearStr} - בדיקת רכב ${displayPlate}`
@@ -108,9 +112,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: { canonical: `${base}/vehicle-lookup/${plate}`, languages: langs },
     openGraph: {
       title: `${shareName}${yearStr} - ${displayPlate}`,
-      description: shareFacts,
+      description: [shareFacts, photoNote].filter(Boolean).join(' · '),
       url: `${base}/vehicle-lookup/${plate}`,
-      images: await carShareImages(v.dbMatch, isHe ? 'he' : 'en', `${shareName}${yearStr}`, 'plate'),
+      images: shareImages,
     },
   };
 }
@@ -122,9 +126,12 @@ export default async function VehiclePlatePage({ params }: Props) {
   const base = getBaseUrl(locale);
   const result = await lookupByPlate(plate);
   const dbMatch = result.status === 'found' ? result.vehicle.dbMatch : null;
-  const modelInfo = dbMatch
+  const baseModelInfo = dbMatch
     ? await getModelInfo(dbMatch.makeSlug, dbMatch.modelSlug, locale, dbMatch.year, result.status === 'found' ? result.vehicle.fuel : null).catch(() => null)
     : null;
+  // The photo next to the car is the one its share preview shows (front view, closest year)
+  const sharePhoto = baseModelInfo && dbMatch ? await carSharePhoto(dbMatch) : null;
+  const modelInfo = baseModelInfo && sharePhoto ? { ...baseModelInfo, leadingImageUrl: sharePhoto.url } : baseModelInfo;
 
   const jsonLd = {
     '@context': 'https://schema.org',

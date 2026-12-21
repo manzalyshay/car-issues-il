@@ -25,9 +25,14 @@ export async function carShareImages(
   fallback: keyof typeof BANNERS = 'default',
 ): Promise<ShareImage[]> {
   if (!car) return bannerImages(fallback, locale);
-  const photo = (car.year ? await getOgImage(car.makeSlug, car.modelSlug, car.year).catch(() => null) : null)
-    ?? await getOgImage(car.makeSlug, car.modelSlug).catch(() => null);
+  const photo = await carSharePhoto(car);
   return photo ? [{ ...photo, alt }] : bannerImages(fallback, locale);
+}
+
+/** The photo a share preview of this car shows, so a page can show the same one. */
+export async function carSharePhoto(car: { makeSlug: string; modelSlug: string; year?: number | null }) {
+  return (car.year ? await getOgImage(car.makeSlug, car.modelSlug, car.year).catch(() => null) : null)
+    ?? await getOgImage(car.makeSlug, car.modelSlug).catch(() => null);
 }
 
 /** First model of the make that has a photo (tries a few), else a banner. */

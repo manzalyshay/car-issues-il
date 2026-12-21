@@ -3,7 +3,7 @@ import { cache } from 'react';
 import { lookupVehicle, detectCountry } from '@/lib/vehicleLookup';
 import { lookupUkVehicle } from '@/lib/vehicleLookupUk';
 import { getModelInfo } from '@/lib/modelInfo';
-import { bannerImages, carShareImages } from '@/lib/ogShare';
+import { bannerImages, carShareImages, carSharePhoto } from '@/lib/ogShare';
 import { fuelRu, colorRu } from '@/lib/vehicleLookupRu';
 import VehicleLookupClient from '@/components/VehicleLookupClient';
 
@@ -41,11 +41,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const year = v.year ? ` ${v.year}` : '';
   const km = v.odometer ? ` Пробег ${v.odometer.toLocaleString('ru-RU')} км.` : '';
   const dmg = v.hasAccident === true ? ' Зарегистрировано повреждение.' : v.hasAccident === false ? ' Повреждений не зарегистрировано.' : '';
+  const shareImages = await carShareImages(v.dbMatch, 'ru', `${name}${year}`, 'plate');
+  const photoNote = shareImages[0]?.url.startsWith('/og/') ? null : 'фото для иллюстрации';
   return {
     title: { absolute: `${name}${year} — проверка по номеру ${display} | CarIssues` },
     description: `Автомобиль ${display}: ${name}${year}. Топливо: ${fuelRu(v.fuel)}. Цвет: ${colorRu(v.color)}.${km}${dmg} Техосмотр и история владения.`,
     alternates: { canonical: url, languages },
-    openGraph: { title: `${name}${year} — ${display}`, description: [v.odometer ? `${v.odometer.toLocaleString('ru-RU')} км` : null, fuelRu(v.fuel), 'техосмотр, владельцы, отзывы'].filter(Boolean).join(' · '), url, locale: 'ru_IL', images: await carShareImages(v.dbMatch, 'ru', `${name}${year}`, 'plate') },
+    openGraph: { title: `${name}${year} — ${display}`, description: [v.odometer ? `${v.odometer.toLocaleString('ru-RU')} км` : null, fuelRu(v.fuel), 'техосмотр, владельцы, отзывы', photoNote].filter(Boolean).join(' · '), url, locale: 'ru_IL', images: shareImages },
   };
 }
 
@@ -54,9 +56,12 @@ export default async function RuVehiclePlatePage({ params }: Props) {
   const result = await lookupByPlate(plate);
   const m = result.status === 'found' ? result.vehicle.dbMatch : null;
   // English model info: Latin names and English problem titles, never Hebrew on this page
-  const modelInfo = m
+  const baseModelInfo = m
     ? await getModelInfo(m.makeSlug, m.modelSlug, 'en', m.year, result.status === 'found' ? result.vehicle.fuel : null).catch(() => null)
     : null;
+  // The photo next to the car is the one its share preview shows (front view, closest year)
+  const sharePhoto = baseModelInfo && m ? await carSharePhoto(m) : null;
+  const modelInfo = baseModelInfo && sharePhoto ? { ...baseModelInfo, leadingImageUrl: sharePhoto.url } : baseModelInfo;
 
   const jsonLd = {
     '@context': 'https://schema.org',
