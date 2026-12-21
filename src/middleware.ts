@@ -42,6 +42,22 @@ function notFoundResponse(isEnHost: boolean): NextResponse {
   });
 }
 
+// Retired trim pages on carissues.co.il, answered 410 Gone. Each one's D1 car_trims row
+// no longer exists, so the trim page called notFound(), which is streamed with HTTP 200
+// (see the model check below). Add a path only with a note on why it was retired.
+// - giulietta/trim/veloce: an undated hand-entered "Veloce" row (1742 cc, 150 hp, wrong
+//   for the 1750 TBi) that the auto.co.il sync replaced with dated rows. The Ministry of
+//   Transport catalogue (data.gov.il) lists the Israeli Giulietta Veloce only for 2018-2019
+//   (940FXR11, 1742 cc, 240 hp) and has no 2020 Israeli Giulietta, so it is not restored.
+const RETIRED_HE_PATHS = new Set([
+  '/cars/alfa-romeo/giulietta/trim/veloce',
+]);
+
+function goneResponse(): NextResponse {
+  const html = `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>הדף הוסר | CarIssues</title><meta name="robots" content="noindex"></head><body style="font-family:Heebo,Arial,sans-serif;text-align:center;padding:80px 20px;color:#1c2733"><div style="font-size:4rem;margin-bottom:16px">🚗</div><h1 style="font-size:1.8rem;font-weight:900;margin-bottom:12px">410 - הדף הוסר</h1><p style="color:#6b7a8c;margin-bottom:24px">הדף שחיפשת הוסר מהאתר.</p><a href="/" style="color:#1b4f8a;font-weight:700;text-decoration:none">חזרה לדף הבית</a></body></html>`;
+  return new NextResponse(html, { status: 410, headers: { 'content-type': 'text/html; charset=utf-8' } });
+}
+
 type Makes = Awaited<ReturnType<typeof getAllMakes>>;
 
 /** Resolve a make/model slug pair against the catalog. Hyphen-insensitive fallback for guessed slugs. */
@@ -86,6 +102,8 @@ export async function middleware(req: NextRequest) {
       { status: 301 }
     );
   }
+
+  if (isHeHost && RETIRED_HE_PATHS.has(pathname)) return goneResponse();
 
   // ── Russian pilot (/ru) ─────────────────────────────────────────────────────
   // Path-based third language on carissues.co.il only (docs/ru-pilot-plan.md). The
