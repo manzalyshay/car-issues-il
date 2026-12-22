@@ -20,11 +20,12 @@ interface CarData {
   modelUid: string | null;
 }
 
-function CarSelector({ value, onChange, options, label }: {
+function CarSelector({ value, onChange, options, label, error }: {
   value: CarOption | null;
   onChange: (v: CarOption | null) => void;
   options: CarOption[];
   label: string;
+  error?: string;
 }) {
   const { locale, t } = useLocale();
   const cmp = t.comparePage;
@@ -74,7 +75,10 @@ function CarSelector({ value, onChange, options, label }: {
         <option value="">{cmp.selectModel}</option>
         {models.map(o => <option key={o.modelSlug} value={o.modelSlug}>{locale === 'en' ? o.modelEn : `${o.modelHe} (${o.modelEn})`}</option>)}
       </select>
-      {value && (
+      {error && (
+        <div role="alert" style={{ marginTop: 12, fontSize: '0.8125rem', fontWeight: 600, color: '#dc2626' }}>{error}</div>
+      )}
+      {value && !error && (
         <div style={{ marginTop: 12, padding: '8px 12px', background: 'var(--bg-muted)', borderRadius: 8, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
           ✓ {locale === 'en' ? `${value.makeEn} ${value.modelEn}` : `${value.makeHe} ${value.modelHe}`}
         </div>
@@ -115,6 +119,11 @@ function ComparePageInner({ showHeader = true }: { showHeader?: boolean }) {
   const [options, setOptions]   = useState<CarOption[]>([]);
   const [car1, setCar1]         = useState<CarOption | null>(null);
   const [car2, setCar2]         = useState<CarOption | null>(null);
+  // Side picked last: the one asked to change when both sides hold the same model
+  const [lastPicked, setLastPicked] = useState<1 | 2>(2);
+  const pickCar1 = (o: CarOption | null) => { setCar1(o); if (o) setLastPicked(1); };
+  const pickCar2 = (o: CarOption | null) => { setCar2(o); if (o) setLastPicked(2); };
+  const sameModel = !!car1 && !!car2 && car1.makeSlug === car2.makeSlug && car1.modelSlug === car2.modelSlug;
   const [data1, setData1]       = useState<CarData | null>(null);
   const [data2, setData2]       = useState<CarData | null>(null);
   const [loading1, setLoading1] = useState(false);
@@ -205,15 +214,16 @@ function ComparePageInner({ showHeader = true }: { showHeader?: boolean }) {
   useEffect(() => { if (car1) loadCar(car1, setData1, setLoading1); else setData1(null); }, [car1, loadCar]);
   useEffect(() => { if (car2) loadCar(car2, setData2, setLoading2); else setData2(null); }, [car2, loadCar]);
 
-  // When both cars are selected, redirect to the rich static compare page
+  // When two different models are selected, redirect to the rich static compare page.
+  // The same model twice stays here: that URL redirects to the model page.
   useEffect(() => {
-    if (car1 && car2) {
+    if (car1 && car2 && !sameModel) {
       const [s1, s2] = [`${car1.makeSlug}/${car1.modelSlug}`, `${car2.makeSlug}/${car2.modelSlug}`].sort();
       router.push(`/cars/compare/${s1}/${s2}`);
     }
-  }, [car1, car2, router]);
+  }, [car1, car2, sameModel, router]);
 
-  const showComparison = data1 && data2;
+  const showComparison = data1 && data2 && !sameModel;
 
   return (
     <div style={{ padding: showHeader ? '32px 0 80px' : '0 0 28px' }}>
@@ -241,9 +251,9 @@ function ComparePageInner({ showHeader = true }: { showHeader?: boolean }) {
 
         {/* Selectors */}
         <div className="cmp-selector-row" style={{ display: 'flex', gap: 16, flexWrap: 'nowrap', marginBottom: 32, alignItems: 'stretch' }}>
-          <CarSelector value={car1} onChange={setCar1} options={options} label={cmp.car1Label} />
+          <CarSelector value={car1} onChange={pickCar1} options={options} label={cmp.car1Label} error={sameModel && lastPicked === 1 ? cmp.sameModel : undefined} />
           <div className="cmp-vs-label" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem', fontWeight: 900, color: 'var(--text-muted)', flexShrink: 0, minWidth: 36 }}>VS</div>
-          <CarSelector value={car2} onChange={setCar2} options={options} label={cmp.car2Label} />
+          <CarSelector value={car2} onChange={pickCar2} options={options} label={cmp.car2Label} error={sameModel && lastPicked === 2 ? cmp.sameModel : undefined} />
         </div>
 
         {/* Comparison */}

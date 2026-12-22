@@ -228,7 +228,7 @@ export default async function HomePage({ locale }: { locale: Locale }) {
     getTopRanked(3).catch(() => []),
     getRecentReviews(3, locale).catch(() => []),
     getTickerItems().catch(() => []),
-    getLatestNews(12, 0, locale).catch(() => []),
+    getLatestNews(4, 0, locale).catch(() => []),
     dbFirst<{ count: number }>('SELECT COUNT(*) AS count FROM reviews').then(r => r?.count ?? 0).catch(() => 0),
     countRecalls(),
     getHomeIssues(locale === 'en' ? 'en' : 'he').catch(() => []),
@@ -237,10 +237,8 @@ export default async function HomePage({ locale }: { locale: Locale }) {
   // Client component props get serialized into the page HTML - strip the other
   // locale's title/body so it never leaks into the page source. On the English
   // site also drop outlet-identifying fields (source, original_url) - DB-only.
-  // Articles with no usable photo are not shown at all (no text-only cards).
-  const newsWithImages = news
-    .filter((n) => n.image_url && !n.image_url.includes('motor1.com') && !n.image_url.includes('hearstapps.com'))
-    .slice(0, 4);
+  // Articles with no usable photo are not shown at all (getLatestNews leaves them out).
+  const newsWithImages = news.slice(0, 4);
   // href is computed before stripping: newsPath() slugs from title_en, which the
   // Hebrew payload drops - without it links fall back to /news/car-news-<id> and 308.
   const newsForClient = newsWithImages.map((n) => (locale === 'he'

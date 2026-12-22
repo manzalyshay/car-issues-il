@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { rememberLanguageOnClick } from '@/lib/languageSwitch';
 
 const DISMISS_COOKIE = 'en_banner_dismissed';
 
@@ -29,8 +30,8 @@ export default function EnglishVersionBanner() {
 
   if (!show) return null;
 
-  // Same codebase serves both hosts, so every co.il path has an English twin on .net.
-  const href = `https://en.carissues.co.il${pathname && pathname !== '/' ? pathname : '/'}?clang=1`;
+  // Same codebase serves both hosts, so every co.il path has an English twin on en.
+  const href = `https://en.carissues.co.il${pathname && pathname !== '/' ? pathname : '/'}`;
 
   function dismiss() {
     document.cookie = `${DISMISS_COOKIE}=1;path=/;max-age=${60 * 60 * 24 * 180};samesite=lax`;
@@ -49,7 +50,7 @@ export default function EnglishVersionBanner() {
       }}
     >
       <span>Looking for English?</span>
-      <a href={href} rel="nofollow" lang="en" hrefLang="en" style={{ color: '#93c5fd', fontWeight: 700, textDecoration: 'underline' }}>
+      <a href={href} onClick={rememberLanguageOnClick} lang="en" hrefLang="en" style={{ color: '#93c5fd', fontWeight: 700, textDecoration: 'underline' }}>
         English version → en.carissues.co.il
       </a>
       <button

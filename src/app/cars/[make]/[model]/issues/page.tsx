@@ -5,6 +5,7 @@ import { getReviewsForModel } from '@/lib/reviewsDb';
 import { getRecallsForPage } from '@/lib/recallsForPage';
 import { summarizeIlRecalls, buildIssuesDescription } from '@/lib/issuesSummary';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
+import { carShareImages } from '@/lib/ogShare';
 import ModelPageView from '../ModelPageView';
 
 export const revalidate = 86400;
@@ -72,6 +73,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         ? `Recalls and common issues - ${make.nameEn} ${model.nameEn}`
         : `תקלות, ריקולים וחסרונות - ${make.nameHe} ${model.nameHe}`,
       url,
+      images: await carShareImages({ makeSlug, modelSlug }, isEn ? 'en' : 'he', `${make.nameEn} ${model.nameEn}`),
     },
   };
 }

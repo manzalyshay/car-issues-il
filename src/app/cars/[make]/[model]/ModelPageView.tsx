@@ -6,7 +6,7 @@ import { getReviewsForModel, getAverageRating } from '@/lib/reviewsDb';
 import ReviewNudge from '@/components/ReviewNudge';
 import { findCarModel } from '@/lib/sketchfab';
 import { getExpertReviews } from '@/lib/expertReviews';
-import { getTrimSpecs } from '@/lib/trimSpecsDb';
+import { getTrimSpecs, getReviewTrimsByYear } from '@/lib/trimSpecsDb';
 import { getImportEstimate, importEstimateText } from '@/lib/importEstimate';
 import EstimatedPrice from '@/components/EstimatedPrice';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
@@ -38,6 +38,8 @@ import { getAiScore } from '@/lib/aiScore';
 import { getProReviewScoreSets, scoreSetsForPageYear } from '@/lib/proReviewScores';
 import { ownerAggregateRating } from '@/lib/ownerRating';
 import MakeServiceBox from '@/components/MakeServiceBox';
+import { getKnownIssues } from '@/lib/knownIssuesDb';
+import KnownIssuesSection from './KnownIssuesSection';
 import { MAKE_SERVICE_INFO } from '@/data/make-service-info';
 import { getModelTimeline } from '@/lib/modelTimeline';
 import { isDevEnvironment } from '@/lib/devEnv';
@@ -115,6 +117,8 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
     Promise.all(similarModels.map(({ makeSlug: ms, model: m }) => getImagesForCar(ms, m.slug).catch(() => []))),
   ]);
   // Most-searched comparisons first, rather than the first models in catalogue order.
+  // Reported faults (known_issues), shown at the top of the issues tab.
+  const knownIssues = await getKnownIssues(makeSlug, modelSlug, 40).catch(() => []);
   const comparePairs = comparePairsForModel(await getAllMakes().catch(() => []), makeSlug, modelSlug, 6);
   const expertReview = expertReviewsList[0] ?? null;
   const curatedModelData = expertReview?.curatedModelData ?? null;
@@ -150,6 +154,8 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
   // ReviewList already hides Hebrew-only reviews on EN (no bodyEn) and shows the
   // translated text/an anonymized author - but the raw Hebrew title/body/author
   // still rode along in the client payload regardless. Strip it at the source.
+  // Trims per model year for the review form (a 2019 owner sees only 2019 versions).
+  const reviewTrimsByYear = isEn ? undefined : await getReviewTrimsByYear(makeSlug, modelSlug);
   const reviewsForClient = isEn
     ? allReviews.filter(r => r.bodyEn).map(r => ({
         ...r,
@@ -400,6 +406,9 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
         recallsIntro={recallsIntro}
         articleFindings={articleFindings}
         timeline={timeline}
+        issuesTop={knownIssues.length > 0
+          ? <KnownIssuesSection issues={knownIssues} makeName={makeName} modelName={modelName} isEn={isEn} />
+          : undefined}
         safetyHe={safetyHeForClient}
         techComfortHe={techComfortHeForClient}
       >
@@ -458,6 +467,7 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
             modelSlug={modelSlug}
             years={model.years}
             trims={isEn ? undefined : model.trims}
+            trimsByYear={isEn ? undefined : reviewTrimsByYear}
             initialReviews={reviewsForClient}
           />
         </div>

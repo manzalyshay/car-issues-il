@@ -5,6 +5,7 @@ import StarRating from './StarRating';
 import type { Review } from '@/data/reviews';
 import { useAuth, displayName } from '@/lib/authContext';
 import { useLocale } from '@/lib/localeContext';
+import { trackEvent } from '@/lib/analytics';
 
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
 
@@ -23,7 +24,8 @@ interface Props {
   modelSlug: string;
   year?: number;           // if omitted, a year selector is shown
   years?: number[];        // available years for selector
-  trims?: string[];        // sub-model options from DB
+  trims?: string[];        // sub-model options from DB (not year-specific)
+  trimsByYear?: Record<number, string[]>; // when given, only the chosen year's trims are offered
   initialRating?: number;  // pre-selected star rating (from star picker before form)
   onSuccess: (review: Review) => void;
 }
@@ -50,7 +52,7 @@ function newSubmitKey(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-export default function ReviewForm({ makeSlug, modelSlug, year: yearProp, years, trims, initialRating, onSuccess }: Props) {
+export default function ReviewForm({ makeSlug, modelSlug, year: yearProp, years, trims, trimsByYear, initialRating, onSuccess }: Props) {
   const { user } = useAuth();
   const { t, locale } = useLocale();
   const rf = t.reviewForm;
@@ -110,6 +112,8 @@ export default function ReviewForm({ makeSlug, modelSlug, year: yearProp, years,
   }, [user]);
 
   const year = yearProp ?? (selectedYear !== '' ? selectedYear : undefined);
+  // Year-specific trims when we have them (no year chosen yet -> no list); otherwise the model-wide list.
+  const trimOptions = trimsByYear ? (year ? trimsByYear[year] ?? [] : []) : (trims ?? []);
 
   const effectiveName = user ? displayName(user) : authorName;
 
@@ -173,6 +177,7 @@ export default function ReviewForm({ makeSlug, modelSlug, year: yearProp, years,
       const data = await resp.json();
       submitKey.current = ''; // the next review from this form is a new submission
       setSuccess(true);
+      trackEvent('review_submitted', { car: `${makeSlug}/${modelSlug}` });
       onSuccess(data.review);
       setAuthorName(''); setTitle(''); setBody(''); setMileage(''); setSubModel('');
       setRating(5); setCategory('general'); setImages([]);
@@ -210,7 +215,7 @@ export default function ReviewForm({ makeSlug, modelSlug, year: yearProp, years,
           <label style={labelStyle}>{rf.yearLabel} <span style={{ color: 'var(--accent)' }}>{rf.required}</span></label>
           <select
             value={selectedYear}
-            onChange={(e) => setSelectedYear(e.target.value ? Number(e.target.value) : '')}
+            onChange={(e) => { setSelectedYear(e.target.value ? Number(e.target.value) : ''); setSubModel(''); }}
             style={{ ...inputStyle, cursor: 'pointer' }}
             required
           >
@@ -221,7 +226,7 @@ export default function ReviewForm({ makeSlug, modelSlug, year: yearProp, years,
       )}
 
       {/* Sub-model / trim */}
-      {trims && trims.length > 0 && (
+      {trimOptions.length > 0 && (
         <div style={{ marginBottom: 16 }}>
           <label style={labelStyle}>{rf.trimLabel} <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>{rf.trimOptional}</span></label>
           <select
@@ -230,7 +235,7 @@ export default function ReviewForm({ makeSlug, modelSlug, year: yearProp, years,
             style={{ ...inputStyle, cursor: 'pointer' }}
           >
             <option value="">{rf.selectTrim}</option>
-            {trims.map((trim) => <option key={trim} value={trim}>{trim}</option>)}
+            {trimOptions.map((trim) => <option key={trim} value={trim}>{trim}</option>)}
           </select>
         </div>
       )}

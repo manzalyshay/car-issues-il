@@ -357,6 +357,7 @@ export const translations = {
       selectSecond: 'בחר רכב שני להשוואה',
       selectBoth: 'בחר שני רכבים כדי להשוות ביניהם',
       popularPairs: 'השוואות פופולריות',
+      sameModel: 'הדגם הזה כבר נבחר. יש לבחור דגם אחר.',
     },
     yearPage: {
       yearSummaryBadge: 'סיכום שנת',
@@ -915,6 +916,7 @@ export const translations = {
       selectSecond: 'Select a second car to compare',
       selectBoth: 'Select two cars to compare them',
       popularPairs: 'Popular Comparisons',
+      sameModel: 'This model is already selected. Choose a different one.',
     },
     yearPage: {
       yearSummaryBadge: 'Summary for',
@@ -1148,7 +1150,7 @@ export type Translations = {
   profilePage: { loginRequired: string; loginBody: string; backHome: string; home: string; breadcrumb: string; save: string; cancel: string; editNameTitle: string; reviewsLabel: string; avgLabel: string; myReviews: string; loadingReviews: string; noReviews: string; findCar: string; km: string; foundHelpful: string };
   yearPage: { yearSummaryBadge: string; generalSummaryBadge: string; reviews: string; loading: string; generatingSummary: string; tabReviews: string; tabVideos: string; tabImages: string; closeForm: string; writeReview: string; searchPlaceholder: string; noMatches: string; matchesSuffix: string; emptyTitle: string; emptyBody: string };
   issuesPage: { title: string; breadcrumb: string; titleSuffix: string; basedOn: string; ownerReviews: string; reportedIssues: string; pros: string; aiAnalysis: string; repairCosts: string; pricesNote: string; allRepairCosts: string; ownersSay: string; carOwner: string; backTo: string; addReview: string };
-  comparePage: { title: string; breadcrumb: string; subtitle: string; car1Label: string; car2Label: string; selectMake: string; selectModel: string; loading: string; overallScores: string; aiScore: string; userRating: string; reviews: string; ownerRating: string; pros: string; cons: string; noData: string; aiSummary: string; israeliReviews: string; globalReviews: string; noSummary: string; fullModelPage: string; selectSecond: string; selectBoth: string; popularPairs: string };
+  comparePage: { title: string; breadcrumb: string; subtitle: string; car1Label: string; car2Label: string; selectMake: string; selectModel: string; loading: string; overallScores: string; aiScore: string; userRating: string; reviews: string; ownerRating: string; pros: string; cons: string; noData: string; aiSummary: string; israeliReviews: string; globalReviews: string; noSummary: string; fullModelPage: string; selectSecond: string; selectBoth: string; popularPairs: string; sameModel: string };
   tcoPage: { title: string; subtitle: string; carDetails: string; category: string; categories: Record<string, string>; fuelType: string; fuelTypes: Record<string, string>; carPrice: string; carAge: string; kmYear: string; consumption: string; consumptionEv: string; annualCosts: string; insurance: string; service: string; registration: string; period: string; summary: string; totalYears: string; monthlyAvg: string; fuelYear: string; deprYear1: string; tableTitle: string; tableHeaders: readonly string[]; yearRow: string; footnote: string; repairCostsLink: string; compareCta: string; repairsCta: string };
   repairsPage: { title: string; subtitle: string; home: string; breadcrumb: string; commonTitle: string; fullTitle: string; recentTitle: string; ctaTitle: string; ctaBody: string; ctaBtn: string; appliesAll: string; appliesFamily: string; appliesSuv: string; sourceLabel: string; laborNote: string; categories: Record<string, string>; workshopTypes: Record<string, string> };
 };

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAllMakes } from './lib/carsDb';
 import { RU_COMPARE_PATHS } from './data/ru-compare-pairs';
 import { legacyHostRedirect, EN_HOST } from './lib/legacyHost';
+import { crawlerCleanSearch } from './lib/crawlerUrl';
 
 const HE_HOST = 'carissues.co.il';
 // Cookie name set when user explicitly toggles language - prevents geo-redirect loop
@@ -35,11 +36,33 @@ function ruNotFoundResponse(): NextResponse {
   return new NextResponse(html, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } });
 }
 
+/** The same for /ar paths other than the plate check. */
+function arNotFoundResponse(): NextResponse {
+  const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>الصفحة غير موجودة | CarIssues</title><meta name="robots" content="noindex"></head><body style="font-family:Rubik,Arial,sans-serif;text-align:center;padding:80px 20px;color:#1c2733"><div style="font-size:4rem;margin-bottom:16px">🚗</div><h1 style="font-size:1.8rem;font-weight:800;margin-bottom:12px">404 - الصفحة غير موجودة</h1><p style="color:#6b7a8c;margin-bottom:24px">يتوفر بالعربية حاليًا فحص السيارة حسب الرقم فقط.</p><a href="/ar/vehicle-lookup" style="color:#1b4f8a;font-weight:700;text-decoration:none">فحص سيارة حسب الرقم</a></body></html>`;
+  return new NextResponse(html, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } });
+}
+
 function notFoundResponse(isEnHost: boolean): NextResponse {
   return new NextResponse(notFoundHtml(isEnHost), {
     status: 404,
     headers: { 'content-type': 'text/html; charset=utf-8' },
   });
+}
+
+// Retired trim pages on carissues.co.il, answered 410 Gone. Each one's D1 car_trims row
+// no longer exists, so the trim page called notFound(), which is streamed with HTTP 200
+// (see the model check below). Add a path only with a note on why it was retired.
+// - giulietta/trim/veloce: an undated hand-entered "Veloce" row (1742 cc, 150 hp, wrong
+//   for the 1750 TBi) that the auto.co.il sync replaced with dated rows. The Ministry of
+//   Transport catalogue (data.gov.il) lists the Israeli Giulietta Veloce only for 2018-2019
+//   (940FXR11, 1742 cc, 240 hp) and has no 2020 Israeli Giulietta, so it is not restored.
+const RETIRED_HE_PATHS = new Set([
+  '/cars/alfa-romeo/giulietta/trim/veloce',
+]);
+
+function goneResponse(): NextResponse {
+  const html = `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>הדף הוסר | CarIssues</title><meta name="robots" content="noindex"></head><body style="font-family:Heebo,Arial,sans-serif;text-align:center;padding:80px 20px;color:#1c2733"><div style="font-size:4rem;margin-bottom:16px">🚗</div><h1 style="font-size:1.8rem;font-weight:900;margin-bottom:12px">410 - הדף הוסר</h1><p style="color:#6b7a8c;margin-bottom:24px">הדף שחיפשת הוסר מהאתר.</p><a href="/" style="color:#1b4f8a;font-weight:700;text-decoration:none">חזרה לדף הבית</a></body></html>`;
+  return new NextResponse(html, { status: 410, headers: { 'content-type': 'text/html; charset=utf-8' } });
 }
 
 type Makes = Awaited<ReturnType<typeof getAllMakes>>;
@@ -87,6 +110,14 @@ export async function middleware(req: NextRequest) {
     );
   }
 
+  if (isHeHost && RETIRED_HE_PATHS.has(pathname)) return goneResponse();
+
+  // A mistyped Russian address: "ru" was read as a licence plate and rendered an empty result.
+  if (/^\/vehicle-lookup\/ru\/?$/.test(pathname)) {
+    const url = isLocalhost ? new URL('/ru/vehicle-lookup', req.url) : `https://${HE_HOST}/ru/vehicle-lookup`;
+    return NextResponse.redirect(url, { status: 301 });
+  }
+
   // ── Russian pilot (/ru) ─────────────────────────────────────────────────────
   // Path-based third language on carissues.co.il only (docs/ru-pilot-plan.md). The
   // x-locale request header tells the root layout to render lang="ru" dir="ltr" with
@@ -117,6 +148,21 @@ export async function middleware(req: NextRequest) {
     }
     const requestHeaders = new Headers(req.headers);
     requestHeaders.set('x-locale', 'ru');
+    return NextResponse.next({ request: { headers: requestHeaders } });
+  }
+
+  // ── Arabic pilot (/ar) ──────────────────────────────────────────────────────
+  // Only the plate check exists in Arabic, on carissues.co.il. Same x-locale mechanism as /ru.
+  if (pathname === '/ar' || pathname.startsWith('/ar/')) {
+    if (isEnHost) return NextResponse.redirect(`https://${HE_HOST}${pathname}${req.nextUrl.search}`, { status: 301 });
+    if (/^\/ar\/?$/.test(pathname)) {
+      const url = req.nextUrl.clone();
+      url.pathname = '/ar/vehicle-lookup';
+      return NextResponse.redirect(url, { status: 302 }); // temporary: a home page may come later
+    }
+    if (!/^\/ar\/vehicle-lookup(\/[^/]+)?\/?$/.test(pathname)) return arNotFoundResponse();
+    const requestHeaders = new Headers(req.headers);
+    requestHeaders.set('x-locale', 'ar');
     return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
@@ -223,11 +269,11 @@ export async function middleware(req: NextRequest) {
   // Never redirect crawlers / AI agents / SEO tools - they see the page they requested
   const ua = req.headers.get('user-agent') ?? '';
   if (!ua || BOT_UA.test(ua)) {
-    // ?clang=1 only sets the visitor's language cookie. Google indexed ~40 such duplicates;
-    // send crawlers to the clean URL so they fold into the canonical page.
-    if (searchParams.has('clang')) {
+    // ?clang= and ?tab= duplicates: send crawlers to the clean URL so they fold into the canonical page.
+    const cleanSearch = crawlerCleanSearch(pathname, req.nextUrl.search);
+    if (cleanSearch !== null) {
       const clean = req.nextUrl.clone();
-      clean.searchParams.delete('clang');
+      clean.search = cleanSearch;
       return NextResponse.redirect(clean, { status: 301 });
     }
     return NextResponse.next();

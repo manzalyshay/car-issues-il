@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { getAllMakes, getMakeBySlug, getCategoryLabel } from '@/lib/carsDb';
 import MakeLogo from '@/components/MakeLogo';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
+import { makeShareImages } from '@/lib/ogShare';
 import { translations } from '@/lib/translations';
 
 interface Props { params: Promise<{ make: string }> }
@@ -41,6 +42,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: isEn ? `${make.nameEn} | CarIssues` : `${make.nameHe} | CarIssues IL`,
       description: isEn ? `${make.nameEn} models, issues & owner reviews` : `בעיות ב${make.nameHe}`,
       url,
+      images: await makeShareImages(make, isEn ? 'en' : 'he'),
     },
   };
 }

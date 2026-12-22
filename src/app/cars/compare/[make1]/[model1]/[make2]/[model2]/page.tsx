@@ -2,11 +2,12 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getMakeBySlug, getModelBySlug } from '@/lib/carsDb';
 import { getReviewsForModel } from '@/lib/reviewsDb';
+import { getExpertReviews } from '@/lib/expertReviews';
 import { getTrimSpecs } from '@/lib/trimSpecsDb';
 import { getRecallsForPage } from '@/lib/recallsForPage';
 import { subModels, subModelTrims, subModelRecalls, type SubModelSide } from '@/lib/compareSubModels';
 import type { Recall } from '@/app/api/recalls/route';
-import { compareSnippet } from '@/lib/compareFacts';
+import { compareSnippet, startingPriceOf, type CuratedPrice } from '@/lib/compareFacts';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 import { getComparePolicy } from '@/lib/seoIndexing';
 import { RU_COMPARE_PATHS } from '@/data/ru-compare-pairs';
@@ -29,13 +30,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   // Snippet = the page's own concrete differences (price, fuel, recalls), not star ratings
   // from one or two reviews (see lib/compareFacts). Same data the page body renders.
-  const [reviewsA, reviewsB, trimsA, trimsB, recallsA, recallsB, indexable] = await Promise.all([
+  const [reviewsA, reviewsB, trimsA, trimsB, recallsA, recallsB, expertA, expertB, indexable] = await Promise.all([
     getReviewsForModel(make1, model1).catch(() => []),
     getReviewsForModel(make2, model2).catch(() => []),
     getTrimSpecs(make1, model1).catch(() => []),
     getTrimSpecs(make2, model2).catch(() => []),
     getRecallsForPage(mA.nameEn, modA.nameEn, modA.years, isEn ? 'en' : 'he').catch(() => []),
     getRecallsForPage(mB.nameEn, modB.nameEn, modB.years, isEn ? 'en' : 'he').catch(() => []),
+    getExpertReviews(make1, model1).catch(() => []),
+    getExpertReviews(make2, model2).catch(() => []),
     // Pairs outside the sitemap are noindex (same rule, see lib/seoIndexing).
     // Fail open so a D1 error never caches a stray noindex.
     getComparePolicy().then(p => p.isIndexable(c1, c2)).catch(() => true),
@@ -43,19 +46,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // Like-for-like sub-model pairs: the same versions and recall campaigns the page shows.
   const sub = subModels(make1, model1, make2, model2, trimsA, trimsB);
   const subA = sub.a, subB = sub.b;
-  const side = (name: string, allTrims: typeof trimsA, allRecalls: Recall[], reviews: { rating: number }[], s: SubModelSide) => {
+  const side = (name: string, allTrims: typeof trimsA, allRecalls: Recall[], reviews: { rating: number }[], s: SubModelSide, curated: CuratedPrice) => {
     const trims = subModelTrims(allTrims, s);
     const recalls = subModelRecalls(allRecalls, s);
     return {
       name, trims, recalls: recalls.length, usRecalls: recalls.filter(r => r.source !== 'il').length, reviewCount: reviews.length,
       reviewAvg: reviews.length ? reviews.reduce((t, r) => t + r.rating, 0) / reviews.length : null,
+      startingPrice: startingPriceOf(trims, curated, s.engineTypes != null),
     };
   };
 
   const title = isEn
     ? `${nameA} vs ${nameB}: Price, Fuel Economy & Problems (2026)`
     : `${nameA} מול ${nameB}: מחיר, צריכה ותקלות (2026)`;
-  const description = compareSnippet(side(nameA, trimsA, recallsA, reviewsA, subA), side(nameB, trimsB, recallsB, reviewsB, subB), isEn);
+  const description = compareSnippet(side(nameA, trimsA, recallsA, reviewsA, subA, expertA[0]?.curatedModelData), side(nameB, trimsB, recallsB, reviewsB, subB, expertB[0]?.curatedModelData), isEn);
   return {
     title,
     description,

@@ -24,7 +24,7 @@ const CARD_ATTR = 'data-cc';          // on the card: "open" | "closed"
 const HEAD_ATTR = 'data-cc-head';     // on the clickable title
 const KEY_ATTR = 'data-cc-key';       // on the card: its storage key
 /** URL segments that name a kind of page rather than a specific car, plate or slug. */
-const STATIC_SEGMENTS = new Set(['cars', 'compare', 'issues', 'ru', 'vehicle-lookup', 'admin', 'profile', 'news', 'videos', 'en']);
+const STATIC_SEGMENTS = new Set(['cars', 'compare', 'issues', 'ru', 'ar', 'vehicle-lookup', 'admin', 'profile', 'news', 'videos', 'en']);
 
 // Kept here rather than in globals.css so the whole feature lives in one file.
 const CSS = `

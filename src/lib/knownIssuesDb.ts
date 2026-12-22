@@ -12,6 +12,8 @@ export interface KnownIssue {
   source: string;
   sourceUrl: string | null;
   rank: number | null;
+  /** Complaints matching this issue at the source (e.g. NHTSA), when counted. */
+  reportCount: number | null;
 }
 
 /**
@@ -22,7 +24,7 @@ export interface KnownIssue {
 export async function getKnownIssues(makeSlug: string, modelSlug: string, limit = 10, year?: number): Promise<KnownIssue[]> {
   try {
     const rows = await dbAll<Record<string, unknown>>(
-      `SELECT id, make_slug, model_slug, title, model_year, source, source_url, rank
+      `SELECT id, make_slug, model_slug, title, model_year, source, source_url, rank, report_count
        FROM known_issues
        WHERE make_slug = ? AND model_slug = ?
        ORDER BY rank IS NULL, rank
@@ -38,6 +40,7 @@ export async function getKnownIssues(makeSlug: string, modelSlug: string, limit 
       source: r.source as string,
       sourceUrl: r.source_url as string | null,
       rank: r.rank as number | null,
+      reportCount: (r.report_count as number | null) ?? null,
     }));
     const filtered = year == null
       ? issues
@@ -56,6 +59,16 @@ export function knownIssueSourceLabel(source: string): string {
     edmunds: 'Edmunds',
     carscom: 'Cars.com',
     reddit: 'Reddit',
+    which: 'Which?',
+    whatcar: 'What Car?',
+    carexpert: 'CarExpert',
+    carsguide: 'CarsGuide',
+    carnewschina: 'CarNewsChina',
+    adac: 'ADAC',
+    autoru: 'Auto.ru',
+    zr: 'Za Rulem',
+    autoexpress: 'Auto Express',
+    cararac: 'Cararac',
   };
   return labels[source?.toLowerCase()] ?? source ?? 'Unknown';
 }

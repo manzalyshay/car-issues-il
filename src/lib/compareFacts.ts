@@ -97,6 +97,35 @@ const differ = (a: number, b: number, threshold = NEAR) => Math.abs(a - b) / Mat
 /** Owner ratings are only quoted from this many reviews per model; fewer looks unreliable. */
 export const MIN_REVIEWS_TO_QUOTE = 5;
 
+/** The fields of the curated model data (lib/expertReviews) that hold its Israeli list price. */
+export type CuratedPrice = { on_sale_il?: boolean; price_from_ils?: number; price_year?: number } | null | undefined;
+
+/**
+ * The model's lowest Israeli list price and its year. Trims without an imported price fall back
+ * to the curated price (the model page's "החל מ-" line), so a car sold here never shows a
+ * personal-import estimate. On a whole-model compare a newer curated price wins (i20: the official
+ * list stops at 2024, a parallel importer lists it for 2026). A sub-model compare keeps its own
+ * trims' price, since the curated price is for the whole model.
+ */
+export function listPriceOf(trims: TrimSpecWithYear[], d: CuratedPrice, isSub: boolean): { price: number | null; year: number | null } {
+  const priced = trims.filter((t) => (t.priceIls ?? 0) > 0);
+  const cheapest = priced.length ? priced.reduce((a, b) => ((b.priceIls ?? 0) < (a.priceIls ?? 0) ? b : a)) : null;
+  const cp = typeof d?.price_from_ils === 'number' && d.price_from_ils > 0 ? d.price_from_ils : null;
+  const cy = d?.price_year ?? null;
+  if (cp != null && (!cheapest || (!isSub && cy != null && cheapest.modelYear != null && cy > cheapest.modelYear))) return { price: cp, year: cy };
+  return { price: cheapest?.priceIls ?? null, year: cheapest?.modelYear ?? null };
+}
+
+/**
+ * The price a search snippet may call a starting price, or null. Only a car still sold here,
+ * priced for this year or last: a discontinued model's last list price is not "from ₪X" today.
+ */
+export function startingPriceOf(trims: TrimSpecWithYear[], d: CuratedPrice, isSub: boolean, thisYear = new Date().getFullYear()): number | null {
+  if (d?.on_sale_il === false) return null;
+  const { price, year } = listPriceOf(trims, d, isSub);
+  return price != null && year != null && year >= thisYear - 1 ? price : null;
+}
+
 export interface SideData {
   name: string;
   trims: TrimSpecWithYear[];
@@ -106,6 +135,8 @@ export interface SideData {
   usRecalls?: number;
   reviewCount: number;
   reviewAvg: number | null;
+  /** Current Israeli starting price (startingPriceOf), quoted in the Hebrew snippet when both sides have one. */
+  startingPrice?: number | null;
 }
 
 /** Which side wins each use case, with the numbers behind it. Missing = no real difference or no data. */
@@ -164,7 +195,9 @@ export function compareSnippet(a: SideData, b: SideData, isEn: boolean): string 
   type F = { win: 'a' | 'b'; full: string; also: string };
   const facts: F[] = [];
   // Prices are Israeli list prices in ILS; carissues.net shows USD, so English skips this one.
-  if (w.budget && !isEn) {
+  // With both starting prices in the lead, the difference between them adds nothing.
+  const showPrices = !isEn && !!a.startingPrice && !!b.startingPrice;
+  if (w.budget && !isEn && !showPrices) {
     const d = ils(w.budget.dear - w.budget.cheap);
     facts.push({ win: w.budget.win, full: `${nm(w.budget.win)} זול ב-${d}`, also: `גם זול ב-${d}` });
   }
@@ -192,8 +225,10 @@ export function compareSnippet(a: SideData, b: SideData, isEn: boolean): string 
     : { win: w.owners.win, full: `בעלי ${nm(w.owners.win)} מדרגים אותו גבוה יותר (${w.owners.avg.toFixed(1)}★, ${w.owners.count} ביקורות)`, also: `גם מדורג גבוה יותר בידי בעליו (${w.owners.avg.toFixed(1)}★)` });
 
   // Kept short: Google cuts descriptions around 150-160 characters.
-  const lead = isEn ? `${a.name} or ${b.name}?` : `${a.name} או ${b.name}?`;
-  const tail = isEn ? 'Price, fuel, recalls and common problems compared.' : 'השוואת מחיר, דלק, ריקולים ובעיות נפוצות.';
+  const lead = isEn ? `${a.name} or ${b.name}?` : (showPrices
+    ? `${a.name} (החל מ-${ils(a.startingPrice!)}) או ${b.name} (החל מ-${ils(b.startingPrice!)})?`
+    : `${a.name} או ${b.name}?`);
+  const tail = isEn ? 'Price, fuel, recalls and common problems compared.' : (showPrices ? 'השוואת דלק, ריקולים ובעיות נפוצות.' : 'השוואת מחיר, דלק, ריקולים ובעיות נפוצות.');
   if (facts.length === 0) return `${lead} ${tail}`;
   const [f1, f2] = facts;
   let body = f1.full;
@@ -201,5 +236,8 @@ export function compareSnippet(a: SideData, b: SideData, isEn: boolean): string 
     if (f2.win === f1.win) body += isEn ? ` and ${f2.also}` : ` ו${f2.also}`;
     else body += isEn ? `, while ${f2.full}` : `, ו${f2.full}`;
   }
-  return `${lead} ${body.charAt(0).toUpperCase()}${body.slice(1)}. ${tail}`;
+  const main = `${lead} ${body.charAt(0).toUpperCase()}${body.slice(1)}.`;
+  // The prices make the lead longer; the closing line is the part to lose
+  if (showPrices && main.length + 1 + tail.length > 160) return main;
+  return `${main} ${tail}`;
 }

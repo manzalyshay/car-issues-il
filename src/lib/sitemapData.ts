@@ -1,7 +1,8 @@
 /**
  * Sitemap builders.
  *
- *  - carissues.co.il → one flat <urlset> at /sitemap.xml (full catalogue, unchanged coverage).
+ *  - carissues.co.il → one flat <urlset> at /sitemap.xml: the catalogue pages that serve
+ *    `index` (year and compare pages filtered by lib/seoIndexing, like the pages themselves).
  *  - carissues.net   → /sitemap.xml is a <sitemapindex> pointing at four child sitemaps
  *    (/sitemaps/static.xml, makes.xml, models.xml, compare.xml) that list only pages with
  *    real content: models with an expert review or ≥ EN_MIN_OWNER_REVIEWS owner reviews,
@@ -20,6 +21,7 @@ import { newsPath } from './newsSlug';
 import { curatedPairs, resolvePairs } from './comparePairs';
 import { NET_ORGANIC_COMPARE_PAIRS } from '@/data/net-organic-compare-pairs';
 import { RU_COMPARE_PAIRS } from '@/data/ru-compare-pairs';
+import { getComparePolicy, getModelYearIndexability } from './seoIndexing';
 import type { CarMake } from '@/data/cars';
 
 export const HE_BASE = 'https://carissues.co.il';
@@ -133,10 +135,21 @@ export async function heSitemapEntries(): Promise<MetadataRoute.Sitemap> {
   const issuesUrls = makes.flatMap((make) => make.models.map((model) => ({
     url: `${BASE}/cars/${make.slug}/${model.slug}/issues`, changeFrequency: 'weekly' as const, priority: 0.8,
   })));
-  // Every year in car_models.years - new model years (e.g. 2027) appear automatically.
-  const yearUrls = makes.flatMap((make) => make.models.flatMap((model) => (model.years ?? []).map((year) => ({
-    url: `${BASE}/cars/${make.slug}/${model.slug}/${year}`, changeFrequency: 'weekly' as const, priority: 0.7,
-  }))));
+  // Only pages that serve `index` (lib/seoIndexing, the rule the pages themselves use): the
+  // sitemap used to list every year and every same-category pair, and 42 of 100 sampled
+  // sitemap URLs were noindex (Search Console, 2026-12-15). If the rules can't be loaded,
+  // fall back to the full lists - the pages fail open to `index` in that case too.
+  const [yearIndexable, comparePolicy] = await Promise.all([
+    getModelYearIndexability().catch((err) => { console.error('[sitemap] year rule', err); return null; }),
+    getComparePolicy().catch((err) => { console.error('[sitemap] compare rule', err); return null; }),
+  ]);
+
+  // Every indexable year in car_models.years - new model years (e.g. 2027) appear automatically.
+  const yearUrls = makes.flatMap((make) => make.models.flatMap((model) => (model.years ?? [])
+    .filter((year) => !yearIndexable || yearIndexable(make.slug, model.slug, year, model.years ?? []))
+    .map((year) => ({
+      url: `${BASE}/cars/${make.slug}/${model.slug}/${year}`, changeFrequency: 'weekly' as const, priority: 0.7,
+    }))));
 
   const trims = await dbAll<{ make_slug: string; model_slug: string; name: string }>(
     'SELECT make_slug, model_slug, name FROM car_trims',
@@ -155,22 +168,31 @@ export async function heSitemapEntries(): Promise<MetadataRoute.Sitemap> {
     trimUrls.push({ url, changeFrequency: 'weekly', priority: 0.75 });
   }
 
-  // All same-category pairs, plus curated pairs (top-clicked + searched) even across categories.
+  // Curated pairs (top-clicked + searched) first, then every other pair the compare policy
+  // indexes. Without the policy: all same-category pairs, as before.
   const compareUrls: MetadataRoute.Sitemap = [];
-  const flat = makes.flatMap((m) => m.models.map((mo) => ({ make: m.slug, model: mo.slug, category: mo.category })));
-  for (let i = 0; i < flat.length; i++) {
-    for (let j = i + 1; j < flat.length; j++) {
-      if (flat[i].category !== flat[j].category) continue;
-      const [c1, c2] = [`${flat[i].make}/${flat[i].model}`, `${flat[j].make}/${flat[j].model}`].sort();
-      compareUrls.push({ url: `${BASE}/cars/compare/${c1}/${c2}`, changeFrequency: 'weekly' as const, priority: 0.65 });
-    }
-  }
-  const have = new Set(compareUrls.map((u) => u.url));
+  const have = new Set<string>();
   for (const p of curatedPairs(makes)) {
     const url = `${BASE}${p.path}`;
     if (have.has(url)) continue;
     have.add(url);
     compareUrls.push({ url, changeFrequency: 'weekly' as const, priority: 0.7 });
+  }
+  const pairKeys: [string, string][] = comparePolicy ? comparePolicy.pairs() : [];
+  if (!comparePolicy) {
+    const flat = makes.flatMap((m) => m.models.map((mo) => ({ key: `${m.slug}/${mo.slug}`, category: mo.category })));
+    for (let i = 0; i < flat.length; i++) {
+      for (let j = i + 1; j < flat.length; j++) {
+        if (flat[i].category === flat[j].category) pairKeys.push([flat[i].key, flat[j].key]);
+      }
+    }
+  }
+  for (const [a, b] of pairKeys) {
+    const [c1, c2] = [a, b].sort();
+    const url = `${BASE}/cars/compare/${c1}/${c2}`;
+    if (have.has(url)) continue;
+    have.add(url);
+    compareUrls.push({ url, changeFrequency: 'weekly' as const, priority: 0.65 });
   }
 
   const newsUrls: MetadataRoute.Sitemap = news.map((n) => ({
@@ -301,6 +323,8 @@ export async function ruSitemapEntries(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: `${HE_BASE}/ru`, lastModified: RU_PAGES_UPDATED, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${HE_BASE}/ru/vehicle-lookup`, lastModified: RU_PAGES_UPDATED, changeFrequency: 'weekly', priority: 0.9 },
+    // The one Arabic page (pilot)
+    { url: `${HE_BASE}/ar/vehicle-lookup`, lastModified: new Date('2026-12-21T12:00:00Z'), changeFrequency: 'weekly', priority: 0.9 },
     ...resolvePairs(makes, RU_COMPARE_PAIRS).map((p) => ({
       url: `${HE_BASE}/ru${p.path}`, lastModified: RU_PAGES_UPDATED, changeFrequency: 'weekly' as const, priority: 0.7,
     })),

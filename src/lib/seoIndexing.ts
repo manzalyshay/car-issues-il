@@ -8,6 +8,9 @@
  */
 import { dbAll, dbFirst } from './db';
 import { getAllMakes } from './carsDb';
+import { TOP_COMPARE_PAIRS } from '@/data/top-compare-pairs';
+import { SEARCHED_COMPARE_PAIRS as CURATED_SEARCHED_PAIRS } from '@/data/searched-compare-pairs';
+import { NET_ORGANIC_COMPARE_PAIRS } from '@/data/net-organic-compare-pairs';
 
 // ── Model-year pages ──────────────────────────────────────────────────────────
 
@@ -89,6 +92,12 @@ const SEARCHED_COMPARE_PAIRS = new Set([
   'toyota/rav4|volkswagen/tiguan', 'hyundai/venue|suzuki/swift', 'jeep/grand-cherokee|subaru/forester',
   'mazda/cx5|toyota/chr', 'mazda/cx5|toyota/rav4', 'mazda/mazda3|volkswagen/golf',
   'ssangyong/rexton|subaru/forester', 'subaru/forester|toyota/land-cruiser',
+  'ford/ranger|toyota/hilux', // 'ford ranger vs toyota hilux' (Search Console, Dec 2026)
+  // Searched by name (Search Console, Sept-Dec 2026); see searched-compare-pairs.ts
+  'tesla/model-s|xpeng/g9', 'byd/tang|xpeng/g9', 'byd/tang|xpeng/p7',
+  'tesla/model-s|xpeng/p7', 'audi/q4-etron|bmw/ix1', 'audi/q5|bmw/x4',
+  'byd/han|xpeng/g9', 'tesla/model-x|xpeng/g6', 'hyundai/santa-fe|nissan/x-trail',
+  'tesla/model-y|xpeng/p7', 'bmw/x5|mercedes/gle',
 ]);
 
 /**
@@ -100,6 +109,17 @@ const LONG_TAIL_MAKES = new Set([
   'haval', 'isuzu', 'infiniti', 'genesis', 'citroen', 'chevrolet', 'lamborghini', 'maserati',
   'polestar', 'alfa-romeo', 'porsche', 'land-rover',
 ]);
+
+/**
+ * Pairs the sitemaps list by hand: top-clicked (Search Console), searched "X vs Y" pairs and
+ * pairs with organic English visits. They are always indexable, whatever their category or
+ * price: before this, 117 of the 282 compare URLs in the English sitemap (and the curated
+ * pairs in the Hebrew one) were served noindex (Search Console, 2026-12-15).
+ */
+const CURATED_COMPARE_KEYS = new Set(
+  [...TOP_COMPARE_PAIRS, ...CURATED_SEARCHED_PAIRS, ...NET_ORGANIC_COMPARE_PAIRS]
+    .map(([a, b]) => [a, b].sort().join('|')),
+);
 
 /** Body types shoppers cross-shop within one brand (Yaris vs Yaris Cross, Camry vs RAV4). */
 const CROSS_SHOPPED_CATEGORIES = new Set(['suv', 'hatchback', 'sedan', 'electric']);
@@ -155,7 +175,7 @@ export async function getComparePolicy(): Promise<ComparePolicy> {
 
   const keep = (a: CompareModel, b: CompareModel): boolean => {
     const [k1, k2] = [a.key, b.key].sort();
-    if (SEARCHED_COMPARE_PAIRS.has(`${k1}|${k2}`)) return true;
+    if (SEARCHED_COMPARE_PAIRS.has(`${k1}|${k2}`) || CURATED_COMPARE_KEYS.has(`${k1}|${k2}`)) return true;
     if (a.make === b.make) {
       return a.category === b.category
         || (CROSS_SHOPPED_CATEGORIES.has(a.category) && CROSS_SHOPPED_CATEGORIES.has(b.category));

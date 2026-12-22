@@ -15,6 +15,27 @@ export interface AutoCoilDerived {
   features: FeatureKey[];
   seats?: TrimSpec['seats'];
   screenSize?: number;
+  /** Official WLTP electric range in km (EVs and plug-in hybrids). */
+  evRangeKm?: number;
+  /** Usable battery capacity in kWh as the Israeli price list gives it. */
+  batteryKwh?: number;
+}
+
+/** auto.co.il row titles for the EV figures; the sync stores them as plain number strings. */
+export const EV_RANGE_KEY = 'טווח נסיעה חשמלי WLTP (ק"מ)';
+export const BATTERY_KEY = 'קיבולת סוללה (קוט"ש)';
+
+const num = (v: unknown, lo: number, hi: number): number | undefined => {
+  const n = Number(String(v ?? '').replace(/[^\d.]/g, ''));
+  return Number.isFinite(n) && n >= lo && n <= hi ? n : undefined;
+};
+
+/**
+ * WLTP range and battery size from the equipment table. Out-of-range values (typos,
+ * a PHEV's 0) are dropped rather than shown.
+ */
+export function evSpecsFromAutoCoil(eq: Equipment): { evRangeKm?: number; batteryKwh?: number } {
+  return { evRangeKm: num(eq[EV_RANGE_KEY], 20, 1200), batteryKwh: num(eq[BATTERY_KEY], 5, 250) };
 }
 
 export function isAutoCoilEquipment(v: unknown): v is Equipment {
@@ -80,5 +101,5 @@ export function deriveFromAutoCoil(eq: Equipment): AutoCoilDerived {
     const n = Number(m[1]);
     if (n >= 5 && n <= 20) screenSize = n;
   }
-  return { features: [...f], seats, screenSize };
+  return { features: [...f], seats, screenSize, ...evSpecsFromAutoCoil(eq) };
 }

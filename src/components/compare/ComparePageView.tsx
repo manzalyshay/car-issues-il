@@ -18,7 +18,7 @@ import { getRecallsForPage } from '@/lib/recallsForPage';
 import { subModels, subModelTrims, subModelRecalls } from '@/lib/compareSubModels';
 import { realItems } from '@/lib/faqData';
 import type { TrimSpecWithYear } from '@/lib/trimSpecsDb';
-import { consumptionOf, useCaseWinners, comparableCargo, cargoBasisNote, MIN_REVIEWS_TO_QUOTE } from '@/lib/compareFacts';
+import { listPriceOf, consumptionOf, useCaseWinners, comparableCargo, cargoBasisNote, MIN_REVIEWS_TO_QUOTE } from '@/lib/compareFacts';
 import { getBaseUrl } from '@/lib/hostLocale';
 import { RU_COMPARE_PAIRS } from '@/data/ru-compare-pairs';
 import { resolvePairs } from '@/lib/comparePairs';
@@ -34,6 +34,7 @@ import RecallsCompare from '@/components/RecallsCompare';
 import ReviewsCompare from '@/components/ReviewsCompare';
 import DragRaceLazy from '@/components/DragRaceLazy';
 import { pickRaceCar, raceSummary, RACE_DISTANCE_M } from '@/lib/dragRace';
+import { trimDisplayName } from '@/lib/trimLabels';
 import { ownerAggregateRating } from '@/lib/ownerRating';
 import { getUsdRate } from '@/lib/usdRate';
 import { getImportEstimate, importEstimateText } from '@/lib/importEstimate';
@@ -170,24 +171,9 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     ? value.min.toFixed(1)
     : `${value.min.toFixed(1)}-${value.max.toFixed(1)}`);
 
-  // Trims without an imported price fall back to the curated Israeli list price (the
-  // model page's "החל מ-" line), so a car sold here never shows a personal-import estimate.
   // A model discontinued in Israel keeps its last Israeli list price; the price row always says which year it is.
-  type CuratedPrice = { on_sale_il?: boolean; price_from_ils?: number; price_year?: number } | null | undefined;
-  const curatedPrice = (d: CuratedPrice) =>
-    typeof d?.price_from_ils === 'number' && d.price_from_ils > 0 ? d.price_from_ils : null;
-  // The cheapest priced trim's price and year; on a whole-model compare a newer curated price wins
-  // (i20: the official list stops at 2024, a parallel importer lists it for 2026). A sub-model compare
-  // keeps its own trims' price, since the curated price is for the whole model.
-  const priceOf = (trims: TrimSpecWithYear[], d: CuratedPrice, isSub: boolean): { price: number | null; year: number | null } => {
-    const priced = trims.filter(t => (t.priceIls ?? 0) > 0);
-    const cheapest = priced.length ? priced.reduce((a, b) => ((b.priceIls ?? 0) < (a.priceIls ?? 0) ? b : a)) : null;
-    const cp = curatedPrice(d), cy = d?.price_year ?? null;
-    if (cp != null && (!cheapest || (!isSub && cy != null && cheapest.modelYear != null && cy > cheapest.modelYear))) return { price: cp, year: cy };
-    return { price: cheapest?.priceIls ?? null, year: cheapest?.modelYear ?? null };
-  };
-  const listA = priceOf(trimsA, expertA[0]?.curatedModelData, sub.a.engineTypes != null);
-  const listB = priceOf(trimsB, expertB[0]?.curatedModelData, sub.b.engineTypes != null);
+  const listA = listPriceOf(trimsA, expertA[0]?.curatedModelData, sub.a.engineTypes != null);
+  const listB = listPriceOf(trimsB, expertB[0]?.curatedModelData, sub.b.engineTypes != null);
   const perfA = {
     hp:       maxVal(trimsA, 'engineHp'),
     torque:   maxVal(trimsA, 'torqueNm'),
@@ -212,8 +198,10 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   };
 
   // 400 m drag race: each model sends its quickest trim (Hebrew and English sites only)
-  const raceA = isRu ? null : pickRaceCar(nameA, trimsA, { body: modA.category, logoUrl: mA.logoUrl });
-  const raceB = isRu ? null : pickRaceCar(nameB, trimsB, { body: modB.category, logoUrl: mB.logoUrl });
+  // Trim names come from Israeli price lists (often Hebrew): show them in the page language.
+  const raceTrim = (car: ReturnType<typeof pickRaceCar>) => (car ? { ...car, trim: trimDisplayName(car.trim, locale) } : null);
+  const raceA = isRu ? null : raceTrim(pickRaceCar(nameA, trimsA, { body: modA.category, logoUrl: mA.logoUrl }));
+  const raceB = isRu ? null : raceTrim(pickRaceCar(nameB, trimsB, { body: modB.category, logoUrl: mB.logoUrl }));
   const race = raceA && raceB ? raceSummary(raceA, raceB) : null;
 
   type PerfKey = keyof typeof perfA;
@@ -1060,7 +1048,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
             <div style={{ fontWeight: 700 }}>{sp.ctaTitle}</div>
             <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>{isRu ? 'Все сравнения на русском' : sp.ctaSubtitle}</div>
           </div>
-          <Link href={isRu ? '/ru#compare' : `/cars/compare?car1=${make1}/${model1}&car2=${make2}/${model2}`} className="btn btn-primary" style={{ height: 40, padding: '0 20px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
+          <Link href={isRu ? '/ru#compare' : isHe ? '/cars/compare' : `/cars/compare?car1=${make1}/${model1}&car2=${make2}/${model2}`} className="btn btn-primary" style={{ height: 40, padding: '0 20px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
             {isRu ? 'Все сравнения →' : sp.ctaButton}
           </Link>
         </div>

@@ -225,7 +225,8 @@ export interface OgImage { url: string; width: number; height: number }
  * Sized to OG_WIDTH with accurate width/height declared (Commons preserves
  * aspect ratio), instead of a fixed 1200x630 that doesn't match what's served.
  */
-const OG_WIDTH = 1200;
+// 960, not 1280: at 1280 many photos pass the ~300KB WhatsApp accepts for a preview.
+const OG_WIDTH = 960;
 
 export async function getOgImage(makeSlug: string, modelSlug: string, year?: number): Promise<OgImage | null> {
   const images = year

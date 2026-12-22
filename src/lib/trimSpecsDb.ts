@@ -44,6 +44,8 @@ function rowToTrimSpec(row: Record<string, unknown>): TrimSpecWithYear {
     fuelConsumption: (row.fuel_consumption as number) ?? undefined,
     cargoLiters: (row.cargo_liters as number) ?? undefined,
     curbWeightKg: (row.curb_weight_kg as number) ?? undefined,
+    evRangeKm: derived?.evRangeKm,
+    batteryKwh: derived?.batteryKwh,
     modelYear: (row.model_year as number) ?? null,
     isIsrael: (row.is_israel as number) === 1,
   };
@@ -159,5 +161,30 @@ export async function getAllTrimSpecs(makeSlug: string, modelSlug: string): Prom
     return rows.map(rowToTrimSpec).filter((t) => !seen.has(t.name) && !!seen.add(t.name));
   } catch {
     return [];
+  }
+}
+
+/**
+ * Israeli trim names per model year, for the review form's "version" picker: the
+ * owner picks the year first, then only that year's trims are offered (a 2019 owner
+ * must not be shown a 2025-only version).
+ */
+export async function getReviewTrimsByYear(makeSlug: string, modelSlug: string): Promise<Record<number, string[]>> {
+  try {
+    const rows = await dbAll<{ model_year: number; name: string }>(
+      `SELECT model_year, name FROM car_trims
+       WHERE make_slug = ? AND model_slug = ? AND is_israel = 1 AND model_year IS NOT NULL
+         AND name <> 'גרסה לא משווקת'
+       ORDER BY model_year, sort_order, name`,
+      makeSlug, modelSlug,
+    );
+    const out: Record<number, string[]> = {};
+    for (const r of rows) {
+      const list = (out[r.model_year] ??= []);
+      if (!list.includes(r.name)) list.push(r.name);
+    }
+    return out;
+  } catch {
+    return {};
   }
 }

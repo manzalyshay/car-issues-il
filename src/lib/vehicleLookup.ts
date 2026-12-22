@@ -1,4 +1,5 @@
 import { dbAll, dbFirst, dbRun } from './db';
+import { exactModel, makeFromRegistry } from './registryMatch';
 import { readStored, writeStoredLater, storeKey } from './r2Store';
 
 const DATA_GOV_URL       = 'https://data.gov.il/api/3/action/datastore_search';
@@ -203,6 +204,11 @@ export interface Vehicle {
   dbMatch: DbMatch | null;
 }
 
+/** Arabic keyboards can type ٠-٩ (or ۰-۹): turn them into 0-9 before reading a plate. */
+export function westernDigits(s: string): string {
+  return s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+}
+
 /** Detects the country from a raw plate string. */
 export function detectCountry(plate: string): 'il' | 'uk' | 'unknown' {
   const s = plate.replace(/[\s\-]/g, '');
@@ -266,6 +272,11 @@ async function matchToDb(
 ): Promise<DbMatch | null> {
   let makeSlug = resolveSlugFromHebrew(tozetNm);
   let modelPart = kinuyMishari.toUpperCase().trim();
+  // Makes known only by their full registry spelling get the strict name match alone:
+  // the loose word score below would show a Seal for a SEAL U.
+  const strictMake = makeSlug ? null : makeFromRegistry(tozetNm);
+  // MINIs are registered under BMW
+  if (strictMake) makeSlug = strictMake === 'bmw' && /^(?:MINI|COOPER)\b/.test(modelPart) ? 'mini' : strictMake;
 
   if (!makeSlug) {
     const en = resolveSlugFromEnglish(kinuyMishari);
@@ -280,6 +291,10 @@ async function matchToDb(
   ).catch(() => []);
 
   if (!models.length) return null;
+
+  const exact = exactModel(makeSlug, kinuyMishari, models);
+  if (exact) return { makeSlug, modelSlug: exact, year: shnatYitzur };
+  if (strictMake) return null;
 
   const modelWords = modelPart.split(/\s+/).filter(Boolean);
   const classCode = extractClassCode(modelPart);
@@ -531,6 +546,16 @@ export async function lookupVehicle(rawPlate: string): Promise<LookupResult> {
   return result;
 }
 
+/**
+ * The main registry query. data.gov.il sometimes takes 7+ seconds on the first query for a
+ * plate and answers fast once it has seen it, so a slow or failed first try is asked once more.
+ */
+async function fetchMainRecord(url: string): Promise<Response> {
+  const first = await fetch(url, { signal: AbortSignal.timeout(6000) }).catch(() => null);
+  if (first?.ok) return first;
+  return fetch(url, { signal: AbortSignal.timeout(6000) });
+}
+
 async function lookupVehicleLive(rawPlate: string): Promise<LookupResult> {
   const plate = rawPlate.replace(/\D/g, '');
   if (plate.length < 5 || plate.length > 8) return { status: 'not_found' };
@@ -541,7 +566,7 @@ async function lookupVehicleLive(rawPlate: string): Promise<LookupResult> {
 
     // Fetch primary + extra + ownership + per-plate recalls and disabled tag in parallel
     const [mainRes, extraRes, ownershipResult, openRecalls, disabledTag] = await Promise.all([
-      fetch(`${DATA_GOV_URL}?resource_id=${RESOURCE_ID}&filters=${filters}&limit=1`, { signal: AbortSignal.timeout(8000) }),
+      fetchMainRecord(`${DATA_GOV_URL}?resource_id=${RESOURCE_ID}&filters=${filters}&limit=1`),
       fetch(`${DATA_GOV_URL}?resource_id=${EXTRA_RESOURCE}&filters=${filters}&limit=1`, { signal: AbortSignal.timeout(6000) }).catch(() => null),
       fetchOwnershipHistory(plateNum).catch(() => ({ records: [], fromCache: false })),
       fetchOpenRecalls(plateNum),

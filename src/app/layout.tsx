@@ -1,3 +1,4 @@
+import { bannerImages } from '@/lib/ogShare';
 import type { Metadata } from 'next';
 import { headers, cookies } from 'next/headers';
 import Script from 'next/script';
@@ -8,6 +9,8 @@ import { Heebo, Rubik, Assistant } from 'next/font/google';
 import './globals.css';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import { ArHeader, ArFooter } from '@/components/ar/ArChrome';
+import { AR_CHROME } from '@/lib/vehicleLookupAr';
 import LangBoundary from '@/components/ru/LangBoundary';
 import { AuthProvider } from '@/lib/authContext';
 import { LocaleProvider } from '@/lib/localeContext';
@@ -85,13 +88,12 @@ export async function generateMetadata(): Promise<Metadata> {
       alternateLocale: isEn ? 'he_IL' : 'en_US',
       siteName: 'CarIssues',
       url: baseUrl,
-      images: [{ url: '/og-default.png', width: 1200, height: 630, alt: 'CarIssues' }],
+      images: bannerImages('default', isEn ? 'en' : 'he'),
     },
     twitter: { card: 'summary_large_image' },
-    alternates: {
-      canonical: baseUrl,
-      languages: { 'he': HE_URL, 'en': EN_URL, 'x-default': EN_URL },
-    },
+    // No canonical/hreflang here: every page inherits this object, so a page that couldn't load its
+    // own metadata (a car page during a D1 error, still HTTP 200) told Google it was a copy of the
+    // home page. Each page sets its own; without one, Google uses the page's URL.
     robots: {
       index: true,
       follow: true,
@@ -116,6 +118,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const isEmbed = (await headers()).get('x-is-embed') === '1';
   // Set by the middleware for /ru paths on carissues.co.il (Russian pilot)
   const isRu = !isEn && (await headers()).get('x-locale') === 'ru';
+  // Same for /ar (Arabic pilot: the plate check only)
+  const isAr = !isEn && (await headers()).get('x-locale') === 'ar';
   // Only fire GA4 on real production hosts - keeps localhost/dev traffic out of Analytics
   const isProdHost = isEnHost || isHeHost;
 
@@ -140,7 +144,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         url: baseUrl,
         name: 'CarIssues',
         publisher: { '@id': `${baseUrl}/#organization` },
-        inLanguage: isEn ? 'en' : isRu ? 'ru' : 'he',
+        inLanguage: isEn ? 'en' : isRu ? 'ru' : isAr ? 'ar' : 'he',
         potentialAction: {
           '@type': 'SearchAction',
           target: { '@type': 'EntryPoint', urlTemplate: `${baseUrl}/cars?q={search_term_string}` },
@@ -151,7 +155,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   };
 
   return (
-    <html lang={isEn ? 'en' : isRu ? 'ru' : 'he'} dir={isEn || isRu ? 'ltr' : 'rtl'} className={`${heebo.variable} ${rubik.variable} ${assistant.variable}`}>
+    <html lang={isEn ? 'en' : isRu ? 'ru' : isAr ? 'ar' : 'he'} dir={isEn || isRu ? 'ltr' : 'rtl'} className={`${heebo.variable} ${rubik.variable} ${assistant.variable}`}>
       <body className="flex flex-col min-h-screen">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }} />
         {isProdHost && !isEmbed && (
@@ -171,19 +175,19 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             `}</Script>
           </>
         )}
-        <LocaleProvider initialLocale={isEn ? 'en' : isRu ? 'ru' : 'he'}>
+        <LocaleProvider arabic={isAr} initialLocale={isEn || isAr ? 'en' : isRu ? 'ru' : 'he'}>
           <UsdRateProvider rate={usdRate}>
           <AuthProvider>
-            {!isEmbed && !isEn && <LangBoundary serverIsRu={isRu} />}
+            {!isEmbed && !isEn && <LangBoundary serverLang={isRu ? 'ru' : isAr ? 'ar' : null} />}
             {!isEmbed && <NavigationProgress />}
             {!isEmbed && <PageViewTracker />}
             {!isEmbed && (
-              <a href="#main-content" className="skip-link">{isEn ? 'Skip to main content' : isRu ? 'Перейти к содержанию' : 'דלגו לתוכן הראשי'}</a>
+              <a href="#main-content" className="skip-link">{isEn ? 'Skip to main content' : isRu ? 'Перейти к содержанию' : isAr ? AR_CHROME.skip : 'דלגו לתוכן הראשי'}</a>
             )}
-            {!isEmbed && <Header />}
+            {!isEmbed && (isAr ? <ArHeader /> : <Header />)}
             <main id="main-content" tabIndex={-1} className={isEmbed ? '' : 'flex-1'}>{children}</main>
             {!isEmbed && <CollapsibleCards />}
-            {!isEmbed && <Footer />}
+            {!isEmbed && (isAr ? <ArFooter /> : <Footer />)}
           </AuthProvider>
           </UsdRateProvider>
         </LocaleProvider>

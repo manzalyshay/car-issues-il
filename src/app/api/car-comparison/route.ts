@@ -42,8 +42,11 @@ Include:
 2-3 paragraphs only. Professional but accessible tone. No headings.`) + factRule;
 
   // A text quoting a number outside the facts, or a claim no figure backs (interior room,
-  // reliability), is retried, then dropped (not cached).
+  // reliability), is retried, then dropped (not cached). Retries stop once the time budget
+  // is spent, so the page's request never hangs for a minute.
+  const deadline = Date.now() + GENERATE_BUDGET_MS;
   for (const temperature of [0.4, 0.3, 0.3, 0.2]) {
+    if (Date.now() > deadline) break;
     try {
       const text = await runWorkersAI([{ role: 'user', content: prompt }], { max_tokens: 500, temperature });
       if (text && numbersOutsideFacts(text, facts).length === 0 && unsupportedClaims(text).length === 0) return text;
@@ -51,6 +54,20 @@ Include:
   }
   return null;
 }
+
+/**
+ * Time budget for writing a new text. Each Gemini call may take up to 20 s and there are
+ * up to four attempts, so without it a request ran 9-40 s (Cloudflare, 2026-12-14): Googlebot
+ * gave up on ~3,400 of them in 30 days (HTTP 499), reported as server errors.
+ */
+const GENERATE_BUDGET_MS = 12_000;
+
+/**
+ * Crawlers and preview agents get the stored text only, never a new generation: rendering
+ * a compare page must not wait on an AI call, and crawls of thousands of pairs must not
+ * spend the AI quota. Human visits write the missing texts.
+ */
+const CRAWLER_UA = /bot|crawl|spider|slurp|headless|lighthouse|inspectiontool|google-extended|facebookexternalhit|preview/i;
 
 /** When compare pages started naming sub-models (deploy of c7148ba), UTC as stored by D1. */
 const SUB_MODEL_SINCE = '2026-12-09 13:44:00';
@@ -100,6 +117,9 @@ export async function GET(req: NextRequest) {
   const fallback = stale ? cached[0][field] : null;
   if (!baseA_he || !baseB_he) {
     return NextResponse.json({ comparison: fallback });
+  }
+  if (CRAWLER_UA.test(req.headers.get('user-agent') ?? '')) {
+    return NextResponse.json({ comparison: fallback }, { headers: { 'Cache-Control': 'private, no-store' } });
   }
 
   const [allTrimsA, allTrimsB] = trimsPair ?? await Promise.all([getTrimSpecs(make1, model1), getTrimSpecs(make2, model2)]);

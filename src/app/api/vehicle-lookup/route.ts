@@ -18,8 +18,8 @@ export async function GET(req: NextRequest) {
       if (result.status === 'not_found') return NextResponse.json({ error: 'Vehicle not found' }, { status: 404 });
       if (result.status === 'error')     return NextResponse.json({ error: 'Government API unavailable' }, { status: 502 });
       const m = result.vehicle.dbMatch;
-      // ?lang=ru (the /ru pilot): English model info, so the Russian page never shows Hebrew
-      const locale = req.nextUrl.searchParams.get('lang') === 'ru' ? 'en' : await getHostLocale();
+      // ?lang=ru / ?lang=ar (the pilots): English model info, so those pages never show Hebrew
+      const locale = ['ru', 'ar'].includes(req.nextUrl.searchParams.get('lang') ?? '') ? 'en' : await getHostLocale();
       const modelInfo = m ? await getModelInfo(m.makeSlug, m.modelSlug, locale, m.year, result.vehicle.fuel).catch(() => null) : null;
       return NextResponse.json({ vehicle: result.vehicle, modelInfo }, { headers: { 'Cache-Control': 'public, s-maxage=86400' } });
     } catch (err) {

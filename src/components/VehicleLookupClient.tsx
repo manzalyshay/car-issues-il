@@ -2,12 +2,14 @@
 
 import { useState, useEffect, useRef } from 'react';
 import type { ModelInfo } from '@/lib/modelInfo';
+import { plateClickEvent, trackEvent } from '@/lib/analytics';
 import Link from 'next/link';
 import type { Vehicle } from '@/lib/vehicleLookup';
-import { detectCountry } from '@/lib/vehicleLookup';
+import { detectCountry, westernDigits } from '@/lib/vehicleLookup';
 import { COLOR_EN, FUEL_EN, ORIGIN_EN, translateValue, normalizeOwnership } from '@/lib/vehicleLookupLabels';
 import { AI_SCORE_CAPTION_HE, AI_SCORE_CAPTION_EN } from '@/lib/aiScore';
 import { colorRu, fuelRu, ownershipRu, originRu } from '@/lib/vehicleLookupRu';
+import { AR_LABELS, AI_SCORE_CAPTION_AR, colorAr, fuelAr, ownershipAr, originAr, periodsAr, recallsAr, severityAr } from '@/lib/vehicleLookupAr';
 import { ruComparePath } from '@/data/ru-compare-pairs';
 import { sizedImageUrl } from '@/lib/imageSizing';
 import Car3DViewer from './Car3DViewer';
@@ -138,7 +140,7 @@ const RU_LABELS = {
   commonProblems: 'Типичные проблемы', mostReported: 'Чаще всего', allProblems: 'Все проблемы (на иврите) →',
   recallsForModel: 'Отзывные кампании модели', recallsCount: 'кампаний', noRecalls: 'Отзывных кампаний для этой модели нет', recallsDetails: 'Подробнее (на иврите) →',
   repairCosts: 'Стоимость ремонта', repairCostsSub: 'Ежегодное ТО и типичный ремонт', repairCostsLink: 'Цены на ремонт (на иврите) →',
-  recentReviews: 'Свежие отзывы владельцев', allReviewsLink: 'Все отзывы (на иврите) →', writeReview: 'Написать отзыв (на иврите)',
+  recentReviews: 'Свежие отзывы владельцев', allReviewsLink: 'Все отзывы (на иврите) →', writeReview: 'У вас такая машина? Напишите отзыв (на иврите)',
   fullRegistry: 'Все регистрационные данные', manufacturer: 'Производитель', model: 'Модель', year: 'Год выпуска', frame: 'Шасси',
   reliabilityScore: 'Оценка модели', notEnoughData: 'Мало данных', noSources: 'Нет подходящих тестов для этого года/модели', ownersReportMostly: 'Владельцы чаще всего сообщают:',
   compareSimilar: 'Сравнить с похожими моделями', comparison: 'Сравнение',
@@ -152,14 +154,17 @@ interface Props {
   initialVehicle: Vehicle | null;
   initialStatus: 'found' | 'not_found' | 'error';
   isHe: boolean;
-  /** 'ru' for the /ru pilot pages; otherwise derived from isHe. */
-  lang?: 'he' | 'en' | 'ru';
+  /** 'ru' / 'ar' for the /ru and /ar pilot pages; otherwise derived from isHe. */
+  lang?: 'he' | 'en' | 'ru' | 'ar';
   base: string;
   initialModelInfo?: ModelInfo | null;
 }
 
 export default function VehicleLookupClient({ initialPlate, initialVehicle, initialStatus, isHe, lang: langProp, base, initialModelInfo = null }: Props) {
   const isRu = langProp === 'ru';
+  const isAr = langProp === 'ar';
+  // Russian and Arabic pages use the English model data and must never show Hebrew values
+  const noHebrew = isRu || isAr;
   const [modelInfo, setModelInfo] = useState<ModelInfo | null>(initialModelInfo);
   const [plate, setPlate]       = useState(initialPlate);
   const [inputVal, setInputVal] = useState(initialPlate.replace(/\D/g, ''));
@@ -172,7 +177,7 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
 
   const isUk = detectCountry(inputVal) === 'uk';
 
-  const L = isRu ? RU_LABELS : isHe ? {
+  const L = isRu ? RU_LABELS : isAr ? AR_LABELS : isHe ? {
     placeholder: 'הזן מספר רישוי', btn: 'בדיקה', checking: 'בודק...',
     hint: 'לדוגמה: 1234567 • ניתן גם לוחית בריטית',
     notFound: 'לא נמצא רכב עם מספר רישוי זה', apiError: 'שגיאה בבדיקה, נסה שוב',
@@ -200,7 +205,7 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
     commonProblems: 'בעיות נפוצות', mostReported: 'הכי מדווח', allProblems: 'ראו את כל הבעיות ←',
     recallsForModel: 'ריקולים לדגם', recallsCount: 'קריאות שירות', noRecalls: 'אין ריקולים ידועים לדגם זה', recallsDetails: 'לפרטי הריקולים ←',
     repairCosts: 'עלויות תיקון', repairCostsSub: 'טיפול שנתי ותיקונים נפוצים', repairCostsLink: 'למחירון התיקונים ←',
-    recentReviews: 'ביקורות אחרונות של בעלי', allReviewsLink: 'לכל הביקורות ←', writeReview: 'כתבו ביקורת',
+    recentReviews: 'ביקורות אחרונות של בעלי', allReviewsLink: 'לכל הביקורות ←', writeReview: 'יש לכם רכב כזה? ספרו איך הוא',
     fullRegistry: 'כל פרטי הרישוי', manufacturer: 'יצרן', model: 'דגם', year: 'שנת ייצור', frame: 'מסגרת',
     reliabilityScore: 'ציון הדגם', notEnoughData: 'אין מספיק נתונים', noSources: 'אין מקורות מבחן ישימים לשנה/דגם זה', ownersReportMostly: 'בעלים מדווחים בעיקר על',
     compareSimilar: 'השוו לרכבים דומים', comparison: 'השוואה',
@@ -233,7 +238,7 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
     commonProblems: 'Common problems', mostReported: 'Most reported', allProblems: 'See all problems →',
     recallsForModel: 'Recalls for this model', recallsCount: 'service bulletins', noRecalls: 'No known recalls for this model', recallsDetails: 'Recall details →',
     repairCosts: 'Repair costs', repairCostsSub: 'Annual service and common repairs', repairCostsLink: 'Repair price list →',
-    recentReviews: 'Recent reviews from owners of', allReviewsLink: 'All reviews →', writeReview: 'Write a review',
+    recentReviews: 'Recent reviews from owners of', allReviewsLink: 'All reviews →', writeReview: 'Own this car? Tell others what it’s like',
     fullRegistry: 'Full registration details', manufacturer: 'Manufacturer', model: 'Model', year: 'Year', frame: 'Frame',
     reliabilityScore: 'Model score', notEnoughData: 'Not enough data', noSources: 'No applicable test sources for this year/model', ownersReportMostly: 'Owners mostly report',
     compareSimilar: 'Compare to similar vehicles', comparison: 'Compare',
@@ -244,6 +249,7 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
   // see /api/vehicle-lookup/log). found = null: the registry did not answer.
   // Fire-and-forget: never blocks or breaks the lookup itself.
   function logLookup(searched: string, found: boolean | null, car?: Vehicle | null) {
+    trackEvent(found === null ? 'plate_check_error' : found ? 'plate_found' : 'plate_not_found');
     try {
       fetch('/api/vehicle-lookup/log', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -261,6 +267,13 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
     logLookup(initialPlate, initialStatus === 'error' ? null : initialStatus === 'found', initialVehicle);
   }, [initialPlate, initialStatus, initialVehicle]);
 
+  // One place counts every link on the result page (see plateClickEvent)
+  function handleResultClick(e: React.MouseEvent) {
+    const href = (e.target as Element).closest?.('a')?.getAttribute('href');
+    const event = href ? plateClickEvent(href) : null;
+    if (event) trackEvent(event);
+  }
+
   async function handleSearch(e: React.FormEvent) {
     e.preventDefault();
     const country = detectCountry(inputVal);
@@ -276,10 +289,10 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
     setPlate(cleaned);
 
     // Update URL without full navigation
-    window.history.pushState(null, '', `${isRu ? '/ru' : ''}/vehicle-lookup/${encodeURIComponent(cleaned)}`);
+    window.history.pushState(null, '', `${isRu ? '/ru' : isAr ? '/ar' : ''}/vehicle-lookup/${encodeURIComponent(cleaned)}`);
 
     try {
-      const res = await fetch(`/api/vehicle-lookup?plate=${encodeURIComponent(cleaned)}${isRu ? '&lang=ru' : ''}`, {
+      const res = await fetch(`/api/vehicle-lookup?plate=${encodeURIComponent(cleaned)}${isRu ? '&lang=ru' : isAr ? '&lang=ar' : ''}`, {
         signal: AbortSignal.timeout(20000),
       });
       const data = await res.json() as { vehicle?: Vehicle; modelInfo?: ModelInfo | null; error?: string };
@@ -308,7 +321,7 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
   }
 
   // Russian pages show only reviews that have an English translation (never Hebrew text)
-  const reviewsShown = !modelInfo ? [] : isRu
+  const reviewsShown = !modelInfo ? [] : noHebrew
     ? modelInfo.recentReviews.filter((rv) => rv.bodyEn && !/[\u0590-\u05FF]/.test(`${rv.titleEn ?? ''} ${rv.bodyEn}`))
     : modelInfo.recentReviews;
   // Russian dates use dots (01.10.2026)
@@ -318,14 +331,16 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
   const isVehicleUk = v?.country === 'uk';
   const motExpired  = v?.validUntil ? new Date(v.validUntil) < new Date() : false;
   const taxOk       = v?.taxStatus?.toLowerCase() === 'taxed';
-  const tr = (he: string, en: string, ru: string) => (isRu ? ru : isHe ? he : en);
+  const tr = (he: string, en: string, ru: string, ar: string) => (isRu ? ru : isAr ? ar : isHe ? he : en);
+  const ownershipLabel = (raw: string) => (isRu ? ownershipRu(raw) : isAr ? ownershipAr(raw) : normalizeOwnership(raw, isHe));
+  const severityLabel = (sev: string) => (isRu ? severityRu(sev) : isAr ? severityAr(sev) : sev);
   const kind = v?.kind ?? 'car';
   const regStatus = v?.registryStatus ?? 'active';
   const openRecalls = v?.openRecalls ?? null;
-  const kindLabel = kind === 'motorcycle' ? tr('דו-גלגלי', 'Two-wheeler', 'Мототранспорт')
-    : kind === 'heavy' ? tr('רכב כבד / מסחרי', 'Heavy / commercial vehicle', 'Грузовой / коммерческий')
-    : kind === 'public' ? tr('רכב ציבורי', 'Public vehicle', 'Общественный транспорт')
-    : kind === 'import' ? tr('יבוא אישי', 'Personal import', 'Личный импорт')
+  const kindLabel = kind === 'motorcycle' ? tr('דו-גלגלי', 'Two-wheeler', 'Мототранспорт', 'دراجة نارية')
+    : kind === 'heavy' ? tr('רכב כבד / מסחרי', 'Heavy / commercial vehicle', 'Грузовой / коммерческий', 'مركبة ثقيلة / تجارية')
+    : kind === 'public' ? tr('רכב ציבורי', 'Public vehicle', 'Общественный транспорт', 'مركبة عمومية')
+    : kind === 'import' ? tr('יבוא אישי', 'Personal import', 'Личный импорт', 'استيراد شخصي')
     : '';
 
   return (
@@ -376,7 +391,7 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                   ref={inputRef}
                   className="input-in-box"
                   value={inputVal}
-                  onChange={e => setInputVal(e.target.value.toUpperCase())}
+                  onChange={e => setInputVal((isAr ? westernDigits(e.target.value) : e.target.value).toUpperCase())}
                   placeholder={L.placeholder}
                   inputMode={isUk ? 'text' : 'numeric'}
                   maxLength={10}
@@ -422,13 +437,13 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
       </div>
 
       {/* ── RESULT ── */}
-      <div ref={resultRef} className="container vl-result" style={{ maxWidth: 1240, margin: 'clamp(-70px,-7vw,-96px) auto 0', padding: '0 16px 64px', position: 'relative' }}>
+      <div ref={resultRef} onClick={handleResultClick} className="container vl-result" style={{ maxWidth: 1240, margin: 'clamp(-70px,-7vw,-96px) auto 0', padding: '0 16px 64px', position: 'relative' }}>
 
         {status === 'found' && v && (() => {
           return (
             <>
               {(() => {
-                const fuelValue = isRu ? fuelRu(v.fuel) : isHe ? v.fuel : translateValue(v.fuel, FUEL_EN);
+                const fuelValue = isRu ? fuelRu(v.fuel) : isAr ? fuelAr(v.fuel) : isHe ? v.fuel : translateValue(v.fuel, FUEL_EN);
                 const fuelDisplay = (v.fuel === 'בנזין' && modelInfo?.isHybrid) ? `${fuelValue} · ${L.fuelHybridSuffix}` : fuelValue;
                 const history = !isVehicleUk ? (v.ownershipHistory ?? []) : [];
                 const hasHistory = history.length > 0;
@@ -468,12 +483,12 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                     <div style={{ minWidth: 0 }}>
                       {v.makeHe && (
                         <div className="vl-muted" style={{ fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 4 }}>
-                          {isHe ? v.makeHe : (v.dbMatch?.makeSlug ? slugToDisplay(v.dbMatch.makeSlug) : isRu ? '' : v.makeHe)}
+                          {isHe ? v.makeHe : (v.dbMatch?.makeSlug ? slugToDisplay(v.dbMatch.makeSlug) : noHebrew ? '' : v.makeHe)}
                           {v.year ? ` · ${v.year}` : ''}
                         </div>
                       )}
                       <div className="vl-name" style={{ fontSize: 'clamp(1.2rem, 4vw, 1.6rem)', fontWeight: 900, lineHeight: 1.1, letterSpacing: '-0.01em', color: 'var(--text)' }}>
-                        {isHe ? (v.name || v.makeHe) : (v.dbMatch?.modelSlug ? slugToDisplay(v.dbMatch.modelSlug) : v.name || (isRu ? '' : v.makeHe))}
+                        {isHe ? (v.name || v.makeHe) : (v.dbMatch?.modelSlug ? slugToDisplay(v.dbMatch.modelSlug) : v.name || (noHebrew ? '' : v.makeHe))}
                       </div>
                     </div>
 
@@ -505,15 +520,15 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                     ) : (
                       <>
                         {v.lastTestDate && <StatusChip ok={!motExpired} label={`${L.lastTest}: ${fd(v.lastTestDate)}`} />}
-                        {regStatus === 'cancelled' && <StatusChip ok={false} label={`${tr('ירד מהכביש', 'Off the road', 'Снят с учёта')}${v.cancelledDate ? ` ${fd(v.cancelledDate)}` : ''}`} />}
-                        {regStatus === 'inactive' && <StatusChip ok={false} label={tr('ללא רישיון בתוקף', 'No valid licence', 'Нет действующей лицензии')} />}
+                        {regStatus === 'cancelled' && <StatusChip ok={false} label={`${tr('ירד מהכביש', 'Off the road', 'Снят с учёта', 'أُنزلت عن الشارع')}${v.cancelledDate ? ` ${fd(v.cancelledDate)}` : ''}`} />}
+                        {regStatus === 'inactive' && <StatusChip ok={false} label={tr('ללא רישיון בתוקף', 'No valid licence', 'Нет действующей лицензии', 'بدون رخصة سارية')} />}
                         {regStatus !== 'cancelled' && v.validUntil && <StatusChip ok={!motExpired} label={motExpired ? L.licExpired : `${L.licValid} ${fd(v.validUntil)}`} />}
                         {v.hasAccident !== null && <StatusChip ok={!v.hasAccident} label={v.hasAccident ? L.damageYes : L.damageNo} warn={v.hasAccident ?? false} />}
                         {openRecalls && (openRecalls.length > 0
-                          ? <a href="#open-recalls" style={{ textDecoration: 'none' }}><StatusChip ok={false} label={tr(`${openRecalls.length === 1 ? 'ריקול פתוח אחד' : `${openRecalls.length} ריקולים פתוחים`} לרכב הזה`, `${openRecalls.length} open recall${openRecalls.length === 1 ? '' : 's'} on this vehicle`, `Невыполненных отзывов: ${openRecalls.length}`)} /></a>
-                          : regStatus === 'active' && <StatusChip ok label={tr('אין ריקול פתוח לרכב הזה', 'No open recall on this vehicle', 'Нет невыполненных отзывов')} />)}
+                          ? <a href="#open-recalls" style={{ textDecoration: 'none' }}><StatusChip ok={false} label={tr(`${openRecalls.length === 1 ? 'ריקול פתוח אחד' : `${openRecalls.length} ריקולים פתוחים`} לרכב הזה`, `${openRecalls.length} open recall${openRecalls.length === 1 ? '' : 's'} on this vehicle`, `Невыполненных отзывов: ${openRecalls.length}`, `استدعاء مفتوح لهذه السيارة: ${openRecalls.length}`)} /></a>
+                          : regStatus === 'active' && <StatusChip ok label={tr('אין ריקול פתוח לרכב הזה', 'No open recall on this vehicle', 'Нет невыполненных отзывов', 'لا يوجد استدعاء مفتوح لهذه السيارة')} />)}
                         {kindLabel && <div style={{ padding: '5px 12px', borderRadius: 20, background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.25)', fontSize: '0.78rem', fontWeight: 700, color: '#e2e8f0' }}>{kindLabel}</div>}
-                        {v.disabledTag && <div style={{ padding: '5px 12px', borderRadius: 20, background: 'rgba(96,165,250,0.12)', border: '1px solid rgba(96,165,250,0.3)', fontSize: '0.78rem', fontWeight: 700, color: '#60a5fa' }}>♿ {tr('תג חניה לנכה רשום', 'Disabled parking tag registered', 'Зарегистрирован знак инвалида')}</div>}
+                        {v.disabledTag && <div style={{ padding: '5px 12px', borderRadius: 20, background: 'rgba(96,165,250,0.12)', border: '1px solid rgba(96,165,250,0.3)', fontSize: '0.78rem', fontWeight: 700, color: '#60a5fa' }}>♿ {tr('תג חניה לנכה רשום', 'Disabled parking tag registered', 'Зарегистрирован знак инвалида', 'شارة موقف ذوي إعاقة مسجّلة')}</div>}
                       </>
                     )}
                     {modelInfo && modelInfo.recallCount > 0 && (
@@ -526,9 +541,9 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                   {/* Summary specs */}
                   <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '12px 20px', borderTop: '1px solid var(--border)', paddingTop: 16 }}>
                     {[
-                      { label: L.color, value: isRu ? colorRu(v.color) : isHe ? v.color : translateValue(v.color, COLOR_EN) },
+                      { label: L.color, value: isRu ? colorRu(v.color) : isAr ? colorAr(v.color) : isHe ? v.color : translateValue(v.color, COLOR_EN) },
                       { label: L.fuel, value: fuelDisplay },
-                      !isVehicleUk && { label: L.ownership, value: isRu ? ownershipRu(v.ownership) : normalizeOwnership(v.ownership, isHe) },
+                      !isVehicleUk && { label: L.ownership, value: ownershipLabel(v.ownership) },
                       { label: L.firstRoad, value: v.firstRoad ? fd(v.firstRoad) : '' },
                     ].filter(Boolean).filter((r): r is { label: string; value: string } => !!r && !!(r as { value: string }).value).map(({ label, value }) => (
                       <div key={label}>
@@ -572,8 +587,8 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                         <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
                           {modelInfo.topProblems.map((p) => (
                             <li key={p.title} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 14, color: '#dfe6f3' }}>
-                              <span>{p.title}</span>
-                              <span style={{ color: p.severity === 'שכיח' ? 'var(--warn)' : '#aab6cf', flexShrink: 0 }}>{isRu ? severityRu(p.severity) : p.severity}</span>
+                              <Link href={modelInfo.issuesUrl} dir={isAr ? 'ltr' : undefined} style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3 }}>{p.title}</Link>
+                              <span style={{ color: p.severity === 'שכיח' ? 'var(--warn)' : '#aab6cf', flexShrink: 0 }}>{severityLabel(p.severity)}</span>
                             </li>
                           ))}
                         </ul>
@@ -609,7 +624,7 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                         <Link href={`${modelInfo.modelUrl}?tab=recalls`} style={{ border: '1px solid var(--border)', borderRadius: 16, padding: 18, textDecoration: 'none', color: 'var(--text)', display: 'flex', flexDirection: 'column', gap: 10 }}>
                           <span style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--bad-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>⚠️</span>
                           <span style={{ fontSize: 17, fontWeight: 700 }}>{L.recallsForModel}</span>
-                          <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>{modelInfo.recallCount > 0 ? `${modelInfo.recallCount} ${isRu ? ['кампания', 'кампании', 'кампаний'][ruPluralIndex(modelInfo.recallCount)] : L.recallsCount}` : L.noRecalls}</span>
+                          <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>{modelInfo.recallCount > 0 ? isAr ? recallsAr(modelInfo.recallCount) : `${modelInfo.recallCount} ${isRu ? ['кампания', 'кампании', 'кампаний'][ruPluralIndex(modelInfo.recallCount)] : L.recallsCount}` : L.noRecalls}</span>
                           <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)', marginTop: 'auto' }}>{L.recallsDetails}</span>
                         </Link>
                         {isRu && modelInfo.priceMin != null && (
@@ -628,7 +643,15 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                             <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)', marginTop: 'auto' }}>למחירון הגרסאות ←</span>
                           </Link>
                         )}
-                        {modelInfo.repairCostTeaser && !(isRu && /[\u0590-\u05FF]/.test(modelInfo.repairCostTeaser)) && (
+                        {isAr && modelInfo.priceMin != null && (
+                          <Link href={`${modelInfo.modelUrl}?tab=specs`} style={{ border: '1px solid var(--border)', borderRadius: 16, padding: 18, textDecoration: 'none', color: 'var(--text)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                            <span style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--accent-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>🏷️</span>
+                            <span style={{ fontSize: 17, fontWeight: 700 }}>سعر الموديل الجديد</span>
+                            <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>{`ابتداءً من ₪${modelInfo.priceMin.toLocaleString('en-US')} حسب قائمة أسعار المستورد`}</span>
+                            <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)', marginTop: 'auto' }}>قائمة الأسعار (بالعبرية) ←</span>
+                          </Link>
+                        )}
+                        {modelInfo.repairCostTeaser && !(noHebrew && /[\u0590-\u05FF]/.test(modelInfo.repairCostTeaser)) && (
                           <Link href={`${modelInfo.modelUrl}#repair`} style={{ border: '1px solid var(--border)', borderRadius: 16, padding: 18, textDecoration: 'none', color: 'var(--text)', display: 'flex', flexDirection: 'column', gap: 10 }}>
                             <span style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--accent-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>₪</span>
                             <span style={{ fontSize: 17, fontWeight: 700 }}>{L.repairCosts}</span>
@@ -640,15 +663,17 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                     </section>
                   )}
 
-                  {/* o3: recent reviews - hidden when there are none (no empty box) */}
-                  {modelInfo && reviewsShown.length > 0 && (
+                  {/* o3: recent reviews; the invitation to write one shows for every matched car */}
+                  {modelInfo && (
                     <section className="vl-o3 card" style={{ padding: 'clamp(18px,4vw,28px)' }}>
-                      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-                        <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>{L.recentReviews} {modelInfo.name}</h2>
-                        {modelInfo.reviewCount > 0 && <Link href={`${modelInfo.modelUrl}#reviews`} style={{ fontSize: 15, fontWeight: 700, textDecoration: 'none' }}>{L.allReviewsLink}</Link>}
-                      </div>
                       {reviewsShown.length > 0 && (
-                        <div style={{ marginTop: 20, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
+                        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
+                          <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>{L.recentReviews} {modelInfo.name}</h2>
+                          {modelInfo.reviewCount > 0 && <Link href={`${modelInfo.modelUrl}#reviews`} style={{ fontSize: 15, fontWeight: 700, textDecoration: 'none' }}>{L.allReviewsLink}</Link>}
+                        </div>
+                      )}
+                      {reviewsShown.length > 0 && (
+                        <div style={{ marginTop: 20, marginBottom: 16, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
                           {reviewsShown.map((rv) => (
                             <figure key={rv.id} style={{ margin: 0, background: 'var(--surface-2)', borderRadius: 16, padding: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -656,13 +681,13 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                                   {'★'.repeat(rv.rating)}<span style={{ color: 'var(--star-empty)' }}>{'★'.repeat(5 - rv.rating)}</span>
                                 </span>
                               </div>
-                              <blockquote style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: 'var(--text)' }}>{isHe ? rv.title : isRu ? (rv.titleEn ?? '') : (rv.titleEn ?? rv.title)}{isHe ? ` ${rv.body}` : ` ${rv.bodyEn ?? ''}`}</blockquote>
-                              <figcaption style={{ fontSize: 13, color: 'var(--text-muted)' }}>{isRu && /[\u0590-\u05FF]/.test(rv.authorName) ? 'Владелец' : rv.authorName}{rv.mileage ? ` · ${rv.mileage.toLocaleString()} ${isHe ? 'ק״מ' : isRu ? 'км' : 'km'}` : ''}</figcaption>
+                              <blockquote dir={isAr ? 'auto' : undefined} style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: 'var(--text)' }}>{isHe ? rv.title : noHebrew ? (rv.titleEn ?? '') : (rv.titleEn ?? rv.title)}{isHe ? ` ${rv.body}` : ` ${rv.bodyEn ?? ''}`}</blockquote>
+                              <figcaption style={{ fontSize: 13, color: 'var(--text-muted)' }}>{noHebrew && /[\u0590-\u05FF]/.test(rv.authorName) ? (isAr ? 'مالك سيارة' : 'Владелец') : rv.authorName}{rv.mileage ? ` · ${rv.mileage.toLocaleString()} ${isHe ? 'ק״מ' : isRu ? 'км' : isAr ? 'كم' : 'km'}` : ''}</figcaption>
                             </figure>
                           ))}
                         </div>
                       )}
-                      <Link href={`${modelInfo.modelUrl}#write-review`} style={{ marginTop: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, border: '1.5px dashed var(--border-strong)', borderRadius: 14, padding: 14, textDecoration: 'none', fontSize: 15, fontWeight: 600, color: 'var(--accent)' }}>
+                      <Link href={`${modelInfo.modelUrl}#write-review`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, border: '1.5px dashed var(--border-strong)', borderRadius: 14, padding: 14, textDecoration: 'none', fontSize: 15, fontWeight: 600, color: 'var(--accent)' }}>
                         + {L.writeReview}
                       </Link>
                     </section>
@@ -673,26 +698,26 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                     <section id="open-recalls" className="card" style={{ padding: 'clamp(18px,4vw,28px)', display: 'flex', flexDirection: 'column', gap: 16, scrollMarginTop: 90 }}>
                       {regStatus === 'cancelled' && (
                         <div style={{ padding: '14px 18px', borderRadius: 12, background: 'rgba(220,38,38,0.07)', border: '1px solid rgba(220,38,38,0.25)' }}>
-                          <div style={{ fontWeight: 800, color: '#dc2626', marginBottom: 4 }}>⚠ {tr('הרכב ירד מהכביש', 'This vehicle was taken off the road', 'Автомобиль снят с учёта')}{v.cancelledDate ? ` - ${fd(v.cancelledDate)}` : ''}</div>
-                          <div style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--text-muted)' }}>{tr('הרישום בוטל סופית במשרד התחבורה. רכב כזה לא אמור להימכר כרכב נוסע - אם מציעים לכם אותו, בדקו היטב.', 'Its registration was cancelled for good by the Ministry of Transport. It should not be offered for sale as a road car.', 'Регистрация окончательно аннулирована Министерством транспорта. Такой автомобиль не должен продаваться как пригодный к эксплуатации.')}</div>
+                          <div style={{ fontWeight: 800, color: '#dc2626', marginBottom: 4 }}>⚠ {tr('הרכב ירד מהכביש', 'This vehicle was taken off the road', 'Автомобиль снят с учёта', 'أُنزلت السيارة عن الشارع')}{v.cancelledDate ? ` - ${fd(v.cancelledDate)}` : ''}</div>
+                          <div style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--text-muted)' }}>{tr('הרישום בוטל סופית במשרד התחבורה. רכב כזה לא אמור להימכר כרכב נוסע - אם מציעים לכם אותו, בדקו היטב.', 'Its registration was cancelled for good by the Ministry of Transport. It should not be offered for sale as a road car.', 'Регистрация окончательно аннулирована Министерством транспорта. Такой автомобиль не должен продаваться как пригодный к эксплуатации.', 'أُلغي تسجيلها نهائيًا في وزارة المواصلات. لا يُفترض أن تُباع كسيارة صالحة للسير، فإن عُرضت عليك افحص جيدًا.')}</div>
                         </div>
                       )}
                       {regStatus === 'inactive' && (
                         <div style={{ padding: '14px 18px', borderRadius: 12, background: 'rgba(234,179,8,0.07)', border: '1px solid rgba(234,179,8,0.25)' }}>
-                          <div style={{ fontWeight: 800, color: '#ca8a04', marginBottom: 4 }}>⚠ {tr('הרכב רשום כלא פעיל', 'This vehicle is registered as inactive', 'Автомобиль числится неактивным')}</div>
-                          <div style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--text-muted)' }}>{tr('הרכב מופיע במאגר הרכבים הלא פעילים של משרד התחבורה - כלומר אין לו כרגע רישיון רכב בתוקף. זה יכול להיות רכב חדש שעוד לא עלה לכביש, או רכב שהרישיון שלו לא חודש. לפני קנייה בקשו לראות רישיון רכב בתוקף.', 'The vehicle is listed in the Ministry of Transport inactive registry, so it has no valid licence right now. It may be a new vehicle not yet on the road, or one whose licence was not renewed. Ask to see a valid licence before buying.', 'Автомобиль числится в реестре неактивных: действующей лицензии сейчас нет. Это может быть новый автомобиль, ещё не вышедший на дорогу, или автомобиль с непродлённой лицензией. Перед покупкой попросите показать действующую лицензию.')}</div>
+                          <div style={{ fontWeight: 800, color: '#ca8a04', marginBottom: 4 }}>⚠ {tr('הרכב רשום כלא פעיל', 'This vehicle is registered as inactive', 'Автомобиль числится неактивным', 'السيارة مسجّلة كغير فعّالة')}</div>
+                          <div style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--text-muted)' }}>{tr('הרכב מופיע במאגר הרכבים הלא פעילים של משרד התחבורה - כלומר אין לו כרגע רישיון רכב בתוקף. זה יכול להיות רכב חדש שעוד לא עלה לכביש, או רכב שהרישיון שלו לא חודש. לפני קנייה בקשו לראות רישיון רכב בתוקף.', 'The vehicle is listed in the Ministry of Transport inactive registry, so it has no valid licence right now. It may be a new vehicle not yet on the road, or one whose licence was not renewed. Ask to see a valid licence before buying.', 'Автомобиль числится в реестре неактивных: действующей лицензии сейчас нет. Это может быть новый автомобиль, ещё не вышедший на дорогу, или автомобиль с непродлённой лицензией. Перед покупкой попросите показать действующую лицензию.', 'تظهر السيارة في سجل المركبات غير الفعّالة، أي لا توجد لها رخصة سارية حاليًا. قد تكون سيارة جديدة لم تنزل إلى الشارع بعد، أو سيارة لم تُجدَّد رخصتها. اطلب رؤية رخصة سارية قبل الشراء.')}</div>
                         </div>
                       )}
                       {openRecalls && openRecalls.length > 0 && (
                         <div>
-                          <h2 style={{ margin: '0 0 4px', fontSize: 20, fontWeight: 800 }}>{tr('ריקולים פתוחים לרכב הזה', 'Open recalls on this vehicle', 'Невыполненные отзывные кампании')}</h2>
-                          <p style={{ margin: '0 0 14px', fontSize: 13, color: 'var(--text-muted)' }}>{tr('קריאות שירות שלפי משרד התחבורה עדיין לא בוצעו ברכב הזה. התיקון במוסך היבואן - בחינם.', 'Recall campaigns the Ministry of Transport lists as not yet done on this exact vehicle. The importer fixes them free of charge.', 'Кампании, которые, по данным Министерства транспорта, ещё не выполнены на этом автомобиле. Импортёр устраняет их бесплатно.')}</p>
+                          <h2 style={{ margin: '0 0 4px', fontSize: 20, fontWeight: 800 }}>{tr('ריקולים פתוחים לרכב הזה', 'Open recalls on this vehicle', 'Невыполненные отзывные кампании', 'حملات استدعاء (ريكول) مفتوحة لهذه السيارة')}</h2>
+                          <p style={{ margin: '0 0 14px', fontSize: 13, color: 'var(--text-muted)' }}>{tr('קריאות שירות שלפי משרד התחבורה עדיין לא בוצעו ברכב הזה. התיקון במוסך היבואן - בחינם.', 'Recall campaigns the Ministry of Transport lists as not yet done on this exact vehicle. The importer fixes them free of charge.', 'Кампании, которые, по данным Министерства транспорта, ещё не выполнены на этом автомобиле. Импортёр устраняет их бесплатно.', 'حملات لم تُنفَّذ بعد على هذه السيارة حسب وزارة المواصلات. التصليح لدى المستورد مجاني. وصف الخلل منشور بالعبرية فقط.')}</p>
                           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
                             {openRecalls.map(r => (
                               <li key={r.id} style={{ padding: '12px 16px', borderRadius: 10, background: 'var(--bad-bg)', border: '1px solid rgba(220,38,38,0.2)' }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', fontSize: 13, fontWeight: 700, color: 'var(--bad)' }}>
-                                  <span>{isHe ? (r.category || r.kind) : tr('', `Recall #${r.id}`, `Отзыв № ${r.id}`)}</span>
-                                  {r.openedAt && <span style={{ fontWeight: 600 }}>{tr('נפתח', 'Opened', 'Открыт')} {fd(r.openedAt)}</span>}
+                                  <span>{isHe ? (r.category || r.kind) : tr('', `Recall #${r.id}`, `Отзыв № ${r.id}`, `استدعاء رقم ${r.id}`)}</span>
+                                  {r.openedAt && <span style={{ fontWeight: 600 }}>{tr('נפתח', 'Opened', 'Открыт', 'فُتح في')} {fd(r.openedAt)}</span>}
                                 </div>
                                 {/* The Ministry publishes the fault text in Hebrew only */}
                                 <p dir="rtl" lang="he" style={{ margin: '6px 0 0', fontSize: 14, lineHeight: 1.6 }}>{r.description}</p>
@@ -703,9 +728,9 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                       )}
                       {v.disabledTag && (
                         <div style={{ fontSize: 14, lineHeight: 1.6 }}>
-                          <strong>♿ {tr('תג חניה לנכה', 'Disabled parking tag', 'Знак парковки для инвалидов')}:</strong>{' '}
-                          {tr('לרכב רשום תג חניה לנכה במאגר משרד התחבורה', 'a disabled parking tag is registered to this plate with the Ministry of Transport', 'на этот номер зарегистрирован знак в базе Министерства транспорта')}
-                          {v.disabledTag.issuedAt ? ` (${tr('הונפק', 'issued', 'выдан')} ${fd(v.disabledTag.issuedAt)})` : ''}.
+                          <strong>♿ {tr('תג חניה לנכה', 'Disabled parking tag', 'Знак парковки для инвалидов', 'شارة موقف لذوي الإعاقة')}:</strong>{' '}
+                          {tr('לרכב רשום תג חניה לנכה במאגר משרד התחבורה', 'a disabled parking tag is registered to this plate with the Ministry of Transport', 'на этот номер зарегистрирован знак в базе Министерства транспорта', 'توجد شارة موقف لذوي الإعاقة مسجّلة على هذا الرقم في وزارة المواصلات')}
+                          {v.disabledTag.issuedAt ? ` (${tr('הונפק', 'issued', 'выдан', 'صدرت في')} ${fd(v.disabledTag.issuedAt)})` : ''}.
                         </div>
                       )}
                     </section>
@@ -716,8 +741,8 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                     <h2 style={{ margin: '0 0 20px', fontSize: 22, fontWeight: 800 }}>{L.fullRegistry}</h2>
                     <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '20px 24px' }}>
                       {[
-                        { label: L.manufacturer, value: isHe ? v.makeHe : (v.dbMatch?.makeSlug ? slugToDisplay(v.dbMatch.makeSlug) : isRu ? '' : v.makeHe) },
-                        { label: L.model, value: isHe ? (v.name || v.makeHe) : (v.dbMatch?.modelSlug ? slugToDisplay(v.dbMatch.modelSlug) : v.name || (isRu ? '' : v.makeHe)) },
+                        { label: L.manufacturer, value: isHe ? v.makeHe : (v.dbMatch?.makeSlug ? slugToDisplay(v.dbMatch.makeSlug) : noHebrew ? '' : v.makeHe) },
+                        { label: L.model, value: isHe ? (v.name || v.makeHe) : (v.dbMatch?.modelSlug ? slugToDisplay(v.dbMatch.modelSlug) : v.name || (noHebrew ? '' : v.makeHe)) },
                         v.year && { label: L.year, value: String(v.year) },
                         !isVehicleUk && v.frontTire && { label: L.tires, value: v.frontTire },
                         !isVehicleUk && v.vin && { label: L.frame, value: v.vin.slice(-8) },
@@ -739,14 +764,14 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                           <div style={{ padding: '14px 18px', borderRadius: 9, border: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <div>
                               <div style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--text-muted)', marginBottom: 3 }}>{L.odometer}</div>
-                              <div style={{ fontSize: '1.1rem', fontWeight: 800 }}>{v.odometer.toLocaleString(isRu ? 'ru-RU' : undefined)} <span style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--text-muted)' }}>{isRu ? 'км' : 'km'}</span></div>
+                              <div style={{ fontSize: '1.1rem', fontWeight: 800 }}>{v.odometer.toLocaleString(isRu ? 'ru-RU' : isAr ? 'en-US' : undefined)} <span style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--text-muted)' }}>{isRu ? 'км' : isAr ? 'كم' : 'km'}</span></div>
                             </div>
                           </div>
                         )}
-                        {v.wasRepainted    && <FlagRow color="amber"   label={L.repaint}          value={isRu ? 'Автомобиль перекрашивался' : isHe ? 'הרכב נצבע מחדש' : 'Vehicle was repainted'} />}
-                        {v.structuralChange && <FlagRow color="amber"  label={L.structuralChange} value={isRu ? 'Зарегистрировано изменение конструкции' : isHe ? 'נרשם שינוי מבנה' : 'Structural change recorded'} />}
-                        {v.tireChange      && <FlagRow color="amber"   label={L.tireChange}        value={isRu ? 'Зарегистрированы нестандартные шины' : isHe ? 'שינוי צמיגים רשום' : 'Non-standard tires recorded'} />}
-                        {v.origin          && <FlagRow color="neutral" label={L.origin}            value={isRu ? originRu(v.origin) : isHe ? v.origin : translateValue(v.origin, ORIGIN_EN)} />}
+                        {v.wasRepainted    && <FlagRow color="amber"   label={L.repaint}          value={isRu ? 'Автомобиль перекрашивался' : isAr ? 'تغيّر لون السيارة' : isHe ? 'הרכב נצבע מחדש' : 'Vehicle was repainted'} />}
+                        {v.structuralChange && <FlagRow color="amber"  label={L.structuralChange} value={isRu ? 'Зарегистрировано изменение конструкции' : isAr ? 'سُجّل تغيير في المبنى' : isHe ? 'נרשם שינוי מבנה' : 'Structural change recorded'} />}
+                        {v.tireChange      && <FlagRow color="amber"   label={L.tireChange}        value={isRu ? 'Зарегистрированы нестандартные шины' : isAr ? 'سُجّل تغيير في الإطارات' : isHe ? 'שינוי צמיגים רשום' : 'Non-standard tires recorded'} />}
+                        {v.origin          && <FlagRow color="neutral" label={L.origin}            value={isRu ? originRu(v.origin) : isAr ? originAr(v.origin) : isHe ? v.origin : translateValue(v.origin, ORIGIN_EN)} />}
                       </div>
                     )}
                     {v.odometer && v.odometer > 0 && !isVehicleUk && (
@@ -763,6 +788,8 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                             <span style={{ padding: '3px 10px', borderRadius: 20, background: 'var(--surface)', border: '1px solid var(--border)', fontSize: '0.75rem', fontWeight: 600 }}>
                               {isRu
                                 ? `${displayedPeriodCount} ${['период', 'периода', 'периодов'][ruPluralIndex(displayedPeriodCount)]}`
+                                : isAr
+                                ? periodsAr(displayedPeriodCount)
                                 : isHe
                                 ? (displayedPeriodCount === 1 ? 'תקופה אחת' : `${displayedPeriodCount} תקופות`)
                                 : `${displayedPeriodCount} ${displayedPeriodCount === 1 ? 'period' : 'periods'}`}
@@ -780,7 +807,7 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                             <div key={i} style={{ position: 'relative', marginBottom: 12, paddingInlineStart: 14 }}>
                               <div style={{ position: 'absolute', insetInlineStart: -2, top: 5, width: 10, height: 10, borderRadius: '50%', background: dotColorFor(rec.ownershipType), border: '2px solid var(--bg)' }} />
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 4 }}>
-                                <span style={{ fontWeight: 600, fontSize: '0.875rem' }}>{isRu ? ownershipRu(rec.ownershipType) : normalizeOwnership(rec.ownershipType, isHe)}</span>
+                                <span style={{ fontWeight: 600, fontSize: '0.875rem' }}>{ownershipLabel(rec.ownershipType)}</span>
                                 <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontFamily: 'monospace' }}>{isRu ? rec.dateLabel.replace(/\//g, '.') : rec.dateLabel}</span>
                               </div>
                             </div>
@@ -789,8 +816,8 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                             <div style={{ position: 'relative', paddingInlineStart: 14 }}>
                               <div style={{ position: 'absolute', insetInlineStart: -2, top: 5, width: 12, height: 12, borderRadius: '50%', background: dotColorFor(currentEntry.ownershipType), border: '2px solid var(--bg)', boxShadow: `0 0 0 3px ${dotColorFor(currentEntry.ownershipType)}33` }} />
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 4 }}>
-                                <span style={{ fontWeight: 700, fontSize: '0.9rem', color: dotColorFor(currentEntry.ownershipType) }}>{isRu ? ownershipRu(currentEntry.ownershipType) : normalizeOwnership(currentEntry.ownershipType, isHe)}</span>
-                                <span style={{ fontSize: '0.72rem', color: dotColorFor(currentEntry.ownershipType), fontWeight: 700, fontFamily: 'monospace' }}>{currentEntry.dateLabel}</span>
+                                <span style={{ fontWeight: 700, fontSize: '0.9rem', color: dotColorFor(currentEntry.ownershipType) }}>{ownershipLabel(currentEntry.ownershipType)}</span>
+                                <span style={{ fontSize: '0.72rem', color: dotColorFor(currentEntry.ownershipType), fontWeight: 700, fontFamily: isAr ? 'inherit' : 'monospace' }}>{currentEntry.dateLabel}</span>
                               </div>
                               {!hasHistory && (
                                 <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', marginTop: 4 }}>{L.noHistory}</div>
@@ -805,7 +832,7 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
 
                 {/* RAIL column */}
                 {modelInfo && (
-                  <aside className="vl-col-rail" aria-label={isRu ? 'О модели' : isHe ? 'על הדגם' : 'About this model'} style={{ flex: '1 1 340px', minWidth: 0, gap: 20 }}>
+                  <aside className="vl-col-rail" aria-label={isRu ? 'О модели' : isAr ? 'عن الموديل' : isHe ? 'על הדגם' : 'About this model'} style={{ flex: '1 1 340px', minWidth: 0, gap: 20 }}>
 
                     {/* o2: model score */}
                     <section className="vl-o2" style={{ background: 'var(--ink)', color: '#fff', borderRadius: 'var(--r)', padding: 24, display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -837,7 +864,7 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                       </div>
                       {modelInfo.aiScore != null && modelInfo.yearsCovered && (
                         <p style={{ margin: 0, fontSize: 11.5, color: '#aab6cf', lineHeight: 1.5 }}>
-                          {isRu ? AI_SCORE_CAPTION_RU : isHe ? AI_SCORE_CAPTION_HE : AI_SCORE_CAPTION_EN}
+                          {isRu ? AI_SCORE_CAPTION_RU : isAr ? AI_SCORE_CAPTION_AR : isHe ? AI_SCORE_CAPTION_HE : AI_SCORE_CAPTION_EN}
                         </p>
                       )}
                       {modelInfo.topProblems.length > 0 && (
@@ -846,8 +873,8 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                           <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
                             {modelInfo.topProblems.map((p) => (
                               <li key={p.title} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, color: '#dfe6f3' }}>
-                                <span>{p.title}</span>
-                                <span style={{ color: p.severity === 'שכיח' ? 'var(--warn)' : '#aab6cf' }}>{isRu ? severityRu(p.severity) : p.severity}</span>
+                                <Link href={modelInfo.issuesUrl} dir={isAr ? 'ltr' : undefined} style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3 }}>{p.title}</Link>
+                                <span style={{ color: p.severity === 'שכיח' ? 'var(--warn)' : '#aab6cf' }}>{severityLabel(p.severity)}</span>
                               </li>
                             ))}
                           </ul>
@@ -865,6 +892,8 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                           {(isRu
                             ? modelInfo.compares.flatMap((c) => { const p = ruComparePath(c.path); return p ? [{ path: p, label: `${modelInfo.name} или ${c.label.replace(/^vs\s+/i, '')}` }] : []; })
+                            : isAr
+                            ? modelInfo.compares.map((c) => ({ path: c.path, label: `${modelInfo.name} أو ${c.label.replace(/^vs\s+/i, '')}` }))
                             : modelInfo.compares).map((c) => (
                             <Link key={c.path} href={c.path} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 12, borderRadius: 12, textDecoration: 'none', color: 'var(--text)' }}>
                               <span style={{ fontWeight: 600 }}>{c.label}</span>
@@ -938,8 +967,8 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
           .vl-body-cols { flex-direction: column !important; flex-wrap: nowrap !important; align-items: stretch !important; gap: 16px !important; }
           .vl-col-main, .vl-col-rail { display: contents; }
           /* Buyer facts first: registry, mileage and ownership history; then model context */
-          .vl-o4 { order: 1; } .vl-o1 { order: 2; } .vl-o2 { order: 3; }
-          .vl-o5 { order: 4; } .vl-o3 { order: 5; } .vl-o6 { order: 6; }
+          .vl-o4 { order: 1; } .vl-o1 { order: 2; } .vl-o5 { order: 3; }
+          .vl-o2 { order: 4; } .vl-o3 { order: 5; } .vl-o6 { order: 6; }
         }
         @media (max-width: 600px) {
           /* Phones: the search band and the vehicle summary read as one continuous blue block */
