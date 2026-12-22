@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { getBaseUrl } from '@/lib/hostLocale';
 import PlateSearch from '@/components/PlateSearch';
 import type { Locale } from '@/lib/i18n';
+import HebrewLookupBody from '@/components/vehicle-lookup/HebrewLookupBody';
 import { AR_LANDING as AR } from '@/lib/vehicleLookupAr';
 
 type LandingLocale = Locale | 'ar';
@@ -126,62 +127,6 @@ const SOURCES: ByLocale<{
   ar: AR.sources,
 };
 
-/**
- * Hebrew only: which pre-purchase question is answered by the plate check and where to check the
- * rest. Search Console (20 Nov - 19 Dec 2026) shows this page for "בדיקת תאונות לפי מספר רכב",
- * "היסטוריית תאונות רכב" and "בדיקת עיקול רכב חינם" (~450 impressions together, no clicks). The
- * registry has no accident or lien data, so say so plainly - never imply the check shows it.
- */
-const CHECK_GUIDE: { what: string; here: string; next: string }[] = [
-  { what: 'יצרן, דגם, שנה, צבע וסוג דלק', here: 'כן', next: 'להשוות לרכב עצמו ולרישיון הרכב' },
-  { what: 'תוקף טסט ורישיון', here: 'כן', next: 'לבקש מהמוכר את הרישיון המקורי' },
-  { what: 'היסטוריית בעלויות (פרטי, ליסינג, השכרה)', here: 'כן, כשרשומה', next: 'לשאול את המוכר על מספר הידיים' },
-  { what: 'קילומטראז׳ בטסט האחרון', here: 'כן, כשרשום', next: 'להשוות למד האוץ ולחשבוניות הטיפולים' },
-  { what: 'ריקול פתוח לרכב', here: 'כן', next: 'לתאם תיקון במוסך של היבואן' },
-  { what: 'תאונות ונזקי עבר', here: 'לא', next: 'בדיקה במכון, ועבר ביטוחי מהמוכר' },
-  { what: 'שעבוד', here: 'לא', next: 'רשם המשכונות במשרד המשפטים' },
-  { what: 'עיקול', here: 'לא', next: 'רשות האכיפה והגבייה' },
-];
-
-function HebrewCheckGuide() {
-  const h2 = { fontSize: '1.25rem', fontWeight: 800, marginBottom: 10 } as const;
-  const p = { color: 'var(--text-muted)', fontSize: '0.9375rem', lineHeight: 1.7, margin: '0 0 16px' } as const;
-  const cell = { padding: '10px 12px', textAlign: 'start', verticalAlign: 'top', borderBottom: '1px solid var(--border)' } as const;
-  const link = { color: 'var(--accent)', fontWeight: 600 } as const;
-  return (
-    <div className="container" style={{ maxWidth: 760, padding: '48px 16px 0' }}>
-      <h2 style={h2}>מה בודקים לפי מספר רכב, ומה צריך לבדוק במקום אחר</h2>
-      <p style={p}>לפני שקונים רכב יד שנייה כדאי לדעת מה מספר הרישוי מגלה ומה לא. חלק מהמידע רשום במשרד התחבורה ומוצג כאן בחינם, וחלק נמצא אצל גופים אחרים.</p>
-      <div style={{ overflowX: 'auto', marginBottom: 40 }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem', lineHeight: 1.5 }}>
-          <thead>
-            <tr>
-              <th scope="col" style={cell}>מה בודקים</th>
-              <th scope="col" style={cell}>מופיע בבדיקה כאן?</th>
-              <th scope="col" style={cell}>מה עוד כדאי לעשות</th>
-            </tr>
-          </thead>
-          <tbody>
-            {CHECK_GUIDE.map((r) => (
-              <tr key={r.what}>
-                <th scope="row" style={{ ...cell, fontWeight: 600 }}>{r.what}</th>
-                <td style={cell}>{r.here}</td>
-                <td style={{ ...cell, color: 'var(--text-muted)' }}>{r.next}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <h2 style={h2}>היסטוריית תאונות של רכב: איך בודקים?</h2>
-      <p style={p}>במאגרים הפתוחים של משרד התחבורה אין נתוני תאונות, ולכן הבדיקה שלנו לא מציגה אותם. מה שאפשר לעשות: להזמין בדיקה במכון, שמאתרת תיקוני שלדה ופחחות, ולבקש מהמוכר אישור על העבר הביטוחי של הרכב. שינוי צבע שרשום במשרד התחבורה מופיע בבדיקה כאן. הוא לא מוכיח שהייתה תאונה, אבל הוא סיבה טובה לשאול את המוכר.</p>
-
-      <h2 style={{ ...h2, marginTop: 40 }}>יש לכם מספר רכב? כך קוראים את התוצאה</h2>
-      <p style={{ ...p, marginBottom: 0 }}>מתחילים בזיהוי הרכב: היצרן, הדגם, השנה והצבע צריכים להתאים למה שעומד מולכם. אחר כך בודקים את סוג הבעלות, כי רכב שהיה בליסינג או בהשכרה נוסע בדרך כלל יותר. לבסוף משווים את הקילומטראז׳ מהטסט האחרון למד האוץ: אם המספר היום נמוך יותר, עוצרים ומבררים. משם ממשיכים ל<Link href="/checklist" style={link}>רשימת הבדיקה לקניית רכב יד שנייה</Link> ול<Link href="/cars" style={link}>בעיות הנפוצות בדגם</Link>.</p>
-    </div>
-  );
-}
-
 export default function VehicleLookupLanding({ locale }: { locale: LandingLocale }) {
   const isHe = locale === 'he';
   const isRu = locale === 'ru';
@@ -214,9 +159,9 @@ export default function VehicleLookupLanding({ locale }: { locale: LandingLocale
   ], ru: RU.features, ar: AR.features });
 
   const steps = pick(locale, { he: [
-    { n: '1', title: 'הזן מספר רישוי', desc: 'הקלד את מספר הלוחית של הרכב (7 או 8 ספרות לרכב ישראלי)' },
+    { n: '1', title: 'מזינים מספר רישוי', desc: 'מקלידים את מספר הלוחית של הרכב (7 או 8 ספרות לרכב ישראלי)' },
     { n: '2', title: 'בדיקה מיידית', desc: 'המערכת מחפשת ברשומות משרד התחבורה בזמן אמת' },
-    { n: '3', title: 'קבל את הדו"ח', desc: 'צפה בכל הנתונים מיד - ללא הרשמה, ללא עלות' },
+    { n: '3', title: 'מקבלים את הדו"ח', desc: 'רואים את כל הנתונים מיד, בלי הרשמה ובלי עלות' },
   ], en: [
     { n: '1', title: 'Enter the plate number', desc: 'Type the vehicle\'s license plate (7 or 8 digits for Israeli plates, or a UK plate such as AB12 CDE)' },
     { n: '2', title: 'Instant lookup', desc: 'We query the Ministry of Transport records in real time' },
@@ -238,7 +183,7 @@ export default function VehicleLookupLanding({ locale }: { locale: LandingLocale
     },
     {
       q: 'האם אפשר לבדוק תאונות לפי מספר רכב?',
-      a: 'לא כאן. מאגרי משרד התחבורה שבהם אנחנו משתמשים לא כוללים נתוני תאונות או נזק, ולכן הבדיקה לא יכולה להראות אם הרכב עבר תאונה. לפני קנייה כדאי לבדוק אותו במכון בדיקה.',
+      a: 'לא כאן. מאגרי משרד התחבורה שבהם אנחנו משתמשים לא כוללים נתוני תאונות או נזק. תביעות ביטוח ששולמו מופיעות בדוח INFOCAR של מרכז הסליקה של חברות הביטוח, שעולה 12 ₪ ומוזמן על ידי בעל הרכב או מי מטעמו. לפני קנייה כדאי גם לבדוק את הרכב במכון, כי תיקון בלי ביטוח לא יופיע בדוח.',
     },
     {
       q: 'כמה ידיים היו לרכב - איך בודקים?',
@@ -270,7 +215,23 @@ export default function VehicleLookupLanding({ locale }: { locale: LandingLocale
     },
     {
       q: 'האם אפשר לבדוק עיקול או שעבוד על רכב?',
-      a: 'לא כאן. מאגר משרד התחבורה לא כולל עיקולים ושעבודים, ולכן הבדיקה שלנו לא מציגה אותם. עיקול בודקים מול רשות האכיפה והגבייה, ושעבוד בודקים ברשם המשכונות. לפני קנייה כדאי לבדוק את שניהם, יחד עם בדיקת הרכב לפי מספר רישוי.',
+      a: 'לא כאן. מאגר משרד התחבורה לא כולל עיקולים ושעבודים. שעבוד בודקים בעיון מקוון ברשם המשכונות, בעלות של 12 ₪, ועיקול בודקים מול רשות האכיפה והגבייה. לפני קנייה כדאי לבדוק את שניהם, יחד עם בדיקת הרכב לפי מספר רישוי.',
+    },
+    {
+      q: 'למה מספר הידיים במודעה שונה ממספר הבעלויות ברישום?',
+      a: 'ברישום מופיעה כל העברת בעלות, גם לסוחר, לחברת ליסינג או להשכרה. מוכרים רבים סופרים רק את הבעלים הפרטיים, ולכן המספר במודעה נמוך יותר. אם יש פער, מבקשים מהמוכר להסביר כל שורה.',
+    },
+    {
+      q: 'מה זה ״החכר״ ברישום הרכב, והאם רכב ליסינג לשעבר פסול?',
+      a: '״החכר״ הוא רכב שהיה בליסינג. זה לא פוסל אותו: רכבי ליסינג נוסעים בדרך כלל יותר, אבל אפשר לבקש מהחברה תיעוד טיפולים. בודקים שהקילומטראז׳ והמחיר משקפים את זה.',
+    },
+    {
+      q: 'הרכב עלה לכביש לפני 2017 ואין לו היסטוריה. מה עושים?',
+      a: 'מאגרי ההיסטוריה של משרד התחבורה כוללים רכבים פרטיים פעילים משנת 2017 והלאה. ברכב ישן יותר עדיין רואים כאן פרטי רכב וטסט, ואת ההיסטוריה משלימים מהמוכר: רישיון הרכב, ספר טיפולים וקבלות, דוח INFOCAR ובדיקה במכון.',
+    },
+    {
+      q: 'יש בישראל דוח רכב מלא כמו Carfax?',
+      a: 'אין דוח רשמי אחד שמרכז הכול. את הרישום של משרד התחבורה רואים כאן, תביעות ביטוח בדוח INFOCAR, שעבודים ברשם המשכונות, ואת מצב הרכב היום רק בבדיקה במכון.',
     },
     {
       q: 'מאיפה המידע?',
@@ -349,7 +310,7 @@ export default function VehicleLookupLanding({ locale }: { locale: LandingLocale
 
       {/* ── HERO ── */}
       <div style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%)', padding: '48px 0 40px' }}>
-        <div className="container" style={{ maxWidth: 680 }}>
+        <div className="container" style={{ maxWidth: isHe ? 1072 : 680, ...(isHe && { paddingInline: 'clamp(16px, 3vw, 24px)' }) }}>
           <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.1em', color: '#60a5fa', textTransform: 'uppercase', marginBottom: 10 }}>
             {tr({ he: 'כלי חינמי', en: 'Free Tool', ru: 'Бесплатно · без регистрации', ar: AR.badge })}
           </div>
@@ -357,7 +318,9 @@ export default function VehicleLookupLanding({ locale }: { locale: LandingLocale
             {tr({ he: 'בדיקת רכב לפי מספר רישוי', en: 'Israeli License Plate Lookup', ru: 'Проверка авто по номеру и истории в Израиле', ar: AR.h1 })}
           </h1>
           {/* Plate input first - it's what visitors come here for */}
-          <PlateSearch isHe={isHe} lang={locale} navigateOnSearch />
+          <div id="plate-check" style={{ scrollMarginTop: 120 }}>
+            <PlateSearch isHe={isHe} lang={locale} navigateOnSearch />
+          </div>
           <p style={{ color: '#94a3b8', fontSize: '1rem', lineHeight: 1.7, marginTop: 20, marginBottom: 0, maxWidth: 560 }}>
             {tr({
               he: 'חיפוש רכב לפי מספר רישוי - רכב, אופנוע, משאית או רכב שירד מהכביש. בדיקה אחת מציגה הכל: תוקף טסט ורישיון, היסטוריית בעלות, קילומטראז׳, ריקולים פתוחים לרכב ותג חניה לנכה, ישירות ממשרד התחבורה.',
@@ -365,7 +328,7 @@ export default function VehicleLookupLanding({ locale }: { locale: LandingLocale
               ru: 'Введите номер израильского автомобиля и сразу получите данные Министерства транспорта: техосмотр, историю владения, пробег и технические данные.', ar: AR.intro,
             })}
           </p>
-          <p style={{ color: '#475569', fontSize: '0.72rem', marginTop: 14 }}>
+          <p style={{ color: '#94a3b8', fontSize: '0.8rem', marginTop: 14 }}>
             {tr({ he: 'מקור: משרד התחבורה (data.gov.il)', en: 'Source: Israel Ministry of Transport (data.gov.il)', ru: 'Источник: Министерство транспорта Израиля (data.gov.il)', ar: AR.sourceLine })}
           </p>
           {/* The Hebrew and Russian versions link to each other (alongside hreflang) */}
@@ -382,6 +345,7 @@ export default function VehicleLookupLanding({ locale }: { locale: LandingLocale
         </div>
       </div>
 
+      {isHe ? <HebrewLookupBody features={features} steps={steps} faqs={faqs} sources={sources} /> : <>
       {/* ── WHAT YOU GET ── */}
       <div className="container" style={{ maxWidth: 760, padding: '48px 16px' }}>
         <h2 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: 10 }}>
@@ -437,8 +401,6 @@ export default function VehicleLookupLanding({ locale }: { locale: LandingLocale
         </div>
       </div>
 
-      {isHe && <HebrewCheckGuide />}
-
       {/* ── WHY CARISSUES ── */}
       <div className="container" style={{ maxWidth: 760, padding: '48px 16px 0' }}>
         <h2 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: 20 }}>
@@ -482,20 +444,6 @@ export default function VehicleLookupLanding({ locale }: { locale: LandingLocale
         </div>
       </div>
 
-      {/* ── More checks (Hebrew): the same search, explained for one specific need ── */}
-      {isHe && (
-        <nav aria-label="בדיקות נוספות" className="container" style={{ maxWidth: 760, padding: '0 16px 40px' }}>
-          <h2 style={{ fontSize: '1rem', fontWeight: 800, marginBottom: 12 }}>בדיקות נוספות ובדיקת רכב יד שנייה</h2>
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: '10px 22px', fontSize: '0.9rem', fontWeight: 600 }}>
-            <li><Link href="/recall-check" style={{ color: 'var(--accent)', textDecoration: 'none' }}>בדיקת ריקול לפי מספר רכב</Link></li>
-            <li><Link href="/motorcycle-check" style={{ color: 'var(--accent)', textDecoration: 'none' }}>בדיקת אופנוע לפי מספר רישוי</Link></li>
-            <li><Link href="/disabled-tag-check" style={{ color: 'var(--accent)', textDecoration: 'none' }}>בדיקת תו נכה לפי מספר רכב</Link></li>
-            <li><Link href="/checklist" style={{ color: 'var(--accent)', textDecoration: 'none' }}>רשימת בדיקה לקניית רכב יד שנייה</Link></li>
-            <li><Link href="/cars" style={{ color: 'var(--accent)', textDecoration: 'none' }}>בעיות נפוצות לפי דגם</Link></li>
-          </ul>
-        </nav>
-      )}
-
       {/* ── OFFICIAL SOURCES (secondary, always last) ── */}
       <section aria-labelledby="official-sources" className="container" style={{ maxWidth: 760, padding: '0 16px 64px', fontSize: '0.875rem', lineHeight: 1.7, color: 'var(--text-muted)' }}>
         <h2 id="official-sources" style={{ fontSize: '1rem', fontWeight: 800, marginBottom: 12, color: 'var(--text)' }}>{sources.title}</h2>
@@ -519,6 +467,7 @@ export default function VehicleLookupLanding({ locale }: { locale: LandingLocale
           </ul>
         </div>
       </section>
+      </>}
     </div>
   );
 }

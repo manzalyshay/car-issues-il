@@ -276,7 +276,7 @@ export default function PlateSearch({ isHe, lang, navigateOnSearch, initialVehic
             inputMode={detectedCountry === 'uk' ? 'text' : 'numeric'}
             maxLength={10}
             style={{
-              flex: 1, border: 'none', outline: 'none',
+              flex: 1, minWidth: 0, border: 'none', outline: 'none',
               background: 'transparent',
               fontSize: '1.1rem', fontWeight: 700,
               color: '#1a1a1a', letterSpacing: '0.08em',
@@ -296,7 +296,7 @@ export default function PlateSearch({ isHe, lang, navigateOnSearch, initialVehic
         </button>
       </form>
 
-      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 6, paddingInlineStart: 4 }}>
+      <div style={{ fontSize: '0.8rem', color: '#a9b6ca', marginTop: 6, paddingInlineStart: 4 }}>
         {t.hint}
       </div>
 
