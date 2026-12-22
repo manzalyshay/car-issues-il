@@ -331,12 +331,7 @@ export default function VehicleLookupLanding({ locale }: { locale: LandingLocale
           <p style={{ color: '#94a3b8', fontSize: '0.8rem', marginTop: 14 }}>
             {tr({ he: 'מקור: משרד התחבורה (data.gov.il)', en: 'Source: Israel Ministry of Transport (data.gov.il)', ru: 'Источник: Министерство транспорта Израиля (data.gov.il)', ar: AR.sourceLine })}
           </p>
-          {/* The Hebrew and Russian versions link to each other (alongside hreflang) */}
-          {isHe && (
-            <p style={{ fontSize: '0.8rem', marginTop: 6 }}>
-              <Link href="/ru/vehicle-lookup" hrefLang="ru" lang="ru" style={{ color: '#93c5fd', textDecoration: 'none' }}>Проверка авто по номеру на русском ←</Link>
-            </p>
-          )}
+          {/* The Hebrew page links back through the footer's language switch and hreflang */}
           {isRu && (
             <p style={{ fontSize: '0.8rem', marginTop: 6 }}>
               <Link href="/vehicle-lookup" hrefLang="he" lang="he" dir="rtl" style={{ color: '#93c5fd', textDecoration: 'none' }}>בדיקת רכב לפי מספר רישוי בעברית</Link>
