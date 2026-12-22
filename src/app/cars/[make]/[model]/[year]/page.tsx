@@ -79,8 +79,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const { minPrice, maxPrice } = getPriceRange(trims);
   const priceDesc = minPrice && maxPrice && minPrice !== maxPrice
-    ? ` מחיר: ₪${Math.round(minPrice / 1000)}K–₪${Math.round(maxPrice / 1000)}K.`
-    : minPrice ? ` מחיר מומלץ: ₪${minPrice.toLocaleString('he-IL')}.` : '';
+    ? ` מחיר ₪${Math.round(minPrice / 1000)}K–₪${Math.round(maxPrice / 1000)}K.`
+    : minPrice ? ` מחיר מומלץ ₪${minPrice.toLocaleString('he-IL')}.` : '';
   const indexable = await isModelYearIndexable(makeSlug, modelSlug, yearNum, model.years ?? []);
 
   // Same photo YearHero itself shows as this year's default (getImagesForYear's
