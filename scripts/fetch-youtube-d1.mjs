@@ -1,16 +1,13 @@
 /**
  * Fetches YouTube videos for models missing videos — no API key needed.
  * Scrapes YouTube search results page (ytInitialData).
- * Writes directly to D1 via wrangler --file.
+ * Writes directly to D1 via wrangler --command.
  *
  * Run: node scripts/fetch-youtube-d1.mjs [--dry-run] [--delay 3000]
  */
 
 import { execFileSync } from 'child_process';
-import { writeFileSync, unlinkSync } from 'fs';
 import { randomUUID } from 'crypto';
-import { tmpdir } from 'os';
-import { join } from 'path';
 import { fileURLToPath } from 'url';
 
 // Repo root, wherever the checkout lives (local machine or GitHub Actions runner).
@@ -42,31 +39,20 @@ function parseDurationToSeconds(dur) {
 
 // Runs wrangler against remote D1 and returns the rows of the last statement.
 // Throws (failing the job) if wrangler fails, instead of silently returning no rows.
-function wrangler(target) {
+// Always --command, never --file: with --file wrangler prints upload progress to stdout even
+// with --json, and the D1 import it uses can block the live database while it runs.
+function d1(sql) {
   const out = execFileSync(
     'npx',
-    ['wrangler', 'd1', 'execute', 'car-issues-db', '--config', 'wrangler.toml', '--remote', '--json', ...target],
+    ['wrangler', 'd1', 'execute', 'car-issues-db', '--config', 'wrangler.toml', '--remote', '--json',
+      // Collapse to a single line (multiline --command fails)
+      '--command', sql.replace(/\s+/g, ' ').trim()],
     { encoding: 'utf8', cwd: ROOT, stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 64 * 1024 * 1024 }
   );
   const parsed = JSON.parse(out);
   const last = Array.isArray(parsed) ? parsed[parsed.length - 1] : parsed;
   if (!last?.success) throw new Error(`wrangler d1 execute failed: ${out.slice(0, 500)}`);
   return last.results ?? [];
-}
-
-function d1(sql) {
-  // Collapse to single line for --command (multiline fails)
-  return wrangler(['--command', sql.replace(/\s+/g, ' ').trim()]);
-}
-
-function d1File(sql) {
-  const file = join(tmpdir(), `yt-d1-${Date.now()}.sql`);
-  writeFileSync(file, sql);
-  try {
-    wrangler(['--file', file]);
-  } finally {
-    try { unlinkSync(file); } catch {}
-  }
 }
 
 async function searchYouTube(query) {
@@ -149,6 +135,7 @@ if (DRY_RUN) {
 }
 
 let total = 0;
+const failed = [];
 for (let i = 0; i < missing.length; i++) {
   const { make_slug, model_slug, name_en, make_name_en } = missing[i];
   // Strip redundant make name from model name if present
@@ -180,17 +167,31 @@ for (let i = 0; i < missing.length; i++) {
     // Build INSERT SQL
     const rows = videos.map(v => {
       const id = randomUUID();
-      const pub = v.published_at ? `'${escapeSql(v.published_at)}'` : 'NULL';
+      // published_at is NOT NULL: a NULL here would make INSERT OR IGNORE silently drop the video
+      const pub = `'${escapeSql(v.published_at ?? '')}'`;
       return `('${id}','${make_slug}','${model_slug}','${escapeSql(v.youtube_id)}','${escapeSql(v.title)}','${escapeSql(v.channel)}',${pub},'${escapeSql(v.thumbnail_url)}')`;
     }).join(',\n  ');
 
     const sql = `INSERT OR IGNORE INTO car_videos (id,make_slug,model_slug,youtube_id,title,channel,published_at,thumbnail_url) VALUES\n  ${rows};`;
-    d1File(sql);
-    total += videos.length;
-    console.log(`+${videos.length} videos`);
+    // One model's failed write must not cost the rest of the run; the job still fails at the end.
+    try {
+      d1(sql);
+      total += videos.length;
+      console.log(`+${videos.length} videos`);
+    } catch (e) {
+      failed.push(`${make_slug}/${model_slug}`);
+      console.log(`write failed: ${(e.stdout || e.message).slice(0, 500)}`);
+    }
   }
 
   if (i < missing.length - 1) await sleep(DELAY);
 }
 
-console.log(`\nDone! Total videos inserted: ${total}`);
+console.log(`\nDone! Total videos found and written: ${total}`);
+if (failed.length) {
+  console.error(`D1 write failed for ${failed.length} models: ${failed.join(', ')}`);
+  process.exitCode = 1;
+} else if (total === 0 && missing.length >= 10) { // a few obscure models may really have none
+  console.error(`No videos found for any of ${missing.length} models — YouTube is probably blocking us or changed its page`);
+  process.exitCode = 1;
+}
