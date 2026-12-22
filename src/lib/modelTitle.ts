@@ -19,8 +19,7 @@ export function hebrewModelTitle(
 ): string {
   const longTail = hasPrice ? 'חוות דעת, בעיות נפוצות ומחיר' : 'חוות דעת ובעיות נפוצות';
   const shortTail = 'חוות דעת ובעיות נפוצות';
-  // "Mazda Mazda3" -> "Mazda3"
-  const en = modelEn.toLowerCase().startsWith(makeEn.toLowerCase()) ? modelEn : `${makeEn} ${modelEn}`;
+  const en = englishName(makeEn, modelEn);
   const he = `${makeHe} ${modelHe}`;
   const candidates = [
     `${he} (${en}) — ${longTail}`,
@@ -29,4 +28,50 @@ export function hebrewModelTitle(
     ...(modelHe.length >= 3 ? [`${modelHe} — ${longTail}`] : []),
   ];
   return candidates.find((t) => t.length <= max) ?? candidates[candidates.length - 1];
+}
+
+/** "Mazda Mazda3" -> "Mazda3" */
+function englishName(makeEn: string, modelEn: string): string {
+  return modelEn.toLowerCase().startsWith(makeEn.toLowerCase()) ? modelEn : `${makeEn} ${modelEn}`;
+}
+
+/**
+ * Hebrew <title> for a model-year page (/cars/<make>/<model>/<year>), kept to 60 characters
+ * (no "| CarIssues" suffix).
+ *
+ * Search Console (20 Nov - 19 Dec 2026): these pages rank for new-car searches typed in either
+ * language ("jetour t2 מחיר", "jimny 2026", "ג'ימני 2026", "גאקו 8"), mostly about the price. So the
+ * title keeps "<name> <year>" together, adds the English name, and shows the price range.
+ */
+export function hebrewYearTitle(
+  makeHe: string, modelHe: string, makeEn: string, modelEn: string, year: number,
+  minPrice: number | null, maxPrice: number | null, max = 60,
+): string {
+  const he = `${makeHe} ${modelHe} ${year}`;
+  const heEn = `${he} (${englishName(makeEn, modelEn)})`;
+  let candidates: string[];
+  if (minPrice) {
+    const [lo, hi] = [minPrice, maxPrice ?? minPrice].map((p) => Math.round(p / 1000));
+    const price = hi > lo ? `₪${lo}K-₪${hi}K` : `₪${lo}K`;
+    candidates = [
+      `${heEn}: מחיר ${price}, חוות דעת ואמינות`,
+      `${heEn}: מחיר ${price} וחוות דעת`,
+      `${he}: מחיר ${price}, חוות דעת ואמינות`,
+      `${he}: מחיר ${price} וחוות דעת`,
+    ];
+  } else {
+    candidates = [
+      `${heEn} – מחיר, חוות דעת ואמינות`,
+      `${heEn} – מחיר וחוות דעת`,
+      `${he} – מחיר, חוות דעת ואמינות`,
+      `${he} – מחיר וחוות דעת`,
+    ];
+  }
+  return candidates.find((t) => t.length <= max) ?? candidates[candidates.length - 1];
+}
+
+/** "ביקורת בעלים אחת" / "3 ביקורות בעלים"; '' when there are none. */
+export function ownerReviewsHe(count: number): string {
+  if (count <= 0) return '';
+  return count === 1 ? 'ביקורת בעלים אחת' : `${count} ביקורות בעלים`;
 }

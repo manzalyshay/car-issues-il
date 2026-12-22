@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAllMakes } from './lib/carsDb';
 import { RU_COMPARE_PATHS } from './data/ru-compare-pairs';
 import { legacyHostRedirect, EN_HOST } from './lib/legacyHost';
+import { crawlerCleanSearch } from './lib/crawlerUrl';
 
 const HE_HOST = 'carissues.co.il';
 // Cookie name set when user explicitly toggles language - prevents geo-redirect loop
@@ -268,11 +269,11 @@ export async function middleware(req: NextRequest) {
   // Never redirect crawlers / AI agents / SEO tools - they see the page they requested
   const ua = req.headers.get('user-agent') ?? '';
   if (!ua || BOT_UA.test(ua)) {
-    // ?clang=1 only sets the visitor's language cookie. Google indexed ~40 such duplicates;
-    // send crawlers to the clean URL so they fold into the canonical page.
-    if (searchParams.has('clang')) {
+    // ?clang= and ?tab= duplicates: send crawlers to the clean URL so they fold into the canonical page.
+    const cleanSearch = crawlerCleanSearch(pathname, req.nextUrl.search);
+    if (cleanSearch !== null) {
       const clean = req.nextUrl.clone();
-      clean.searchParams.delete('clang');
+      clean.search = cleanSearch;
       return NextResponse.redirect(clean, { status: 301 });
     }
     return NextResponse.next();

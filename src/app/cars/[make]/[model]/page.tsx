@@ -4,7 +4,7 @@ import { getReviewsForModel, getAverageRating } from '@/lib/reviewsDb';
 import { getTrimSpecs } from '@/lib/trimSpecsDb';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 import { carShareImages } from '@/lib/ogShare';
-import { hebrewModelTitle } from '@/lib/modelTitle';
+import { hebrewModelTitle, ownerReviewsHe } from '@/lib/modelTitle';
 import ModelPageView from './ModelPageView';
 
 export const revalidate = 900; // cache 15 minutes
@@ -62,19 +62,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const ratingStr = avgRating ? ` · ${avgRating.toFixed(1)}★` : '';
-  const countStr = reviews.length > 0 ? ` · ${reviews.length} ביקורות` : '';
+  const countStr = reviews.length > 0 ? ` · ${ownerReviewsHe(reviews.length)}` : '';
   const trimsWithPrice = trims.filter(t => t.priceIls);
   const minPrice = trimsWithPrice.length > 0 ? Math.min(...trimsWithPrice.map(t => t.priceIls!)) : null;
   const maxPrice = trimsWithPrice.length > 0 ? Math.max(...trimsWithPrice.map(t => t.priceIls!)) : null;
   const priceDesc = minPrice && maxPrice && minPrice !== maxPrice
     ? ` מחיר: ₪${Math.round(minPrice / 1000)}K-₪${Math.round(maxPrice / 1000)}K.`
     : minPrice ? ` מחיר מומלץ: ₪${minPrice.toLocaleString('he-IL')}.` : '';
-  const trimNames = trims.slice(0, 6).map(t => t.name).join(', ');
-  const trimDesc = trimNames ? ` גימורים: ${trimNames}${trims.length > 6 ? ' ועוד' : ''}.` : '';
-  const recentYears = model.years.slice(0, 4).join(', ');
+  const nameHe = `${make.nameHe} ${model.nameHe} (${make.nameEn} ${model.nameEn})`;
+  const ownersPart = reviews.length > 0
+    ? ` ${ownerReviewsHe(reviews.length)}${avgRating ? `, דירוג ${avgRating.toFixed(1)}/5` : ''}.`
+    : '';
   return {
     title: { absolute: hebrewModelTitle(make.nameHe, model.nameHe, make.nameEn, model.nameEn, minPrice != null) },
-    description: `${reviews.length > 0 ? `${reviews.length} ביקורות אמיתיות` : 'ביקורות אמיתיות'} על ${make.nameHe} ${model.nameHe} (${make.nameEn} ${model.nameEn})${yearRange ? ` שנים ${yearRange}` : ''}${avgRating ? `. דירוג ממוצע ${avgRating.toFixed(1)}/5` : ''}.${priceDesc}${recentYears ? ` חוות דעת ${recentYears}.` : ''}${trimDesc} יתרונות, חסרונות ובעיות נפוצות מבעלי רכב בישראל.`.slice(0, 160),
+    description: `${nameHe}${yearRange ? `, שנים ${yearRange}` : ''}: בעיות נפוצות, יתרונות וחסרונות, ריקולים ואמינות.${priceDesc}${ownersPart}`.slice(0, 160),
     alternates: { canonical: url, languages: { he: url, en: `https://en.carissues.co.il/cars/${make.slug}/${model.slug}`, 'x-default': `https://en.carissues.co.il/cars/${make.slug}/${model.slug}` } },
     openGraph: {
       title: `${make.nameHe} ${model.nameHe}${ratingStr}${countStr} | CarIssues IL`,

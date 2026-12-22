@@ -17,6 +17,7 @@ import { carShareImages } from '@/lib/ogShare';
 import { getModelRepairCosts } from '@/lib/repairCostsDb';
 import { getRecallsForPage } from '@/lib/recallsForPage';
 import { isModelYearIndexable } from '@/lib/seoIndexing';
+import { hebrewYearTitle, ownerReviewsHe } from '@/lib/modelTitle';
 import { getAiScore } from '@/lib/aiScore';
 import { getProReviewScoreSets, scoreSetsForPageYear } from '@/lib/proReviewScores';
 import SharePopup from '@/components/SharePopup';
@@ -77,14 +78,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     : null;
 
   const { minPrice, maxPrice } = getPriceRange(trims);
-  const priceHook = minPrice
-    ? ` · ₪${Math.round(minPrice / 1000)}K${maxPrice && maxPrice !== minPrice ? `–₪${Math.round(maxPrice / 1000)}K` : ''}`
-    : '';
   const priceDesc = minPrice && maxPrice && minPrice !== maxPrice
     ? ` מחיר: ₪${Math.round(minPrice / 1000)}K–₪${Math.round(maxPrice / 1000)}K.`
     : minPrice ? ` מחיר מומלץ: ₪${minPrice.toLocaleString('he-IL')}.` : '';
-  const trimNames = trims.slice(0, 4).map(t => t.name).join(', ');
-  const trimDesc = trimNames ? ` גימורים: ${trimNames}${trims.length > 4 ? ' ועוד' : ''}.` : '';
   const indexable = await isModelYearIndexable(makeSlug, modelSlug, yearNum, model.years ?? []);
 
   // Same photo YearHero itself shows as this year's default (getImagesForYear's
@@ -110,16 +106,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const ratingStr = avgRating ? ` ⭐ ${avgRating.toFixed(1)}` : '';
-  const reviewPart = yearReviews.length > 0
-    ? `${yearReviews.length} ביקורות בעלים${ratingStr}`
+  const ownersPart = yearReviews.length > 0
+    ? ` ${ownerReviewsHe(yearReviews.length)}${avgRating ? `, דירוג ${avgRating.toFixed(1)}/5` : ''}.`
     : '';
   const recallPartHe = metaRecalls.length > 0 ? ` ${metaRecalls.length === 1 ? 'ריקול אחד' : `${metaRecalls.length} ריקולים`}.` : '';
   return {
-    // No reviews yet: one suffix, so "ואמינות" isn't repeated and the title isn't cut off in Google.
-    title: yearReviews.length > 0
-      ? `${make.nameHe} ${model.nameHe} ${year}${priceHook} - ${reviewPart} | מחיר, מפרט ואמינות`
-      : `${make.nameHe} ${model.nameHe} ${year}${priceHook} – מחיר, חוות דעת ואמינות`,
-    description: `${yearReviews.length > 0 ? `${yearReviews.length} ביקורות אמיתיות על` : 'כל מה שצריך לדעת על'} ${make.nameHe} ${model.nameHe} ${year} (${make.nameEn} ${model.nameEn})${avgRating ? ` - דירוג ממוצע ${avgRating.toFixed(1)}/5` : ''}.${priceDesc}${trimDesc}${recallPartHe} יתרונות, חסרונות ובעיות נפוצות מבעלי רכב בישראל.`.slice(0, 160),
+    title: { absolute: hebrewYearTitle(make.nameHe, model.nameHe, make.nameEn, model.nameEn, yearNum, minPrice, maxPrice) },
+    description: `${make.nameHe} ${model.nameHe} ${year} (${make.nameEn} ${model.nameEn}):${priceDesc || ' מפרט ומחיר.'}${ownersPart}${recallPartHe} יתרונות, חסרונות, בעיות נפוצות ואמינות.`.slice(0, 160),
     robots: indexable ? { index: true, follow: true } : { index: false, follow: true },
     alternates: { canonical: url, languages: { he: url, en: `https://en.carissues.co.il/cars/${make.slug}/${model.slug}/${year}`, 'x-default': `https://en.carissues.co.il/cars/${make.slug}/${model.slug}/${year}` } },
     openGraph: { title: `${make.nameHe} ${model.nameHe} ${year}${ratingStr} | CarIssues IL`, description: `ביקורות ואמינות - ${make.nameHe} ${model.nameHe} ${year}`, url, images: ogImages },

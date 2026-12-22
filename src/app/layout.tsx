@@ -91,10 +91,9 @@ export async function generateMetadata(): Promise<Metadata> {
       images: bannerImages('default', isEn ? 'en' : 'he'),
     },
     twitter: { card: 'summary_large_image' },
-    alternates: {
-      canonical: baseUrl,
-      languages: { 'he': HE_URL, 'en': EN_URL, 'x-default': EN_URL },
-    },
+    // No canonical/hreflang here: every page inherits this object, so a page that couldn't load its
+    // own metadata (a car page during a D1 error, still HTTP 200) told Google it was a copy of the
+    // home page. Each page sets its own; without one, Google uses the page's URL.
     robots: {
       index: true,
       follow: true,

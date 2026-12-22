@@ -126,6 +126,62 @@ const SOURCES: ByLocale<{
   ar: AR.sources,
 };
 
+/**
+ * Hebrew only: which pre-purchase question is answered by the plate check and where to check the
+ * rest. Search Console (20 Nov - 19 Dec 2026) shows this page for "בדיקת תאונות לפי מספר רכב",
+ * "היסטוריית תאונות רכב" and "בדיקת עיקול רכב חינם" (~450 impressions together, no clicks). The
+ * registry has no accident or lien data, so say so plainly - never imply the check shows it.
+ */
+const CHECK_GUIDE: { what: string; here: string; next: string }[] = [
+  { what: 'יצרן, דגם, שנה, צבע וסוג דלק', here: 'כן', next: 'להשוות לרכב עצמו ולרישיון הרכב' },
+  { what: 'תוקף טסט ורישיון', here: 'כן', next: 'לבקש מהמוכר את הרישיון המקורי' },
+  { what: 'היסטוריית בעלויות (פרטי, ליסינג, השכרה)', here: 'כן, כשרשומה', next: 'לשאול את המוכר על מספר הידיים' },
+  { what: 'קילומטראז׳ בטסט האחרון', here: 'כן, כשרשום', next: 'להשוות למד האוץ ולחשבוניות הטיפולים' },
+  { what: 'ריקול פתוח לרכב', here: 'כן', next: 'לתאם תיקון במוסך של היבואן' },
+  { what: 'תאונות ונזקי עבר', here: 'לא', next: 'בדיקה במכון, ועבר ביטוחי מהמוכר' },
+  { what: 'שעבוד', here: 'לא', next: 'רשם המשכונות במשרד המשפטים' },
+  { what: 'עיקול', here: 'לא', next: 'רשות האכיפה והגבייה' },
+];
+
+function HebrewCheckGuide() {
+  const h2 = { fontSize: '1.25rem', fontWeight: 800, marginBottom: 10 } as const;
+  const p = { color: 'var(--text-muted)', fontSize: '0.9375rem', lineHeight: 1.7, margin: '0 0 16px' } as const;
+  const cell = { padding: '10px 12px', textAlign: 'start', verticalAlign: 'top', borderBottom: '1px solid var(--border)' } as const;
+  const link = { color: 'var(--accent)', fontWeight: 600 } as const;
+  return (
+    <div className="container" style={{ maxWidth: 760, padding: '48px 16px 0' }}>
+      <h2 style={h2}>מה בודקים לפי מספר רכב, ומה צריך לבדוק במקום אחר</h2>
+      <p style={p}>לפני שקונים רכב יד שנייה כדאי לדעת מה מספר הרישוי מגלה ומה לא. חלק מהמידע רשום במשרד התחבורה ומוצג כאן בחינם, וחלק נמצא אצל גופים אחרים.</p>
+      <div style={{ overflowX: 'auto', marginBottom: 40 }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem', lineHeight: 1.5 }}>
+          <thead>
+            <tr>
+              <th scope="col" style={cell}>מה בודקים</th>
+              <th scope="col" style={cell}>מופיע בבדיקה כאן?</th>
+              <th scope="col" style={cell}>מה עוד כדאי לעשות</th>
+            </tr>
+          </thead>
+          <tbody>
+            {CHECK_GUIDE.map((r) => (
+              <tr key={r.what}>
+                <th scope="row" style={{ ...cell, fontWeight: 600 }}>{r.what}</th>
+                <td style={cell}>{r.here}</td>
+                <td style={{ ...cell, color: 'var(--text-muted)' }}>{r.next}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <h2 style={h2}>היסטוריית תאונות של רכב: איך בודקים?</h2>
+      <p style={p}>במאגרים הפתוחים של משרד התחבורה אין נתוני תאונות, ולכן הבדיקה שלנו לא מציגה אותם. מה שאפשר לעשות: להזמין בדיקה במכון, שמאתרת תיקוני שלדה ופחחות, ולבקש מהמוכר אישור על העבר הביטוחי של הרכב. שינוי צבע שרשום במשרד התחבורה מופיע בבדיקה כאן. הוא לא מוכיח שהייתה תאונה, אבל הוא סיבה טובה לשאול את המוכר.</p>
+
+      <h2 style={{ ...h2, marginTop: 40 }}>יש לכם מספר רכב? כך קוראים את התוצאה</h2>
+      <p style={{ ...p, marginBottom: 0 }}>מתחילים בזיהוי הרכב: היצרן, הדגם, השנה והצבע צריכים להתאים למה שעומד מולכם. אחר כך בודקים את סוג הבעלות, כי רכב שהיה בליסינג או בהשכרה נוסע בדרך כלל יותר. לבסוף משווים את הקילומטראז׳ מהטסט האחרון למד האוץ: אם המספר היום נמוך יותר, עוצרים ומבררים. משם ממשיכים ל<Link href="/checklist" style={link}>רשימת הבדיקה לקניית רכב יד שנייה</Link> ול<Link href="/cars" style={link}>בעיות הנפוצות בדגם</Link>.</p>
+    </div>
+  );
+}
+
 export default function VehicleLookupLanding({ locale }: { locale: LandingLocale }) {
   const isHe = locale === 'he';
   const isRu = locale === 'ru';
@@ -193,8 +249,8 @@ export default function VehicleLookupLanding({ locale }: { locale: LandingLocale
       a: 'לא. מאגר משרד התחבורה הפתוח לא כולל את שם הבעלים או את פרטיו, ולכן אף בדיקה חינמית לפי מספר רכב לא מציגה אותם. מה שכן מוצג הוא סוג הבעלות (פרטי, ליסינג, השכרה, חברה) והיסטוריית הבעלות הרשומה.',
     },
     {
-      q: 'מה ההבדל בין בדיקה כאן לבין אתרים אחרים?',
-      a: 'רוב האתרים גובים תשלום, דורשים הרשמה, או מציגים פרסומות מסיחות. CarIssues מציג את אותו המידע - ישירות ממשרד התחבורה - בחינם, ללא פרסומות וללא הרשמה, בממשק נקי וברור.',
+      q: 'מה הבדיקה כאן מוסיפה על נתוני משרד התחבורה?',
+      a: 'לצד הרישום הרשמי של הרכב, הדו"ח מקשר לבעיות הנפוצות בדגם, לביקורות של בעלים ולמחיר המחירון, כשהם קיימים באתר. כך רואים גם מה רשום על הרכב המסוים וגם ממה כדאי להיזהר בדגם הזה.',
     },
     {
       q: 'אפשר לבדוק גם אופנוע, משאית או רכב שירד מהכביש?',
@@ -380,6 +436,8 @@ export default function VehicleLookupLanding({ locale }: { locale: LandingLocale
           </div>
         </div>
       </div>
+
+      {isHe && <HebrewCheckGuide />}
 
       {/* ── WHY CARISSUES ── */}
       <div className="container" style={{ maxWidth: 760, padding: '48px 16px 0' }}>

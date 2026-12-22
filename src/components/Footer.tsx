@@ -4,12 +4,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLocale } from '@/lib/localeContext';
 import { pick } from '@/lib/i18n';
+import { rememberLanguageOnClick } from '@/lib/languageSwitch';
 
 
 function LangSwitch({ isEn }: { isEn: boolean }) {
   const pathname = usePathname();
 
-  function handleClick(e: React.MouseEvent) {
+  function handleClick(e: React.MouseEvent<HTMLAnchorElement>) {
     if (typeof window !== 'undefined') {
       const host = window.location.hostname;
       const isLocalhost = host === 'localhost' || host === '127.0.0.1';
@@ -19,8 +20,9 @@ function LangSwitch({ isEn }: { isEn: boolean }) {
         document.cookie = `clang=${next};path=/;max-age=31536000;samesite=lax`;
         try { localStorage.setItem('locale', next); } catch {}
         window.location.reload();
+        return;
       }
-      // On production domains - let the href navigate normally
+      rememberLanguageOnClick(e);
     }
   }
 
@@ -28,15 +30,16 @@ function LangSwitch({ isEn }: { isEn: boolean }) {
   // the switcher works as a real internal link into every deep page on the
   // other domain (crawl/discovery signal, not just a UX nicety).
   const targetOrigin = isEn ? 'https://carissues.co.il' : 'https://en.carissues.co.il';
-  // ?clang=1 tells the middleware this is an explicit user choice - sets the preference
-  // cookie so the geo-redirect doesn't immediately bounce them back to the other domain
-  const href = `${targetOrigin}${pathname && pathname !== '/' ? pathname : ''}?clang=1`;
+  // The href is the clean URL; the click handler adds ?clang=1 to remember the choice.
+  const href = `${targetOrigin}${pathname && pathname !== '/' ? pathname : '/'}`;
+  // Plate reports are noindex and each one queries the registry: don't send crawlers there.
+  const isPlateReport = /^\/vehicle-lookup\/[^/]+/.test(pathname ?? '');
 
   return (
     <a
       href={href}
-      // ?clang=1 is a preference switch, not a page: keep crawlers from indexing it as a duplicate.
-      rel="nofollow"
+      hrefLang={isEn ? 'he' : 'en'}
+      rel={isPlateReport ? 'nofollow' : undefined}
       onClick={handleClick}
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -106,7 +109,8 @@ export default function Footer() {
         { href: '/tco',            label: isEn ? 'TCO Calculator'  : 'מחשבון TCO' },
         { href: '/checklist',      label: isEn ? 'Buying checklist' : 'צ׳קליסט קנייה' },
         { href: '/repairs',        label: isEn ? 'Repair Costs'     : 'עלויות תיקון' },
-              ...(isEn ? [] : [
+        { href: '/vehicle-lookup', label: isEn ? 'Israeli plate lookup' : 'בדיקת רכב לפי מספר' },
+        ...(isEn ? [] : [
           { href: '/recall-check', label: 'בדיקת ריקול לפי מספר רכב' },
           { href: '/motorcycles', label: 'אופנועים וקטנועים' },
           { href: '/motorcycle-check', label: 'בדיקת אופנוע לפי מספר' },

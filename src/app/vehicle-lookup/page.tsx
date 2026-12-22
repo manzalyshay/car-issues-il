@@ -20,9 +20,10 @@ export async function generateMetadata(): Promise<Metadata> {
       images: bannerImages('plate', 'en'),
     },
   } : {
-    // The root layout's title template appends " | CarIssues"
-    title: 'בדיקת רכב לפי מספר רישוי חינם - היסטוריה, בעלות וטסט',
-    description: 'בדיקת לוחית רישוי חינם: הזינו מספר רכב וקבלו היסטוריית רכב רשומה, תוקף טסט ורישיון, קילומטר בטסט האחרון, בעלויות קודמות וריקולים פתוחים - ישירות ממשרד התחבורה.',
+    // Absolute: the " | CarIssues" suffix would push it past what Google shows. The H1 carries
+    // the other common wording ("לפי מספר רישוי").
+    title: { absolute: 'בדיקת רכב לפי מספר חינם – היסטוריית רכב, בעלויות וטסט' },
+    description: 'הזינו מספר רישוי וקבלו מיד, בלי הרשמה: היסטוריית בעלויות, קילומטראז׳ בטסט האחרון, תוקף טסט, ריקולים פתוחים ובעיות נפוצות בדגם. נתוני משרד התחבורה.',
     alternates: { canonical: `${base}/vehicle-lookup`, languages: LANGS },
     openGraph: {
       title: 'בדיקת רכב לפי מספר רישוי | CarIssues',
