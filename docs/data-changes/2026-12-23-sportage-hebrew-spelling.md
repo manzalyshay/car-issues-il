@@ -1,6 +1,6 @@
 # 2026-12-23: spell Sportage the way Israelis search for it
 
-**Status:** not applied yet; waiting for the owner's approval.
+**Status:** applied to production D1 on 2026-12-23, approved by the owner.
 
 **Why:** in Search Console (1 Oct – 21 Dec 2026) nearly all Hebrew searches for the model are written
 "ספורטאז", with an א ("קיה ספורטאז תקלות נפוצות", "קיה ספורטאז 2020"). The spelling the site uses,
