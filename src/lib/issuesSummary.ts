@@ -88,6 +88,10 @@ export interface IssuesFacts {
   il: IlRecallSummary;
   usRecallCount: number;
   cons: string[];
+  /** The page has a "Reported faults" section. */
+  hasReportedFaults?: boolean;
+  /** The page lists weaknesses found in road tests. */
+  hasRoadTestWeaknesses?: boolean;
 }
 
 /** Opening paragraph: answers "what goes wrong with this model" from the data on the page. */
@@ -173,7 +177,9 @@ export function buildIssuesDescription(f: IssuesFacts, locale: 'he' | 'en'): str
       f.usRecallCount > 0 && `${f.usRecallCount} US recall${f.usRecallCount === 1 ? '' : 's'}`,
     ].filter(Boolean).join(' and ');
     if (!counts) return null;
-    return `${name} problems: ${counts}, reported weaknesses, common complaints and typical repair costs.`;
+    // The closing words name only sections this model's page has.
+    const extras = [f.hasReportedFaults && 'reported faults', f.hasRoadTestWeaknesses && 'weaknesses found in road tests'].filter(Boolean).join(' and ');
+    return `${name} problems: ${counts}${extras ? `, plus ${extras}` : ', with the details of each recall'}.`;
   }
   if (f.il.total === 0 && f.usRecallCount === 0) return null;
   const parts: string[] = [];
@@ -189,5 +195,7 @@ export function buildIssuesDescription(f: IssuesFacts, locale: 'he' | 'en'): str
       ? `בארה״ב: ${f.usRecallCount === 1 ? 'ריקול אחד' : `${f.usRecallCount} ריקולים`}.`
       : `${f.usRecallCount === 1 ? 'ריקול אחד' : `${f.usRecallCount} ריקולים`} בארה״ב ל${name}.`);
   }
-  return `${parts.join(' ')} חסרונות מדווחים, עלויות תיקון ומה לבדוק לפני קנייה.`;
+  // The closing sentence names only sections this model's page has.
+  const extras = [f.hasReportedFaults && 'תקלות שדווחו', f.hasRoadTestWeaknesses && 'חולשות ממבחני דרכים'].filter(Boolean).join(' ו');
+  return `${parts.join(' ')} ${extras ? `בעמוד גם ${extras}` : 'פירוט כל ריקול בעמוד'}.`;
 }

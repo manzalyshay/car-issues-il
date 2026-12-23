@@ -1,6 +1,6 @@
 import type { KnownIssue } from '@/lib/knownIssuesDb';
 import { knownIssueSourceLabel } from '@/lib/knownIssuesDb';
-import { staticHebrewTitle } from '@/lib/translateCache';
+import { visibleKnownIssues } from '@/lib/visibleKnownIssues';
 
 /**
  * "Reported faults" on the problems page: faults reported abroad (NHTSA complaints, Which? and
@@ -13,14 +13,7 @@ export default function KnownIssuesSection({ issues, makeName, modelName, isEn }
   modelName: string;
   isEn: boolean;
 }) {
-  const items = issues
-    // CarComplaints rows are single complaint titles with no counts or model years; hidden here
-    // until they are replaced with counted data (plate lookup and the brand summary still use them).
-    .filter((i) => i.source !== 'carcomplaints')
-    .map((i) => ({ ...i, label: isEn ? i.title : staticHebrewTitle(i.title) }))
-    .filter((i): i is typeof i & { label: string } => !!i.label)
-    // Some models hold the same complaint title more than once (e.g. three "Excessive Oil Consumption").
-    .filter((i, idx, all) => all.findIndex((o) => o.label === i.label) === idx);
+  const items = visibleKnownIssues(issues, isEn);
   if (!items.length) return null;
 
   const fmt = (n: number) => n.toLocaleString(isEn ? 'en-US' : 'he-IL');
