@@ -5,6 +5,8 @@ import { getReviewsForModel } from '@/lib/reviewsDb';
 import { getRecallsForPage } from '@/lib/recallsForPage';
 import { summarizeIlRecalls, buildIssuesDescription, buildHeadlineDescription, ISSUE_HEADLINES_HE } from '@/lib/issuesSummary';
 import { getKnownIssues } from '@/lib/knownIssuesDb';
+import { visibleKnownIssues } from '@/lib/visibleKnownIssues';
+import { getArticleWeaknesses } from '@/lib/modelSynthesis';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 import { carShareImages } from '@/lib/ogShare';
 import ModelPageView from '../ModelPageView';
@@ -30,11 +32,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const base = getBaseUrl(locale);
   const url = `${base}/cars/${make.slug}/${model.slug}/issues`;
 
-  const [recalls, expertReviews, reviews] = await Promise.all([
+  const [recalls, expertReviews, reviews, knownIssues, roadTest] = await Promise.all([
     getRecallsForPage(make.nameEn, model.nameEn, model.years, locale).catch(() => []),
     getExpertReviews(make.slug, model.slug).catch(() => []),
     getReviewsForModel(make.slug, model.slug).catch(() => []),
+    getKnownIssues(make.slug, model.slug, 40).catch(() => []),
+    getArticleWeaknesses(make.slug, model.slug, locale).catch(() => []),
   ]);
+  const hasReportedFaults = visibleKnownIssues(knownIssues, isEn).length > 0;
   const il = summarizeIlRecalls(recalls.filter((r) => r.source === 'il')
     .map((r) => ({ year: r.ilRecallYear ?? null, faultType: r.component, recallType: r.recallType ?? null })));
   const usRecallCount = recalls.filter((r) => r.source === 'us').length;
@@ -46,10 +51,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     makeName: isEn ? make.nameEn : make.nameHe,
     modelName: isEn ? model.nameEn : model.nameHe,
     il, usRecallCount, cons: [],
+    hasReportedFaults,
+    hasRoadTestWeaknesses: roadTest.length > 0,
   };
   // Only while the page really lists documented problems.
   const headline = isEn ? undefined : ISSUE_HEADLINES_HE[`${make.slug}/${model.slug}`];
-  const useHeadline = headline && (await getKnownIssues(make.slug, model.slug, 1)).length > 0;
+  const useHeadline = headline && hasReportedFaults;
   const dataDescription = useHeadline
     ? buildHeadlineDescription(facts, headline.problems)
     : buildIssuesDescription(facts, locale);

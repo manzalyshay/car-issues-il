@@ -102,3 +102,16 @@ test('headline description opens with the documented problems and fits a search 
   const none = buildHeadlineDescription({ ...f, il: summarizeIlRecalls([]), usRecallCount: 0 }, ['דפיקות בהגה']);
   assert.doesNotMatch(none, /ריקול/);
 });
+
+test('description names only the sections the page has', () => {
+  const f = { makeName: 'יונדאי', modelName: 'i20', il: summarizeIlRecalls(recalls), usRecallCount: 0, cons: [] };
+  const both = { ...f, hasReportedFaults: true, hasRoadTestWeaknesses: true };
+  assert.match(buildIssuesDescription(both, 'he'), /בעמוד גם תקלות שדווחו וחולשות ממבחני דרכים\.$/);
+  assert.match(buildIssuesDescription({ ...f, hasRoadTestWeaknesses: true }, 'he'), /בעמוד גם חולשות ממבחני דרכים\.$/);
+  assert.match(buildIssuesDescription(f, 'he'), /פירוט כל ריקול בעמוד\.$/);
+  assert.match(buildIssuesDescription(both, 'en'), /plus reported faults and weaknesses found in road tests\.$/);
+  for (const facts of [f, both]) {
+    assert.doesNotMatch(buildIssuesDescription(facts, 'he'), /עלויות|לפני קנייה/);
+    assert.doesNotMatch(buildIssuesDescription(facts, 'en'), /repair costs/);
+  }
+});
