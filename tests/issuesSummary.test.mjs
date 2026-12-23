@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   summarizeIlRecalls, buildIssuesIntro, buildIssuesDescription, buildYearsLabel, faultLabel,
+  buildHeadlineDescription, ISSUE_HEADLINES_HE,
 } from '../src/lib/issuesSummary.ts';
 
 const SAFETY = 'תקלה סידרתית בטיחותית';
@@ -88,4 +89,16 @@ test('description is null when there is nothing specific to say', () => {
   const f = { makeName: 'Hyundai', modelName: 'i20', il: summarizeIlRecalls([]), usRecallCount: 0, cons: [] };
   assert.equal(buildIssuesDescription(f, 'he'), null);
   assert.equal(buildIssuesDescription(f, 'en'), null);
+});
+
+test('headline description opens with the documented problems and fits a search result', () => {
+  const f = { makeName: 'קיה', modelName: 'ספורטאז׳', il: summarizeIlRecalls(recalls), usRecallCount: 15, cons: [] };
+  for (const { problems } of Object.values(ISSUE_HEADLINES_HE)) {
+    const text = buildHeadlineDescription(f, problems);
+    assert.ok(text.startsWith(`התקלות שדווחו בקיה ספורטאז׳: ${problems[0]}`));
+    assert.match(text, /4 ריקולים בישראל \(האחרון ב-2026\) ו-15 ריקולים בארה״ב\./);
+    assert.ok(text.length <= 160, `${text.length} characters`);
+  }
+  const none = buildHeadlineDescription({ ...f, il: summarizeIlRecalls([]), usRecallCount: 0 }, ['דפיקות בהגה']);
+  assert.doesNotMatch(none, /ריקול/);
 });

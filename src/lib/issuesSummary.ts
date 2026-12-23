@@ -138,6 +138,31 @@ export function buildIssuesIntro(f: IssuesFacts, locale: 'he' | 'en'): string {
   return parts.join(' ');
 }
 
+/**
+ * Models whose documented problems (known_issues, listed on the page) headline the Hebrew search
+ * result instead of the recall counts. Each phrase restates an entry shown on the page, so update
+ * it if that entry changes. `title` is the short form for the page title.
+ */
+export const ISSUE_HEADLINES_HE: Record<string, { title: string; problems: string[] }> = {
+  'nissan/qashqai': {
+    title: 'CVT, מנוע וריקולים',
+    problems: ['טלטולים בתיבת CVT', 'צריכת שמן במנוע 1.2 טורבו', 'דפיקות בהגה'],
+  },
+  'kia/sportage': {
+    title: 'מנוע, תיבה וריקולים',
+    problems: ['שחיקת בוכנות במנועי בנזין 2.0', 'טלטולים בתיבה האוטומטית', 'דפיקות בהגה'],
+  },
+};
+
+/** Hebrew description that opens with the model's documented problems, then the recall counts. */
+export function buildHeadlineDescription(f: IssuesFacts, problems: string[]): string {
+  const recalls = [
+    f.il.total > 0 && `${f.il.total === 1 ? 'ריקול אחד' : `${f.il.total} ריקולים`} בישראל${f.il.latestYear ? ` (האחרון ב-${f.il.latestYear})` : ''}`,
+    f.usRecallCount > 0 && `${f.usRecallCount === 1 ? 'ריקול אחד' : `${f.usRecallCount} ריקולים`} בארה״ב`,
+  ].filter(Boolean).join(' ו-');
+  return `התקלות שדווחו ב${f.makeName} ${f.modelName}: ${problems.join(', ')}.${recalls ? ` ${recalls}.` : ''}`;
+}
+
 /** Search-result description stating the page's actual numbers; null when there is nothing specific to say. */
 export function buildIssuesDescription(f: IssuesFacts, locale: 'he' | 'en'): string | null {
   const name = `${f.makeName} ${f.modelName}`;
