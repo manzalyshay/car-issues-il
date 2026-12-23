@@ -345,7 +345,7 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
             </div>
             {!isRu && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10, alignItems: 'center' }}>
               {(isHe
-                ? [['סובארו XV', '/cars/subaru/xv'], ['טויוטה RAV4', '/cars/toyota/rav4'], ['יונדאי טוסון', '/cars/hyundai/tucson'], ['קיה ספורטז׳', '/cars/kia/sportage']]
+                ? [['סובארו XV', '/cars/subaru/xv'], ['טויוטה RAV4', '/cars/toyota/rav4'], ['יונדאי טוסון', '/cars/hyundai/tucson'], ['קיה ספורטאז׳', '/cars/kia/sportage']]
                 : [['Subaru XV', '/cars/subaru/xv'], ['Toyota RAV4', '/cars/toyota/rav4'], ['Hyundai Tucson', '/cars/hyundai/tucson'], ['Kia Sportage', '/cars/kia/sportage']]
               ).map(([label, href]) => (
                 <Link key={href} href={href} style={{ fontSize: 13, fontWeight: 600, color: '#dfe6f3', textDecoration: 'none', padding: '5px 12px', borderRadius: 999, border: '1px solid rgba(255,255,255,.18)' }}>

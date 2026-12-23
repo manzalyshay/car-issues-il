@@ -115,7 +115,7 @@ const HE_MODELS = {
   tucson:'טוסון',i20:'i20',i30:'i30',sonata:'סונטה','santa-fe':'סנטה פה',
   'ioniq-5':'איוניק 5','ioniq-6':'איוניק 6',kona:'קונה',bayon:'ביון',venue:'וונו',
   elantra:'אלנטרה',staria:'סטריה',
-  sportage:"ספורטז'",seltos:'סלטוס',stonic:'סטוניק',ceed:'סיד',cerato:'סראטו',
+  sportage:'ספורטאז׳',seltos:'סלטוס',stonic:'סטוניק',ceed:'סיד',cerato:'סראטו',
   sorento:'סורנטו',carnival:'קרנבל',picanto:'פיקנטו',ev6:'EV6',ev9:'EV9',niro:'נירו',
   mazda3:'מאזדה 3',mazda6:'מאזדה 6',cx5:'CX-5',cx30:'CX-30',mx5:'MX-5',
   golf:'גולף',polo:'פולו',passat:'פאסאט',tiguan:'טיגואן',taigo:'טייגו',troc:'T-Roc',id3:'ID.3',id4:'ID.4',
