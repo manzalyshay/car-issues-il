@@ -19,14 +19,16 @@ const DELAY = parseInt(args[args.indexOf('--delay') + 1] ?? '3000') || 3000;
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
 
-const SPAM_KW = ['for sale', 'למכירה', 'buy now', 'auction', 'crash', 'accident',
-  'tow', 'stolen', 'prank', 'wash', 'repair', 'how to', 'diy', 'install', 'wrap',
-  'paint', 'detail', 'clean', 'mod', 'exhaust install', 'brake', 'tire change'];
+// Matched as whole words: as substrings, 'mod' rejected every "Omoda" and "model" title.
+const SPAM_KW = ['for sale', 'למכירה', 'buy now', 'auctions?', 'crash(?:es|ed)?', 'accidents?',
+  'tow(?:ing|ed)?', 'stolen', 'pranks?', 'wash(?:ing|ed)?', 'repair(?:s|ing|ed)?', 'how to', 'diy',
+  'install(?:s|ing|ed|ation)?', 'wrap(?:s|ped|ping)?', 'paint(?:s|ing|ed)?', 'detailing',
+  'clean(?:ing|ed)?', 'mod(?:s|ded|ding|ified|ifications?)?', 'brakes?', 'tire change'];
+const SPAM_RE = new RegExp(`(?<![\\p{L}\\p{N}])(?:${SPAM_KW.join('|')})(?![\\p{L}\\p{N}])`, 'iu');
 
 function isGood(title) {
   if (!title || title.length < 10 || title.length > 150) return false;
-  const lower = title.toLowerCase();
-  return !SPAM_KW.some(kw => lower.includes(kw));
+  return !SPAM_RE.test(title);
 }
 
 function parseDurationToSeconds(dur) {
