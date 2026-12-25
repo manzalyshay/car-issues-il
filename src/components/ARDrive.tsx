@@ -121,6 +121,7 @@ export default function ARDrive({ car, backHref }: { car: DriveCar; backHref: st
 
       const ready = async (scene: DriveScene) => {
         sceneRef.current = scene;
+        (window as unknown as { __arDrive?: DriveScene }).__arDrive = scene; // for checks from the console
         await scene.load();
         if (!abort.signal.aborted) setPhase('running');
       };

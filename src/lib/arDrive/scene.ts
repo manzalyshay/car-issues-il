@@ -49,7 +49,7 @@ export class DriveScene {
     this.light.shadow.radius = 6;
     this.scene.add(this.light, this.light.target);
 
-    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShadowMaterial({ opacity: 0.45 }));
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShadowMaterial({ opacity: 0.45, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2;
     shadow.receiveShadow = true;
     this.scene.add(shadow);
@@ -67,10 +67,22 @@ export class DriveScene {
 
     if (!ar) {
       this.scene.background = new THREE.Color(0xdfe5ec);
-      this.scene.fog = new THREE.Fog(0xdfe5ec, 6, 22);
-      const grid = new THREE.GridHelper(60, 120, 0x9aa7b5, 0xc0c9d3);
-      grid.position.y = -0.002;
-      this.scene.add(grid);
+      this.scene.fog = new THREE.Fog(0xdfe5ec, 2, 9);
+      // Tiled floor, drawn first and without depth, so it never fights with the shadow plane.
+      const tile = document.createElement('canvas');
+      tile.width = tile.height = 128;
+      const ctx = tile.getContext('2d')!;
+      ctx.fillStyle = '#cfd8e2'; ctx.fillRect(0, 0, 128, 128);
+      ctx.fillStyle = '#c3cdd9'; ctx.fillRect(0, 0, 64, 64); ctx.fillRect(64, 64, 64, 64);
+      const map = new THREE.CanvasTexture(tile);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(250, 250); // 40 cm per repeat: 20 cm tiles
+      map.anisotropy = 8;
+      const tiles = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshBasicMaterial({ map, depthTest: false, depthWrite: false }));
+      tiles.rotation.x = -Math.PI / 2;
+      tiles.renderOrder = -1;
+      this.scene.add(tiles);
     }
     this.resize(width, height);
   }
@@ -99,11 +111,11 @@ export class DriveScene {
     this.camera.updateMatrixWorld(true);
   }
 
-  /** Floor point under a screen position (-1..1 each way), null above the horizon or too far. */
+  /** Floor point under a screen position (-1..1 each way), null above the horizon or too far to see the car. */
   private floorPoint(x: number, y: number): THREE.Vector3 | null {
     this.ray.setFromCamera(new THREE.Vector2(x, y), this.camera);
     const hit = this.ray.ray.intersectPlane(this.floor, new THREE.Vector3());
-    return hit && hit.distanceTo(this.camera.position) < 12 ? hit : null;
+    return hit && hit.distanceTo(this.camera.position) < Math.max(3.5, this.length * 3) ? hit : null;
   }
 
   /** Put the car on the floor there, side-on to the viewer. */
@@ -146,7 +158,7 @@ export class DriveScene {
     this.reticle.visible = !!aim;
     if (aim) { this.reticle.position.copy(aim); this.reticle.scale.setScalar(this.length); }
 
-    if (this.ar) this.renderer.resetState(); // the engine draws in the same context
+    if (this.ar) { this.renderer.resetState(); this.renderer.clearDepth(); } // the engine draws in the same context
     this.renderer.render(this.scene, this.camera);
     if (this.ar) this.renderer.resetState();
   }

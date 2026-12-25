@@ -5,7 +5,7 @@ import { useLocale } from '@/lib/localeContext';
 import { driveCar } from '@/lib/arDrive/cars';
 import { isDevHostname } from '@/lib/devHost';
 
-/** "Drive it" next to the AR button, dev only, for the few cars prepared for /ar-drive. */
+/** "Drive it" above the AR button, dev only, for the few cars prepared for /ar-drive. */
 export default function ARDriveButton({ makeSlug, modelSlug }: { makeSlug?: string; modelSlug?: string }) {
   const { locale } = useLocale();
   const [dev, setDev] = useState(false);
@@ -20,7 +20,7 @@ export default function ARDriveButton({ makeSlug, modelSlug }: { makeSlug?: stri
       href={`/ar-drive?car=${key}`}
       onClick={e => e.stopPropagation()}
       style={{
-        position: 'absolute', bottom: 14, left: 10, zIndex: 20, padding: '7px 15px', borderRadius: 999,
+        position: 'absolute', bottom: 60, right: 10, zIndex: 20, padding: '7px 15px', borderRadius: 999,
         background: '#ffd43b', color: '#14181f', fontSize: 14, fontWeight: 800, textDecoration: 'none',
         boxShadow: '0 4px 10px rgba(0,0,0,.5)',
       }}
