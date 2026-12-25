@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useLocale } from '@/lib/localeContext';
+import { isDevHostname } from '@/lib/devHost';
 
 /**
  * "View in AR" for a Sketchfab model, on phones only. Nothing is downloaded until tap:
@@ -16,11 +17,6 @@ import { useLocale } from '@/lib/localeContext';
  */
 
 type Platform = 'ios' | 'android';
-
-function isDevHost(): boolean {
-  const h = window.location.hostname;
-  return h === 'localhost' || h === '127.0.0.1' || h.includes('car-issues-il-dev');
-}
 
 function detectPlatform(): Platform | null {
   const ua = navigator.userAgent;
@@ -85,7 +81,7 @@ export default function ARButton({ uid, modelName }: { uid: string; modelName: s
   );
 
   useEffect(() => {
-    if (!isDevHost()) return;
+    if (!isDevHostname(window.location.hostname)) return;
     const p = detectPlatform();
     if (!p) return;
     let cancelled = false;
