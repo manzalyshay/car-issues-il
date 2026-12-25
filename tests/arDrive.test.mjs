@@ -16,7 +16,7 @@ const run = (input, seconds, len = 0.3, from = newDriveState()) => {
 test('straight ahead goes along the heading, up to top speed', () => {
   const s = run({ throttle: 1, steer: 0 }, 2);
   assert.equal(s.x, 0);
-  assert.ok(s.z > 1 && Math.abs(s.speed - topSpeed(size(0.3))) < 1e-9);
+  assert.ok(s.z > 0.8 && Math.abs(s.speed - topSpeed(size(0.3))) < 1e-9);
 });
 
 test('facing +z, a right turn goes towards -x, and a left turn mirrors it', () => {
@@ -41,7 +41,7 @@ test('a long pause between frames does not make it jump', () => {
   assert.ok(s.z < run({ throttle: 1, steer: 0 }, 2).z + 0.1);
 });
 
-test('a real-size car stays slow', () => assert.ok(topSpeed(size(4.45)) <= 4));
+test('a real-size car stays slow', () => assert.ok(topSpeed(size(4.45)) <= 3));
 
 test('only prepared cars, and only on dev hosts', () => {
   assert.ok(driveCar('kia/sportage'));

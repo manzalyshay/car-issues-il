@@ -20,8 +20,8 @@ export interface DriveSize { length: number; wheelbase: number; wheelRadius: num
 
 const MAX_STEER = 0.55;        // 31 degrees
 const MAX_YAW_RATE = 2.4;      // rad/s; keeps a small fast car controllable
-const TOP_SPEED_LENGTHS = 4.5; // car lengths per second
-const TOP_SPEED_MS = 4;        // a real-size car stays at jogging speed indoors
+const TOP_SPEED_LENGTHS = 2.5; // car lengths per second
+const TOP_SPEED_MS = 3;        // a real-size car stays at jogging speed indoors
 const REVERSE = 0.5;           // share of top speed
 
 export const newDriveState = (x = 0, z = 0, heading = 0): DriveState =>
