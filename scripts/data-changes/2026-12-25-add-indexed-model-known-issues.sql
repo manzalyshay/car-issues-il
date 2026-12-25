@@ -1,6 +1,9 @@
 -- Reported faults for models that already show in Google without documented faults, plus three enriched models.
 -- Prepared 2026-12-25 at Shay's request (strengthen the issues pages), titles made year-specific the same day.
--- NOT APPLIED - awaiting his explicit approval.
+-- APPLIED to live D1 2026-12-25 with Shay's approval (60 rows).
+-- Same day, same approval, removed from live D1: the Corolla Cross parking brake recall, which does not cover the
+-- hybrid, the only version sold in Israel. To restore it:
+--   INSERT INTO known_issues (id, make_slug, model_slug, title, category, rank, source, source_url, scraped_at) VALUES ('recall-toyota-corolla-cross-b2-parking-brake-fail-car-roll', 'toyota', 'corolla-cross', 'Parking Brake May Fail And The Car Can Roll Away When Parked (Recall In Australia, 2022-2023)', 'brakes', 202, 'carsguide', 'https://www.carsguide.com.au/toyota/corolla-cross/problems', '2026-12-19 18:00:00');
 --
 -- 60 rows, 14 models. Every row names its source; the comment above each row says what the source states.
 -- Ids starting with "recall-" are recalls or service campaigns issued abroad (shown with a check-by-VIN note).
