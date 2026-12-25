@@ -25,6 +25,8 @@ import RecallsBadge from '@/components/RecallsBadge';
 import HeroMedia from '@/components/HeroMedia';
 import HeroYearPicker from '@/components/HeroYearPicker';
 import CarSidebarLayout from '../CarSidebarLayout';
+import KnownIssuesSection from '../KnownIssuesSection';
+import { getKnownIssues } from '@/lib/knownIssuesDb';
 import ModelReviewsSection from '../ModelReviewsSection';
 import VerdictCard from '@/components/VerdictCard';
 import RepairCostsSection from '@/components/RepairCostsSection';
@@ -141,6 +143,7 @@ export default async function CarYearPage({ params }: Props) {
     getAiScore(makeSlug, modelSlug).catch(() => null),
     getProReviewScoreSets(makeSlug, modelSlug).catch(() => null),
   ]);
+  const knownIssues = await getKnownIssues(makeSlug, modelSlug, 40).catch(() => []);
   const yearData = await getYearPageData(makeSlug, modelSlug, yearNum, locale, model.years.length ? Math.max(...model.years) : null).catch(() => null);
   const proReviewScoreSets = allProReviewScoreSets ? scoreSetsForPageYear(allProReviewScoreSets, yearNum, model.years.length ? Math.max(...model.years) : null) : null;
   const { minPrice: schemaMinPrice, maxPrice: schemaMaxPrice } = getPriceRange(trimSpecs);
@@ -345,6 +348,9 @@ export default async function CarYearPage({ params }: Props) {
         hasRepairCosts={modelRepairCosts.length > 0}
         sketchfabModel={relevantSketchfabModel}
         year={yearNum}
+        issuesTop={knownIssues.length > 0
+          ? <KnownIssuesSection issues={knownIssues} makeName={makeName} modelName={modelName} isEn={isEn} year={yearNum} />
+          : undefined}
         safetyHe={safetyHeForClient}
         techComfortHe={techComfortHeForClient}
       >

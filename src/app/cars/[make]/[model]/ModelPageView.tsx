@@ -396,7 +396,7 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
         recallsIntro={recallsIntro}
         articleFindings={articleFindings}
         issuesTop={knownIssues.length > 0
-          ? <KnownIssuesSection issues={knownIssues} makeName={makeName} modelName={modelName} isEn={isEn} />
+          ? <KnownIssuesSection issues={knownIssues} makeName={makeName} modelName={modelName} isEn={isEn} modelYears={model.years} />
           : undefined}
         safetyHe={safetyHeForClient}
         techComfortHe={techComfortHeForClient}

@@ -1,0 +1,59 @@
+# Project: the most complete fault information for cars in Israel
+
+Shay's goal (25 Dec 2026): the site should hold more information and more documented faults than anyone else,
+including findings published elsewhere, credited with a link, the way outside road tests are shown.
+
+## Where it stands (25 Dec 2026)
+
+| | Models with documented faults | Share of the cars on Israeli roads |
+|---|---|---|
+| Live | 72 of 402 | 57% (2.23M of 3.90M) |
+| After the 2026-12-25 batch | 83 of 402 | 60% |
+
+Milestones: 75% of the cars, then 90%, then at least 5 faults per covered model.
+
+## Who comes first
+
+Models without faults, by vehicles on the road in Israel (`car_models.active_vehicles_il`). Search Console
+impressions of the model's `/issues` page break ties. Top of the list on 25 Dec 2026: Kia Niro, Mazda2, Hyundai Ioniq,
+Suzuki SX4, Citroen Berlingo, Subaru XV, Chevrolet Spark, VW Golf, Toyota Land Cruiser, Seat Arona, Renault Megane,
+Toyota Hilux, Isuzu D-Max, Hyundai Venue, Nissan Juke, Suzuki Vitara, Peugeot 3008, Toyota Prius, Honda Jazz.
+
+```sql
+SELECT m.make_slug, m.slug, m.active_vehicles_il FROM car_models m
+WHERE NOT EXISTS (SELECT 1 FROM known_issues k WHERE k.make_slug = m.make_slug AND k.model_slug = m.slug
+                  AND k.source <> 'carcomplaints')
+ORDER BY m.active_vehicles_il DESC LIMIT 20;
+```
+
+## Rules for every fault
+
+1. **Read the source itself.** A search snippet is not a source. No source, no fault: leave the model out and say so.
+2. **Right car.** Compare with the Israeli rows of `car_trims` (`is_israel = 1`): engine, gearbox, years. Leave out faults
+   of engines or gearboxes not sold here, and cars that only share the name.
+3. **Years in the title, always**, clipped to the years sold here; engine or gearbox too when the source names one.
+   The year filter reads them from the English title (`src/lib/issueYears.ts`).
+4. **Credit and link.** Write the finding in our own words. Never copy sentences, photos or tables. Each row carries
+   `source` and `source_url`; a new source needs a label in `knownIssueSourceLabel` and, for car press, a place in
+   `hasTest` in `KnownIssuesSection.tsx`.
+5. **Respect blocks.** If a site refuses automated reading (403, captcha), use another source.
+6. **Owner complaints** (NHTSA): read samples before stating a pattern; keep `report_count` NULL unless counted properly.
+7. **Recalls abroad** get an id starting with `recall-`, which adds the check-by-VIN note.
+8. **Hebrew title** by hand in `STATIC_TITLES_HE`; without it the Hebrew page hides the fault.
+
+Sources that worked: zr.ru, What Car?, Auto Express, Autocar, CarExpert, NHTSA, ADAC, Canberra Times, autokatalog.pl.
+Israeli car press is worth adding, under the same rules.
+
+## How a batch ships
+
+1. SQL file in `scripts/data-changes/` (header, a comment per row saying what the source states, rollback line,
+   "NOT APPLIED"), Hebrew titles, `npm test`. Example: `2026-12-25-add-indexed-model-known-issues.sql`.
+2. Push to a `claude/issues-<date>` branch and give Shay a short list per model with sources.
+3. **Only after Shay approves:** code to main first, then the SQL on production D1.
+4. Update the table above.
+
+## Later, each needs Shay's go-ahead
+
+- Date the live faults whose titles state no years (27 rows on 25 Dec 2026).
+- Repair cost next to a fault, where `repair_costs` has one.
+- What to check before buying, per model, from the documented faults.
