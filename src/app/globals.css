@@ -774,3 +774,4 @@ button { font-family: inherit; cursor: pointer; }
 .ar-drive-card-text strong { font-size: 15px; font-weight: 700; color: #fff; }
 .ar-drive-card svg { flex: none; color: #7ba0e8; }
 [dir="rtl"] .ar-drive-card svg { transform: scaleX(-1); }
+@media (max-width: 767px) { .model-hero-media .ar-drive-card { margin-bottom: 14px; } }

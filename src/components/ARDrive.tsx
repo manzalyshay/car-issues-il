@@ -227,8 +227,8 @@ export default function ARDrive({ car, backHref }: { car: DriveCar; backHref: st
             )}
             {phone && <p style={{ margin: 0, fontSize: 13, color: '#a9b4c9' }}>{t.privacy}</p>}
             <p dir="ltr" style={{ margin: 0, fontSize: 12, lineHeight: 1.7, color: '#a9b4c9' }}>
-              {t.model}: <a href={car.credit.url} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>{car.credit.title}</a>, {car.credit.author},{' '}
-              <a href={car.credit.licenseUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>{car.credit.license}</a>, {t.changes}<br />
+              <bdi>{t.model}</bdi>: <a href={car.credit.url} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>{car.credit.title}</a>, {car.credit.author},{' '}
+              <a href={car.credit.licenseUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>{car.credit.license}</a>, <bdi>{t.changes}</bdi><br />
               <a href={ENGINE_CREDIT.licenseUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>{ENGINE_CREDIT.text} License, no warranty</a>
             </p>
           </div>
