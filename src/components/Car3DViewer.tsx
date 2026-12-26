@@ -4,7 +4,6 @@ import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/lib/authContext';
 import { useLocale } from '@/lib/localeContext';
 import { supabase } from '@/lib/supabase';
-import ARButton from './ARButton';
 import { ownImageUrl } from '@/lib/imageSizing';
 
 interface Props {
@@ -137,7 +136,6 @@ export default function Car3DViewer({ uid, modelName, makeSlug, modelSlug, carIm
           </div>
         </div>
       )}
-      <ARButton uid={uid} modelName={modelName} />
 
       <style>{`@keyframes car3d-spin { to { transform: rotate(360deg); } }`}</style>
 
