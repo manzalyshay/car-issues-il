@@ -1,6 +1,6 @@
 -- Reported faults for the eight most driven models in Israel that had none.
 -- Prepared 2026-12-26 at Shay's request.
--- NOT APPLIED - awaiting his explicit approval.
+-- APPLIED to live D1 2026-12-26 with Shay's approval (64 rows).
 --
 -- 64 rows, 8 models. Every row names its source; the comment above each row says what the source states.
 -- English sources first; French and Russian fill what they do not cover. Israeli press (icar, auto.co.il) had no usable fault.

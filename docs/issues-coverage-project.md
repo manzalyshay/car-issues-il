@@ -9,6 +9,7 @@ including findings published elsewhere, credited with a link, the way outside ro
 |---|---|---|
 | Before | 72 of 402 | 57% (2.23M of 3.90M) |
 | Live since the 2026-12-25 batch | 83 of 402 | 60% |
+| Live since the 2026-12-26 batch | 91 of 402 | 69% |
 
 Milestones: 75% of the cars, then 90%, then at least 5 faults per covered model.
 
