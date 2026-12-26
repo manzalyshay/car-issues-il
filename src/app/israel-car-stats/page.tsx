@@ -167,10 +167,12 @@ export default async function IsraelCarStatsPage() {
     if (f) return isEn ? `${f.mk.nameEn} ${f.hit.nameEn}` : `${f.mk.nameHe} ${f.hit.nameHe}`;
     return `${isEn ? r.brand : brandHe(r.brand)} ${r.model}`;
   };
-  const modelLabel = (r: { brand: string; model: string; key: string }) => {
+  // With a year, link to that model-year page, but only if the catalog lists the year.
+  const modelLabel = (r: { brand: string; model: string; key: string }, year?: number) => {
     const f = findModel(r);
     if (!f) return <span style={{ fontWeight: 600 }}>{modelText(r)}</span>;
-    return <Link href={`/cars/${f.mk.slug}/${f.hit.slug}`} style={{ color: 'inherit', fontWeight: 600 }}>{modelText(r)}</Link>;
+    const yearPath = year != null && f.hit.years.includes(year) ? `/${year}` : '';
+    return <Link href={`/cars/${f.mk.slug}/${f.hit.slug}${yearPath}`} style={{ color: 'inherit', fontWeight: 600 }}>{modelText(r)}</Link>;
   };
 
   const ev = stats.fuel.ev, phev = stats.fuel.phev;
@@ -404,7 +406,7 @@ export default async function IsraelCarStatsPage() {
               {stats.byYear.slice().reverse().map((y) => (
                 <tr key={y.y} style={{ borderTop: '1px solid var(--border)' }}>
                   <td style={{ padding: '7px 4px', fontWeight: 700 }}>{y.y}</td>
-                  <td style={{ padding: '7px 4px' }}>{modelLabel(y.top)}</td>
+                  <td style={{ padding: '7px 4px' }}>{modelLabel(y.top, y.y)}</td>
                   <td style={{ padding: '7px 4px', textAlign: 'end', ...num }}>{fmt(y.top.n)}</td>
                   <td style={{ padding: '7px 4px', textAlign: 'end', fontVariantNumeric: 'tabular-nums', color: 'var(--text-muted)' }}>{fmt(y.n)}</td>
                 </tr>

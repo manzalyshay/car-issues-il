@@ -69,6 +69,9 @@ export function knownIssueSourceLabel(source: string): string {
     zr: 'Za Rulem',
     autoexpress: 'Auto Express',
     cararac: 'Cararac',
+    autocar: 'Autocar',
+    canberratimes: 'The Canberra Times',
+    autokatalog: 'AutoKatalog.pl',
   };
   return labels[source?.toLowerCase()] ?? source ?? 'Unknown';
 }

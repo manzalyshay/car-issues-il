@@ -1,22 +1,29 @@
 import type { KnownIssue } from '@/lib/knownIssuesDb';
 import { knownIssueSourceLabel } from '@/lib/knownIssuesDb';
 import { visibleKnownIssues } from '@/lib/visibleKnownIssues';
+import { appliesToYear, issueYears } from '@/lib/issueYears';
+import KnownIssuesList from './KnownIssuesList';
 
 /**
  * "Reported faults" on the problems page: faults reported abroad (NHTSA complaints, Which? and
  * What Car? owner surveys, ADAC breakdown statistics, car-press articles), each with its source. Hebrew pages show only
  * issues that have a hand-written Hebrew title, so no English text slips in.
  */
-export default function KnownIssuesSection({ issues, makeName, modelName, isEn }: {
+export default function KnownIssuesSection({ issues, makeName, modelName, isEn, modelYears, year }: {
   issues: KnownIssue[];
   makeName: string;
   modelName: string;
   isEn: boolean;
+  /** The model's years, offered as filter buttons. */
+  modelYears?: number[];
+  /** On a model-year page: only this year's faults. */
+  year?: number;
 }) {
-  const items = visibleKnownIssues(issues, isEn);
-  if (!items.length) return null;
+  const visible = visibleKnownIssues(issues, isEn).map((i) => ({ ...i, years: issueYears(i.title) }));
+  const items = year == null ? visible : visible.filter((i) => !i.years || appliesToYear(i.years, year));
+  // A year page with nothing dated to that year has nothing specific to say.
+  if (!items.length || (year != null && !items.some((i) => i.years))) return null;
 
-  const fmt = (n: number) => n.toLocaleString(isEn ? 'en-US' : 'he-IL');
   const prefix = /^[A-Za-z0-9]/.test(makeName) ? 'ל-' : 'ל';
   // Name only the kinds of source this model actually has.
   const isRecall = (i: KnownIssue) => i.id.startsWith('recall-');
@@ -25,7 +32,7 @@ export default function KnownIssuesSection({ issues, makeName, modelName, isEn }
   const hasDe = items.some((i) => i.source === 'adac');
   const hasRecall = items.some(isRecall);
   // Car-press findings abroad (tests, used-car guides, "what breaks" articles), not recalls and not owner surveys.
-  const hasTest = items.some((i) => !isRecall(i) && ['carexpert', 'carsguide', 'carnewschina', 'autoru', 'zr', 'autoexpress', 'cararac'].includes(i.source));
+  const hasTest = items.some((i) => !isRecall(i) && ['carexpert', 'carsguide', 'carnewschina', 'autoru', 'zr', 'autoexpress', 'cararac', 'autocar', 'canberratimes', 'autokatalog'].includes(i.source));
   const ownerOnly = !hasRecall && !hasTest && !hasDe;
   const sources = (isEn
     ? [hasUs && 'US safety complaints (NHTSA)', hasUk && 'UK owner surveys', hasDe && 'ADAC breakdown statistics (Germany)', hasTest && 'car-press articles and tests abroad', hasRecall && 'recalls issued abroad']
@@ -38,29 +45,20 @@ export default function KnownIssuesSection({ issues, makeName, modelName, isEn }
   return (
     <section className="card" aria-labelledby="known-issues-title" style={{ padding: '18px 20px', marginBottom: 20 }}>
       <h2 id="known-issues-title" style={{ margin: '0 0 6px', fontSize: '1.15rem', fontWeight: 800 }}>
-        {isEn ? `Reported faults: ${makeName} ${modelName}` : `תקלות מדווחות ${prefix}${makeName} ${modelName}`}
+        {isEn ? `Reported faults: ${makeName} ${modelName}${year ? ` ${year}` : ''}` : `תקלות מדווחות ${prefix}${makeName} ${modelName}${year ? ` ${year}` : ''}`}
       </h2>
       <p style={{ margin: '0 0 14px', fontSize: '0.86rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>
         {intro}
       </p>
-      <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {items.map((i) => (
-          <li key={i.id} style={{ lineHeight: 1.55 }}>
-            <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>{i.label}</div>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-              {i.reportCount != null && i.reportCount > 0 && (
-                <>{isEn ? `${fmt(i.reportCount)} complaints · ` : `${fmt(i.reportCount)} תלונות · `}</>
-              )}
-              {isEn ? 'Source: ' : 'מקור: '}
-              {i.sourceUrl ? (
-                <a href={i.sourceUrl} target="_blank" rel="noopener nofollow" style={{ color: 'var(--accent)' }}>
-                  <bdi>{knownIssueSourceLabel(i.source)}</bdi>
-                </a>
-              ) : <bdi>{knownIssueSourceLabel(i.source)}</bdi>}
-            </div>
-          </li>
-        ))}
-      </ol>
+      <KnownIssuesList
+        items={items.map((i) => ({
+          id: i.id, label: i.label, reportCount: i.reportCount, sourceUrl: i.sourceUrl,
+          sourceLabel: knownIssueSourceLabel(i.source), years: i.years,
+        }))}
+        years={[...new Set(modelYears ?? [])].sort((a, b) => b - a)}
+        fixedYear={year}
+        isEn={isEn}
+      />
     </section>
   );
 }
