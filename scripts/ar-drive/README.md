@@ -1,15 +1,16 @@
 # AR drive cars
 
-`public/ar-drive/kia-sportage-2011.glb` is made from "Kia Sportage (SL 2011-2014)" by farhad.Guli
-(https://sketchfab.com/3d-models/f15205a444fb42f7a2ebf6765a36026a), CC Attribution 4.0. Changes:
-edge lines and unused data removed, parts merged by material, wheels split into their own nodes,
-materials adjusted, scaled to 4.45 m, compressed (4 MB -> 0.9 MB).
+`public/ar-drive/hyundai-tucson-2025.glb` is made from "2025 Hyundai Tucson Plug-In Hybrid" by 007
+(https://sketchfab.com/3d-models/d475600c7ede4ff1ad2c2e7315c869b8), CC Attribution 4.0, the model
+shown on /cars/hyundai/tucson. Changes: engine and suspension removed, parts merged by material and
+simplified, glass made plain see-through, wheels split into their own nodes, textures and geometry
+compressed (23 MB -> 2 MB). `hyundai-tucson-2025.webp`, the picture on the entry card, is a render of it.
 
-The 2023 Sportage shown on the model page is CC BY-**NC**-SA, so it is not used here.
+The Sportage shown on the site is CC BY-**NC**-SA, so it cannot be used here.
 
 ```bash
 mkdir /tmp/bake && cd /tmp/bake && npm init -y
-npm i @gltf-transform/core @gltf-transform/functions @gltf-transform/extensions meshoptimizer
-curl -o in.glb 'https://carissues.co.il/api/ar/f15205a444fb42f7a2ebf6765a36026a/model.glb?v=2'
-cp <repo>/scripts/ar-drive/bake-sportage.mjs . && node bake-sportage.mjs in.glb kia-sportage-2011.glb
+npm i @gltf-transform/core @gltf-transform/functions @gltf-transform/extensions meshoptimizer sharp
+curl -o in.glb 'https://carissues.co.il/api/ar/d475600c7ede4ff1ad2c2e7315c869b8/model.glb?v=2'
+cp <repo>/scripts/ar-drive/bake-tucson.mjs . && node bake-tucson.mjs in.glb hyundai-tucson-2025.glb
 ```

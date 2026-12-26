@@ -3,7 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newDriveState, stepDrive, topSpeed } from '../src/lib/arDrive/driveModel.ts';
-import { driveCar } from '../src/lib/arDrive/cars.ts';
+import { DEFAULT_CAR, driveCar } from '../src/lib/arDrive/cars.ts';
+import { carPagePath } from '../src/lib/arDrive/backPath.ts';
 import { isDevHostname } from '../src/lib/devHost.ts';
 
 const size = length => ({ length, wheelbase: length * 0.6, wheelRadius: length * 0.076 });
@@ -41,12 +42,17 @@ test('a long pause between frames does not make it jump', () => {
   assert.ok(s.z < run({ throttle: 1, steer: 0 }, 2).z + 0.1);
 });
 
-test('a real-size car stays slow', () => assert.ok(topSpeed(size(4.45)) <= 3));
+test('a real-size car stays slow', () => assert.ok(topSpeed(size(4.6)) <= 3));
 
 test('only prepared cars, and only on dev hosts', () => {
-  assert.ok(driveCar('kia/sportage'));
+  assert.ok(driveCar(DEFAULT_CAR));
   assert.equal(driveCar('constructor'), null);
   assert.equal(driveCar('undefined/undefined'), null);
   for (const h of ['localhost', 'car-issues-il-dev.x.workers.dev', 'ar-drive-car-issues-il-dev.x.workers.dev']) assert.ok(isDevHostname(h), h);
   for (const h of ['carissues.co.il', 'en.carissues.co.il', 'car-issues-il.x.workers.dev', 'car-issues-il-dev.evil.com']) assert.ok(!isDevHostname(h), h);
+});
+
+test('closing goes back only to a car model page', () => {
+  for (const p of ['/cars/kia/sportage', '/cars/kia/sportage/2023', '/cars/byd/atto3']) assert.equal(carPagePath(p), p);
+  for (const p of ['//evil.com/a', 'https://evil.com/cars/a/b', '/cars/a/b?x', '/cars/compare/a-vs-b', '/motorcycles/honda/cb', '/cars/kia', ['/cars/a/b'], undefined, null]) assert.equal(carPagePath(p), null, String(p));
 });

@@ -1,31 +1,39 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { useLocale } from '@/lib/localeContext';
-import { driveCar } from '@/lib/arDrive/cars';
+import { DEFAULT_CAR, driveCar } from '@/lib/arDrive/cars';
+import { carPagePath } from '@/lib/arDrive/backPath';
 import { isDevHostname } from '@/lib/devHost';
 
-/** "Drive it" above the AR button, dev only, for the few cars prepared for /ar-drive. */
-export default function ARDriveButton({ makeSlug, modelSlug }: { makeSlug?: string; modelSlug?: string }) {
+const TEXT = {
+  he: { title: 'נהיגה בסלון עם AR', car: 'הרכב: ' },
+  en: { title: 'Drive a car in your room with AR', car: 'The car: ' },
+  ru: { title: 'Прокатитесь по комнате в AR', car: 'Машина: ' },
+} as const;
+
+/** Entry card to /ar-drive under the media of every car model page, dev only. It names the car driven there. */
+export default function ARDriveButton() {
   const { locale } = useLocale();
+  const from = carPagePath(usePathname());
   const [dev, setDev] = useState(false);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- the host is known only in the browser
   useEffect(() => { setDev(isDevHostname(window.location.hostname)); }, []);
 
-  const key = `${makeSlug}/${modelSlug}`;
-  if (!dev || !driveCar(key)) return null;
+  const car = driveCar(DEFAULT_CAR);
+  if (!dev || !from || !car) return null;
+  const t = locale === 'he' ? TEXT.he : locale === 'ru' ? TEXT.ru : TEXT.en;
   // A full page load, not <Link>: it frees the memory of the 3D viewer before the camera starts.
   return (
-    <a
-      href={`/ar-drive?car=${key}`}
-      onClick={e => e.stopPropagation()}
-      style={{
-        position: 'absolute', bottom: 60, right: 10, zIndex: 20, padding: '7px 15px', borderRadius: 999,
-        background: '#ffd43b', color: '#14181f', fontSize: 14, fontWeight: 800, textDecoration: 'none',
-        boxShadow: '0 4px 10px rgba(0,0,0,.5)',
-      }}
-    >
-      {locale === 'he' ? 'קח סיבוב' : locale === 'ru' ? 'Прокатись' : 'Drive it'}
+    <a href={`/ar-drive?car=${DEFAULT_CAR}&from=${from}`} className="ar-drive-card">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={car.thumb} alt="" width={84} height={52} />
+      <span className="ar-drive-card-text">
+        <strong>{t.title}</strong>
+        <span>{t.car}<bdi>{locale === 'he' ? car.nameHe : car.name}</bdi></span>
+      </span>
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
     </a>
   );
 }

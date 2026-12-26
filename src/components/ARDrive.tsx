@@ -56,6 +56,7 @@ const small: React.CSSProperties = { ...button, minWidth: 44, height: 44, paddin
 export default function ARDrive({ car, backHref }: { car: DriveCar; backHref: string }) {
   const { locale } = useLocale();
   const t = locale === 'he' ? TEXT.he : TEXT.en;
+  const carName = locale === 'he' ? car.nameHe : car.name;
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<DriveScene | null>(null);
@@ -198,7 +199,7 @@ export default function ARDrive({ car, backHref }: { car: DriveCar; backHref: st
 
   return (
     <div
-      role="dialog" aria-modal="true" aria-label={`${t.title}: ${car.name}`}
+      role="dialog" aria-modal="true" aria-label={`${t.title}: ${carName}`}
       style={{ position: 'fixed', inset: 0, zIndex: 10000, background: '#0c1220', color: '#fff', overflow: 'hidden', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}
     >
       <canvas
@@ -212,7 +213,7 @@ export default function ARDrive({ car, backHref }: { car: DriveCar; backHref: st
         <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: 24, overflowY: 'auto', touchAction: 'auto' }}>
           <div style={{ maxWidth: 380, display: 'grid', gap: 14, textAlign: 'center' }}>
             <h1 style={{ fontSize: 30, fontWeight: 800, margin: 0 }}>{t.title}</h1>
-            <p style={{ margin: 0, color: '#ffd43b', fontWeight: 700 }}><bdi>{car.name}</bdi></p>
+            <p style={{ margin: 0, color: '#ffd43b', fontWeight: 700 }}><bdi>{carName}</bdi></p>
             <p role={phase === 'error' ? 'alert' : undefined} style={{ margin: 0, fontSize: 16, lineHeight: 1.6, color: '#d5dceb' }}>
               {phase === 'error' ? t[failure] : phone === false ? t.phone : t.intro}
             </p>

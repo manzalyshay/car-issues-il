@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Car3DViewer from './Car3DViewer';
+import ARDriveButton from './ARDriveButton';
 import type { CarImage } from '@/lib/carImages';
 import type { SketchfabModel } from '@/lib/sketchfab';
 import { useLocale } from '@/lib/localeContext';
@@ -242,7 +243,7 @@ export default function HeroMedia({
             : `תלת-ממד: Sketchfab · ${sketchfabModel!.author} · ${sketchfabModel!.license}`}
         </a>
       )}
-
+      <ARDriveButton />
     </div>
   );
 }
