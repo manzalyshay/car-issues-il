@@ -3,7 +3,10 @@ import { getMakeBySlug, getModelBySlug } from '@/lib/carsDb';
 import { getExpertReviews } from '@/lib/expertReviews';
 import { getReviewsForModel } from '@/lib/reviewsDb';
 import { getRecallsForPage } from '@/lib/recallsForPage';
-import { summarizeIlRecalls, buildIssuesDescription } from '@/lib/issuesSummary';
+import { summarizeIlRecalls, buildIssuesDescription, buildHeadlineDescription, ISSUE_HEADLINES_HE } from '@/lib/issuesSummary';
+import { getKnownIssues } from '@/lib/knownIssuesDb';
+import { visibleKnownIssues } from '@/lib/visibleKnownIssues';
+import { getArticleWeaknesses } from '@/lib/modelSynthesis';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 import { carShareImages } from '@/lib/ogShare';
 import ModelPageView from '../ModelPageView';
@@ -29,11 +32,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const base = getBaseUrl(locale);
   const url = `${base}/cars/${make.slug}/${model.slug}/issues`;
 
-  const [recalls, expertReviews, reviews] = await Promise.all([
+  const [recalls, expertReviews, reviews, knownIssues, roadTest] = await Promise.all([
     getRecallsForPage(make.nameEn, model.nameEn, model.years, locale).catch(() => []),
     getExpertReviews(make.slug, model.slug).catch(() => []),
     getReviewsForModel(make.slug, model.slug).catch(() => []),
+    getKnownIssues(make.slug, model.slug, 40).catch(() => []),
+    getArticleWeaknesses(make.slug, model.slug, locale).catch(() => []),
   ]);
+  const hasReportedFaults = visibleKnownIssues(knownIssues, isEn).length > 0;
   const il = summarizeIlRecalls(recalls.filter((r) => r.source === 'il')
     .map((r) => ({ year: r.ilRecallYear ?? null, faultType: r.component, recallType: r.recallType ?? null })));
   const usRecallCount = recalls.filter((r) => r.source === 'us').length;
@@ -41,16 +47,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // summary, no owner reviews, no recalls) is a template shell - keep it out of the index.
   const e = expertReviews[0];
   const thinEn = isEn && !(e?.consEn?.length || e?.localSummaryEn) && reviews.length === 0 && usRecallCount === 0 && il.total === 0;
-  const dataDescription = buildIssuesDescription({
+  const facts = {
     makeName: isEn ? make.nameEn : make.nameHe,
     modelName: isEn ? model.nameEn : model.nameHe,
     il, usRecallCount, cons: [],
-  }, locale);
+    hasReportedFaults,
+    hasRoadTestWeaknesses: roadTest.length > 0,
+  };
+  // Only while the page really lists documented problems.
+  const headline = isEn ? undefined : ISSUE_HEADLINES_HE[`${make.slug}/${model.slug}`];
+  const useHeadline = headline && hasReportedFaults;
+  const dataDescription = useHeadline
+    ? buildHeadlineDescription(facts, headline.problems)
+    : buildIssuesDescription(facts, locale);
 
   return {
     ...(thinEn ? { robots: { index: false, follow: true } } : {}),
     title: isEn
       ? `${make.nameEn} ${model.nameEn} - Common Problems & Issues`
+      : useHeadline
+        ? `${make.nameHe} ${model.nameHe} - תקלות נפוצות: ${headline.title}`
       : il.total > 0
         ? `${make.nameHe} ${model.nameHe} - תקלות נפוצות, ריקולים ובעיות`
         : `${make.nameHe} ${model.nameHe} - בעיות נפוצות ותקלות`,

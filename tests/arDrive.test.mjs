@@ -1,0 +1,58 @@
+// The AR toy car: which way it goes for each stick position, at any size.
+// Run: npm test
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { newDriveState, stepDrive, topSpeed } from '../src/lib/arDrive/driveModel.ts';
+import { DEFAULT_CAR, driveCar } from '../src/lib/arDrive/cars.ts';
+import { carPagePath } from '../src/lib/arDrive/backPath.ts';
+import { isDevHostname } from '../src/lib/devHost.ts';
+
+const size = length => ({ length, wheelbase: length * 0.6, wheelRadius: length * 0.076 });
+const run = (input, seconds, len = 0.3, from = newDriveState()) => {
+  let s = from;
+  for (let i = 0; i < seconds * 60; i++) s = stepDrive(s, input, size(len), 1 / 60);
+  return s;
+};
+
+test('straight ahead goes along the heading, up to top speed', () => {
+  const s = run({ throttle: 1, steer: 0 }, 2);
+  assert.equal(s.x, 0);
+  assert.ok(s.z > 0.8 && Math.abs(s.speed - topSpeed(size(0.3))) < 1e-9);
+});
+
+test('facing +z, a right turn goes towards -x, and a left turn mirrors it', () => {
+  const r = run({ throttle: 1, steer: 1 }, 0.6), l = run({ throttle: 1, steer: -1 }, 0.6);
+  assert.ok(r.x < 0 && r.heading < 0 && r.z > 0);
+  assert.ok(Math.abs(r.x + l.x) < 1e-9 && Math.abs(r.z - l.z) < 1e-9);
+});
+
+test('reverse is slower, and the car stops when the stick is released', () => {
+  const back = run({ throttle: -1, steer: 0 }, 2);
+  assert.ok(back.z < 0 && Math.abs(back.speed) < topSpeed(size(0.3)));
+  assert.equal(run({ throttle: 0, steer: 0 }, 1, 0.3, back).speed, 0);
+});
+
+test('steering alone does not move the car', () => {
+  const s = run({ throttle: 0, steer: 1 }, 1);
+  assert.deepEqual([s.x, s.z, s.heading], [0, 0, 0]);
+});
+
+test('a long pause between frames does not make it jump', () => {
+  const s = stepDrive(run({ throttle: 1, steer: 0 }, 2), { throttle: 1, steer: 0 }, size(0.3), 30);
+  assert.ok(s.z < run({ throttle: 1, steer: 0 }, 2).z + 0.1);
+});
+
+test('a real-size car stays slow', () => assert.ok(topSpeed(size(4.6)) <= 3));
+
+test('only prepared cars, and only on dev hosts', () => {
+  assert.ok(driveCar(DEFAULT_CAR));
+  assert.equal(driveCar('constructor'), null);
+  assert.equal(driveCar('undefined/undefined'), null);
+  for (const h of ['localhost', 'car-issues-il-dev.x.workers.dev', 'ar-drive-car-issues-il-dev.x.workers.dev']) assert.ok(isDevHostname(h), h);
+  for (const h of ['carissues.co.il', 'en.carissues.co.il', 'car-issues-il.x.workers.dev', 'car-issues-il-dev.evil.com']) assert.ok(!isDevHostname(h), h);
+});
+
+test('closing goes back only to a car model page', () => {
+  for (const p of ['/cars/kia/sportage', '/cars/kia/sportage/2023', '/cars/byd/atto3']) assert.equal(carPagePath(p), p);
+  for (const p of ['//evil.com/a', 'https://evil.com/cars/a/b', '/cars/a/b?x', '/cars/compare/a-vs-b', '/motorcycles/honda/cb', '/cars/kia', ['/cars/a/b'], undefined, null]) assert.equal(carPagePath(p), null, String(p));
+});

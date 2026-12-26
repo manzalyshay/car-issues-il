@@ -109,7 +109,7 @@ const models: Array<{ make_slug: string; slug: string; name_he: string; name_en:
   { make_slug: 'hyundai', slug: 'elantra',  name_he: 'אלנטרה',   name_en: 'Elantra',  years: ryr(2014), category: 'sedan',     sort_order: 10 },
   { make_slug: 'hyundai', slug: 'staria',   name_he: 'סטריה',    name_en: 'Staria',   years: ryr(2022), category: 'van',       sort_order: 11 },
   // Kia
-  { make_slug: 'kia', slug: 'sportage', name_he: "ספורטז'", name_en: 'Sportage', years: ryr(2014), category: 'suv',       sort_order: 0 },
+  { make_slug: 'kia', slug: 'sportage', name_he: 'ספורטאז׳', name_en: 'Sportage', years: ryr(2014), category: 'suv',       sort_order: 0 },
   { make_slug: 'kia', slug: 'seltos',   name_he: 'סלטוס',   name_en: 'Seltos',   years: ryr(2020), category: 'suv',       sort_order: 1 },
   { make_slug: 'kia', slug: 'stonic',   name_he: 'סטוניק',  name_en: 'Stonic',   years: ryr(2018), category: 'suv',       sort_order: 2 },
   { make_slug: 'kia', slug: 'ceed',     name_he: 'סיד',     name_en: "Cee'd",    years: ryr(2014), category: 'hatchback', sort_order: 3 },

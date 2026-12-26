@@ -142,7 +142,8 @@ export default function CarSidebarLayout({ makeSlug, modelSlug, makeNameHe, mode
       if (next === 'reviews' || next === 'recalls') params.delete('tab');
       else params.set('tab', next);
       const query = params.toString();
-      const path = next === 'recalls' ? `${basePath}/issues` : basePath;
+      // Model-year pages have no /issues address of their own: <model>/<year>/issues is a 404 on reload.
+      const path = next === 'recalls' && year === undefined ? `${basePath}/issues` : basePath;
       window.history.replaceState(null, '', query ? `${path}?${query}` : path);
     }
     if (next === 'videos' && videos === null && !videosLoading) {

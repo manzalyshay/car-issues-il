@@ -42,7 +42,7 @@ const HE_MAKES = {
 const HE_MODELS = {
   corolla:'קורולה',camry:'קאמרי',yaris:'יאריס',rav4:'RAV4',hilux:'הילוקס',chr:'C-HR',
   prius:'פריוס','land-cruiser':'לנד קרוזר',tucson:'טוסון',i20:'i20',i30:'i30',sonata:'סונטה',
-  'santa-fe':'סנטה פה','ioniq-5':'איוניק 5',kona:'קונה',elantra:'אלנטרה',sportage:"ספורטז'",
+  'santa-fe':'סנטה פה','ioniq-5':'איוניק 5',kona:'קונה',elantra:'אלנטרה',sportage:'ספורטאז׳',
   ceed:'סיד',cerato:'סראטו',sorento:'סורנטו',picanto:'פיקנטו',ev6:'EV6',niro:'נירו',
   mazda3:'מאזדה 3',mazda6:'מאזדה 6',cx5:'CX-5',cx30:'CX-30',mx5:'MX-5',golf:'גולף',
   polo:'פולו',passat:'פאסאט',tiguan:'טיגואן',troc:'T-Roc',id4:'ID.4',octavia:'אוקטביה',

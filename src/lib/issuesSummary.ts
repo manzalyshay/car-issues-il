@@ -88,6 +88,10 @@ export interface IssuesFacts {
   il: IlRecallSummary;
   usRecallCount: number;
   cons: string[];
+  /** The page has a "Reported faults" section. */
+  hasReportedFaults?: boolean;
+  /** The page lists weaknesses found in road tests. */
+  hasRoadTestWeaknesses?: boolean;
 }
 
 /** Opening paragraph: answers "what goes wrong with this model" from the data on the page. */
@@ -138,6 +142,31 @@ export function buildIssuesIntro(f: IssuesFacts, locale: 'he' | 'en'): string {
   return parts.join(' ');
 }
 
+/**
+ * Models whose documented problems (known_issues, listed on the page) headline the Hebrew search
+ * result instead of the recall counts. Each phrase restates an entry shown on the page, so update
+ * it if that entry changes. `title` is the short form for the page title.
+ */
+export const ISSUE_HEADLINES_HE: Record<string, { title: string; problems: string[] }> = {
+  'nissan/qashqai': {
+    title: 'CVT, מנוע וריקולים',
+    problems: ['טלטולים בתיבת CVT', 'צריכת שמן במנוע 1.2 טורבו', 'דפיקות בהגה'],
+  },
+  'kia/sportage': {
+    title: 'מנוע, תיבה וריקולים',
+    problems: ['שחיקת בוכנות במנועי בנזין 2.0', 'טלטולים בתיבה האוטומטית', 'דפיקות בהגה'],
+  },
+};
+
+/** Hebrew description that opens with the model's documented problems, then the recall counts. */
+export function buildHeadlineDescription(f: IssuesFacts, problems: string[]): string {
+  const recalls = [
+    f.il.total > 0 && `${f.il.total === 1 ? 'ריקול אחד' : `${f.il.total} ריקולים`} בישראל${f.il.latestYear ? ` (האחרון ב-${f.il.latestYear})` : ''}`,
+    f.usRecallCount > 0 && `${f.usRecallCount === 1 ? 'ריקול אחד' : `${f.usRecallCount} ריקולים`} בארה״ב`,
+  ].filter(Boolean).join(' ו-');
+  return `התקלות שדווחו ב${f.makeName} ${f.modelName}: ${problems.join(', ')}.${recalls ? ` ${recalls}.` : ''}`;
+}
+
 /** Search-result description stating the page's actual numbers; null when there is nothing specific to say. */
 export function buildIssuesDescription(f: IssuesFacts, locale: 'he' | 'en'): string | null {
   const name = `${f.makeName} ${f.modelName}`;
@@ -148,7 +177,9 @@ export function buildIssuesDescription(f: IssuesFacts, locale: 'he' | 'en'): str
       f.usRecallCount > 0 && `${f.usRecallCount} US recall${f.usRecallCount === 1 ? '' : 's'}`,
     ].filter(Boolean).join(' and ');
     if (!counts) return null;
-    return `${name} problems: ${counts}, reported weaknesses, common complaints and typical repair costs.`;
+    // The closing words name only sections this model's page has.
+    const extras = [f.hasReportedFaults && 'reported faults', f.hasRoadTestWeaknesses && 'weaknesses found in road tests'].filter(Boolean).join(' and ');
+    return `${name} problems: ${counts}${extras ? `, plus ${extras}` : ', with the details of each recall'}.`;
   }
   if (f.il.total === 0 && f.usRecallCount === 0) return null;
   const parts: string[] = [];
@@ -164,5 +195,7 @@ export function buildIssuesDescription(f: IssuesFacts, locale: 'he' | 'en'): str
       ? `בארה״ב: ${f.usRecallCount === 1 ? 'ריקול אחד' : `${f.usRecallCount} ריקולים`}.`
       : `${f.usRecallCount === 1 ? 'ריקול אחד' : `${f.usRecallCount} ריקולים`} בארה״ב ל${name}.`);
   }
-  return `${parts.join(' ')} חסרונות מדווחים, עלויות תיקון ומה לבדוק לפני קנייה.`;
+  // The closing sentence names only sections this model's page has.
+  const extras = [f.hasReportedFaults && 'תקלות שדווחו', f.hasRoadTestWeaknesses && 'חולשות ממבחני דרכים'].filter(Boolean).join(' ו');
+  return `${parts.join(' ')} ${extras ? `בעמוד גם ${extras}` : 'פירוט כל ריקול בעמוד'}.`;
 }
