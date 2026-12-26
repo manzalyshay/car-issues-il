@@ -42,7 +42,10 @@ ORDER BY m.active_vehicles_il DESC LIMIT 20;
 8. **Hebrew title** by hand in `STATIC_TITLES_HE`; without it the Hebrew page hides the fault.
 
 Sources that worked: zr.ru, What Car?, Auto Express, Autocar, CarExpert, NHTSA, ADAC, Canberra Times, autokatalog.pl.
-Israeli car press is worth adding, under the same rules.
+
+**Source order (Shay, 26 Dec 2026):** Israeli and English sources first. Then Russian and French, to fill what the first
+two do not cover. The aim is documented faults, so existing Russian-sourced rows stay.
+L'argus (largus.fr) buying guides list faults with production dates.
 
 ## How a batch ships
 

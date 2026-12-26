@@ -72,6 +72,11 @@ export function knownIssueSourceLabel(source: string): string {
     autocar: 'Autocar',
     canberratimes: 'The Canberra Times',
     autokatalog: 'AutoKatalog.pl',
+    carbuyer: 'Carbuyer',
+    carsales: 'carsales.com.au',
+    rac: 'RAC',
+    largus: "L'argus",
+    carrecalls: 'Car-Recalls.eu',
   };
   return labels[source?.toLowerCase()] ?? source ?? 'Unknown';
 }
