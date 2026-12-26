@@ -32,11 +32,13 @@ export default function KnownIssuesSection({ issues, makeName, modelName, isEn, 
   const hasDe = items.some((i) => i.source === 'adac');
   const hasRecall = items.some(isRecall);
   // Car-press findings abroad (tests, used-car guides, "what breaks" articles), not recalls and not owner surveys.
-  const hasTest = items.some((i) => !isRecall(i) && ['carexpert', 'carsguide', 'carnewschina', 'autoru', 'zr', 'autoexpress', 'cararac', 'autocar', 'canberratimes', 'autokatalog', 'carbuyer', 'carsales', 'rac', 'largus'].includes(i.source));
-  const ownerOnly = !hasRecall && !hasTest && !hasDe;
+  const hasTest = items.some((i) => !isRecall(i) && ['carexpert', 'carsguide', 'carnewschina', 'autoru', 'zr', 'autoexpress', 'cararac', 'autocar', 'canberratimes', 'autokatalog', 'carbuyer', 'carsales', 'rac', 'largus', 'unsealed4x4', '4x4australia', 'australiancar', 'parkers'].includes(i.source));
+  // Israeli press: faults, class actions and recalls published in Israel.
+  const hasIl = items.some((i) => ['thecar', 'ynet', 'walla', 'icar', 'autocoil', 'calcalist'].includes(i.source));
+  const ownerOnly = !hasRecall && !hasTest && !hasDe && !hasIl;
   const sources = (isEn
-    ? [hasUs && 'US safety complaints (NHTSA)', hasUk && 'UK owner surveys', hasDe && 'ADAC breakdown statistics (Germany)', hasTest && 'car-press articles and tests abroad', hasRecall && 'recalls issued abroad']
-    : [hasUs && 'תלונות לרשות הבטיחות בדרכים בארה״ב (NHTSA)', hasUk && 'סקרי בעלים בבריטניה', hasDe && 'סטטיסטיקת קריאות השירות של ADAC בגרמניה', hasTest && 'כתבות ומבחנים של אתרי רכב בחו״ל', hasRecall && 'ריקולים שפורסמו בחו״ל']
+    ? [hasIl && 'Israeli press reports', hasUs && 'US safety complaints (NHTSA)', hasUk && 'UK owner surveys', hasDe && 'ADAC breakdown statistics (Germany)', hasTest && 'car-press articles and tests abroad', hasRecall && 'recalls issued abroad']
+    : [hasIl && 'כתבות באתרי חדשות ורכב בישראל', hasUs && 'תלונות לרשות הבטיחות בדרכים בארה״ב (NHTSA)', hasUk && 'סקרי בעלים בבריטניה', hasDe && 'סטטיסטיקת קריאות השירות של ADAC בגרמניה', hasTest && 'כתבות ומבחנים של אתרי רכב בחו״ל', hasRecall && 'ריקולים שפורסמו בחו״ל']
   ).filter(Boolean).join(isEn ? ', ' : ', ');
   const intro = isEn
     ? `${ownerOnly ? 'The faults owners report most' : 'Faults reported for this model'}${sources ? `, from ${sources}` : ''}.${ownerOnly ? ' These are owner reports, not a manufacturer finding.' : ''}${hasRecall ? ' A recall issued in another country does not necessarily cover cars sold in Israel: check with the importer by VIN.' : ''} The cars sold in Israel may differ.`

@@ -77,6 +77,16 @@ export function knownIssueSourceLabel(source: string): string {
     rac: 'RAC',
     largus: "L'argus",
     carrecalls: 'Car-Recalls.eu',
+    thecar: 'TheCar',
+    ynet: 'ynet',
+    walla: 'וואלה רכב',
+    icar: 'iCar',
+    autocoil: 'auto.co.il',
+    calcalist: 'כלכליסט',
+    unsealed4x4: 'Unsealed 4X4',
+    '4x4australia': '4X4 Australia',
+    australiancar: 'AustralianCar.Reviews',
+    parkers: 'Parkers',
   };
   return labels[source?.toLowerCase()] ?? source ?? 'Unknown';
 }
