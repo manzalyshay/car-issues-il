@@ -9,6 +9,7 @@ including findings published elsewhere, credited with a link, the way outside ro
 |---|---|---|
 | Before | 72 of 402 | 57% (2.23M of 3.90M) |
 | Live since the 2026-12-25 batch | 83 of 402 | 60% |
+| Live since the 2026-12-26 batch | 91 of 402 | 69% |
 
 Milestones: 75% of the cars, then 90%, then at least 5 faults per covered model.
 
@@ -42,7 +43,13 @@ ORDER BY m.active_vehicles_il DESC LIMIT 20;
 8. **Hebrew title** by hand in `STATIC_TITLES_HE`; without it the Hebrew page hides the fault.
 
 Sources that worked: zr.ru, What Car?, Auto Express, Autocar, CarExpert, NHTSA, ADAC, Canberra Times, autokatalog.pl.
-Israeli car press is worth adding, under the same rules.
+
+**Source order (Shay, 26 Dec 2026):** Israeli and English sources first. Then Russian and French, to fill what the first
+two do not cover. The aim is documented faults, so existing Russian-sourced rows stay.
+L'argus (largus.fr) buying guides list faults with production dates.
+Israeli pages that can be read: thecar.co.il, ynet.co.il, walla.co.il, icar.co.il. auto.co.il and calcalist.co.il refuse
+automated reading. Shay (26 Dec 2026) is fine with linking to auto.co.il; a row resting only on a search excerpt says so in
+its SQL comment. Recalls published in Israel do not get the `recall-` id prefix (that note is about recalls abroad).
 
 ## How a batch ships
 
