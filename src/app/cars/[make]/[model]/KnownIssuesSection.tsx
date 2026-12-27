@@ -32,7 +32,7 @@ export default function KnownIssuesSection({ issues, makeName, modelName, isEn, 
   const hasDe = items.some((i) => i.source === 'adac');
   const hasRecall = items.some(isRecall);
   // Car-press findings abroad (tests, used-car guides, "what breaks" articles), not recalls and not owner surveys.
-  const hasTest = items.some((i) => !isRecall(i) && ['carexpert', 'carsguide', 'carnewschina', 'autoru', 'zr', 'autoexpress', 'cararac', 'autocar', 'canberratimes', 'autokatalog', 'carbuyer', 'carsales', 'rac', 'largus', 'unsealed4x4', '4x4australia', 'australiancar', 'parkers'].includes(i.source));
+  const hasTest = items.some((i) => !isRecall(i) && ['carexpert', 'carsguide', 'carnewschina', 'autoru', 'zr', 'autoexpress', 'cararac', 'autocar', 'canberratimes', 'autokatalog', 'carbuyer', 'carsales', 'rac', 'largus', 'unsealed4x4', '4x4australia', 'australiancar', 'parkers', 'autotraderca', 'auto123'].includes(i.source));
   // Israeli press: faults, class actions and recalls published in Israel.
   const hasIl = items.some((i) => ['thecar', 'ynet', 'walla', 'icar', 'autocoil', 'calcalist'].includes(i.source));
   const ownerOnly = !hasRecall && !hasTest && !hasDe && !hasIl;

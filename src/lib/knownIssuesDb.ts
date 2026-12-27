@@ -87,6 +87,8 @@ export function knownIssueSourceLabel(source: string): string {
     '4x4australia': '4X4 Australia',
     australiancar: 'AustralianCar.Reviews',
     parkers: 'Parkers',
+    autotraderca: 'AutoTrader.ca',
+    auto123: 'Auto123',
   };
   return labels[source?.toLowerCase()] ?? source ?? 'Unknown';
 }
