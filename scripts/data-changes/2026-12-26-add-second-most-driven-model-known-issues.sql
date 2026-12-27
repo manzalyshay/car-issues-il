@@ -1,5 +1,5 @@
 -- Reported faults for the next fourteen most driven models in Israel that had none visible.
--- Prepared 2026-12-26 at Shay's request. NOT APPLIED - awaiting his explicit approval.
+-- Prepared 2026-12-26 at Shay's request. APPLIED to production D1 on 2026-12-27 after Shay's approval.
 --
 -- 76 rows, 14 models. The comment above each row says what the source states.
 -- Israeli sources first (TheCar, ynet, walla, iCar, calcalist, auto.co.il), then English, then L'argus (French).

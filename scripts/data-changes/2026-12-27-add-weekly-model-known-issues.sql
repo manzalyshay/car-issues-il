@@ -1,5 +1,5 @@
 -- Reported faults for the next most driven models in Israel that had none visible (weekly run).
--- Prepared 2026-12-27 by the weekly project run. NOT APPLIED - awaiting his explicit approval.
+-- Prepared 2026-12-27 by the weekly project run. APPLIED to production D1 on 2026-12-27 after Shay's approval.
 --
 -- 33 rows, 6 models. The comment above each row says what the source states.
 -- Israeli sources first (ynet, walla), then English, French (L'argus) and Russian (Za Rulem).
