@@ -24,7 +24,6 @@ const TEXT = {
     smaller: 'הקטנת הרכב', bigger: 'הגדלת הרכב', stick: 'ג׳ויסטיק נהיגה', about: 'כ-',
     privacy: 'תמונת המצלמה מעובדת בטלפון ולא נשמרת.', phone: 'נהיגה ב-AR עובדת בטלפון. כאן אפשר לנסוע בלי מצלמה, גם עם מקשי החצים.',
     model: 'מודל', changes: 'עם שינויים', cm: 'ס״מ', m: 'מ׳',
-    mark: 'סמן רהיט', marking: 'גרור אצבע על הרצפה, לאורך תחתית הרהיט', done: 'סיום', undo: 'בטל אחרון',
     park: 'אתגר חניה', parking: 'חנה במלבן הכחול ועצור', stop: 'עצור אתגר', noRoom: 'אין כאן מספיק מקום פנוי. כוון לאזור פתוח יותר',
     parked: 'חנית!', points: 'נקודות', more: 'עוד חניה', sec: 'שנ׳', horn: 'צופר', soundOn: 'הפעלת קול', soundOff: 'השתקה',
   },
@@ -38,7 +37,6 @@ const TEXT = {
     smaller: 'Smaller car', bigger: 'Bigger car', stick: 'Driving joystick', about: '~',
     privacy: 'The camera image is processed on your phone and is not saved.', phone: 'AR driving works on a phone. Here you can drive without a camera, with the arrow keys too.',
     model: 'Model', changes: 'modified', cm: 'cm', m: 'm',
-    mark: 'Mark furniture', marking: 'Drag a finger on the floor, along the bottom of the furniture', done: 'Done', undo: 'Undo last',
     park: 'Parking game', parking: 'Stop inside the blue bay', stop: 'Stop game', noRoom: 'Not enough free floor here. Aim at a more open area',
     parked: 'Parked!', points: 'points', more: 'Park again', sec: 's', horn: 'Horn', soundOn: 'Sound on', soundOff: 'Mute',
   },
@@ -78,14 +76,11 @@ export default function ARDrive({ car, backHref }: { car: DriveCar; backHref: st
   const [placed, setPlaced] = useState(false);
   const [tracking, setTracking] = useState<'starting' | 'ok' | 'lost'>('starting');
   const [size, setSize] = useState(DEFAULT_SIZE);
-  const [marking, setMarking] = useState(false);
-  const [marks, setMarks] = useState(0);
   const [clock, setClock] = useState<number | null>(null); // seconds in the parking game, null when it is off
   const [result, setResult] = useState<{ points: number; stars: 1 | 2 | 3 } | null>(null);
   const [noRoom, setNoRoom] = useState(false);
   const [muted, setMuted] = useState(false);
   const soundRef = useRef<DriveSound | null>(null);
-  const finger = useRef<number | null>(null);
   // A canvas keeps its first WebGL context, so every start gets a new one.
   const [run, setRun] = useState(0);
 
@@ -118,7 +113,7 @@ export default function ARDrive({ car, backHref }: { car: DriveCar; backHref: st
     cleanup.current?.();
     setRun(r => r + 1);
     setAr(withCamera); setPlaced(false); setTracking('starting'); setPhase('starting');
-    setMarking(false); setMarks(0); setClock(null); setResult(null); setNoRoom(false);
+    setClock(null); setResult(null); setNoRoom(false);
     let sound: DriveSound | null = null;
     try { sound = new DriveSound(muted); } catch { /* it drives without sound */ }
     soundRef.current = sound;
@@ -159,7 +154,6 @@ export default function ARDrive({ car, backHref }: { car: DriveCar; backHref: st
         sceneRef.current = scene;
         (window as unknown as { __arDrive?: DriveScene }).__arDrive = scene; // for checks from the console
         scene.sound = sound;
-        scene.onBump = () => navigator.vibrate?.(60);
         scene.onParked = r => { setClock(null); setResult(r); navigator.vibrate?.([40, 60, 40]); };
         await scene.load();
         if (!abort.signal.aborted) setPhase('running');
@@ -211,32 +205,11 @@ export default function ARDrive({ car, backHref }: { car: DriveCar; backHref: st
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', drop); };
   }, []);
 
-  const at = (e: React.PointerEvent) => [(e.clientX / window.innerWidth) * 2 - 1, 1 - (e.clientY / window.innerHeight) * 2] as const;
-  const touchFloor = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const scene = sceneRef.current;
-    if (phase !== 'running' || !ar || !scene) return;
-    if (marking) {
-      if (finger.current !== null || !scene.markStart(...at(e))) return;
-      finger.current = e.pointerId;
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } else if (!placed && scene.place(...at(e))) setPlaced(true);
+  const tapFloor = (e: React.PointerEvent) => {
+    if (phase !== 'running' || !ar || placed) return;
+    const x = (e.clientX / window.innerWidth) * 2 - 1, y = 1 - (e.clientY / window.innerHeight) * 2;
+    if (sceneRef.current?.place(x, y)) setPlaced(true);
   };
-  const dragFloor = (e: React.PointerEvent) => { if (finger.current === e.pointerId) sceneRef.current?.markMove(...at(e)); };
-  const leaveFloor = (e: React.PointerEvent) => {
-    if (finger.current !== e.pointerId) return;
-    finger.current = null;
-    if (e.type === 'pointerup') sceneRef.current?.markEnd(); else sceneRef.current?.markCancel();
-    setMarks(sceneRef.current?.furniture ?? 0);
-  };
-
-  const mark = (on: boolean) => {
-    const i = sceneRef.current?.input;
-    if (i) i.steer = i.throttle = 0; // the joystick goes away, perhaps under a finger
-    if (!on) { finger.current = null; sceneRef.current?.markCancel(); }
-    setResult(null);
-    setMarking(on);
-  };
-  const undo = () => { sceneRef.current?.markUndo(); setMarks(sceneRef.current?.furniture ?? 0); };
 
   const park = (on: boolean) => {
     setResult(null);
@@ -259,8 +232,7 @@ export default function ARDrive({ car, backHref }: { car: DriveCar; backHref: st
   const placeAgain = () => {
     if (sceneRef.current) sceneRef.current.placed = false;
     park(false);
-    // Also puts the floor back if it drifted, but would move it away from under the marked furniture.
-    if (!marks) trackerRef.current?.recenter();
+    trackerRef.current?.recenter(); // also puts the floor back if it drifted
     setPlaced(false);
   };
 
@@ -268,7 +240,7 @@ export default function ARDrive({ car, backHref }: { car: DriveCar; backHref: st
   const sizeLabel = `${t.about}${len < 1 ? `${Math.round(len * 100)} ${t.cm}` : `${len.toFixed(1)} ${t.m}`}`;
   const game = noRoom ? t.noRoom : clock !== null ? `${t.parking} · ${Math.floor(clock)} ${t.sec}` : null;
   const hint = phase !== 'running' ? null : !ar ? game
-    : tracking === 'lost' ? t.lost : tracking === 'starting' ? t.scan : marking ? t.marking : placed ? game : t.tap;
+    : tracking === 'lost' ? t.lost : tracking === 'starting' ? t.scan : placed ? game : t.tap;
 
   return (
     <div
@@ -276,7 +248,7 @@ export default function ARDrive({ car, backHref }: { car: DriveCar; backHref: st
       style={{ position: 'fixed', inset: 0, zIndex: 10000, background: '#0c1220', color: '#fff', overflow: 'hidden', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}
     >
       <canvas
-        key={run} ref={canvasRef} onPointerDown={touchFloor} onPointerMove={dragFloor} onPointerUp={leaveFloor} onPointerCancel={leaveFloor}
+        key={run} ref={canvasRef} onPointerDown={tapFloor}
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block', visibility: phase === 'intro' || phase === 'error' ? 'hidden' : 'visible' }}
       />
 
@@ -334,25 +306,19 @@ export default function ARDrive({ car, backHref }: { car: DriveCar; backHref: st
       {phase === 'running' && (
         <div dir="ltr" style={{ position: 'absolute', left: 0, right: 0, bottom: 'calc(22px + env(safe-area-inset-bottom))', padding: '0 20px', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', pointerEvents: 'none' }}>
           <div style={{ display: 'grid', gap: 8, justifyItems: 'start', pointerEvents: 'auto' }}>
-            {marking ? (
-              <div dir="auto" style={{ display: 'flex', gap: 8 }}>
-                <button type="button" onClick={() => mark(false)} style={{ ...small, background: '#ffd43b', color: '#14181f', border: 'none' }}>{t.done}</button>
-                {marks > 0 && <button type="button" onClick={undo} style={small}>{t.undo}</button>}
-              </div>
-            ) : placed && (
+            {placed && (
               <>
                 <button type="button" onClick={() => park(clock === null)} style={small}>{clock === null ? t.park : t.stop}</button>
-                {ar && <button type="button" onClick={() => mark(true)} style={small}>{t.mark}{marks > 0 && ` (${marks})`}</button>}
                 {ar && <button type="button" onClick={placeAgain} style={small}>{t.again}</button>}
               </>
             )}
-            <div style={{ display: marking ? 'none' : 'flex', gap: 6, alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
               <button type="button" aria-label={t.smaller} disabled={size === 0} onClick={() => resizeCar(-1)} style={{ ...small, opacity: size === 0 ? 0.45 : 1 }}>−</button>
               <bdi aria-live="polite" style={{ minWidth: 66, textAlign: 'center', fontSize: 14, fontWeight: 700, textShadow: '0 1px 3px #000' }}>{sizeLabel}</bdi>
               <button type="button" aria-label={t.bigger} disabled={size === SIZES.length - 1} onClick={() => resizeCar(1)} style={{ ...small, opacity: size === SIZES.length - 1 ? 0.45 : 1 }}>+</button>
             </div>
           </div>
-          {placed && !marking && (
+          {placed && (
             <div style={{ display: 'grid', gap: 12, justifyItems: 'center' }}>
               <button type="button" aria-label={t.horn} onClick={() => soundRef.current?.honk()} style={{ ...small, borderRadius: 999, width: 52, height: 52, padding: 0, display: 'grid', placeItems: 'center', pointerEvents: 'auto' }}>
                 <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10v4h4l11 5V5L7 10H3zM7 14v5h3v-3.7M21 10v4" /></svg>

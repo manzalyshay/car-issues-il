@@ -47,9 +47,8 @@ export class DriveSound {
     o.connect(g).connect(this.out); o.start(t); o.stop(t + seconds);
   }
 
-  honk(at = 0) { this.note(415, at, 0.28, 0.07, 'square'); this.note(523, at, 0.28, 0.07, 'square'); }
+  honk() { this.note(415, 0, 0.28, 0.07, 'square'); this.note(523, 0, 0.28, 0.07, 'square'); }
   land() { this.note(140, 0, 0.18, 0.35, 'sine', 45); }
-  bump() { this.note(190, 0, 0.16, 0.4, 'triangle', 50); this.honk(0.16); }
   win() { [523, 659, 784, 1047].forEach((hz, i) => this.note(hz, i * 0.11, 0.3, 0.12, 'triangle')); }
 
   close() {
