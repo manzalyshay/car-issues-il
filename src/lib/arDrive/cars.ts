@@ -11,8 +11,12 @@ export interface DriveCar {
   nameHe: string;
   /** metres */
   length: number;
+  /** without the mirrors */
+  width: number;
   wheelbase: number;
   wheelRadius: number;
+  /** materials that light up */
+  lamps: { rear: string; front: string };
   credit: { title: string; author: string; url: string; license: string; licenseUrl: string };
 }
 
@@ -26,8 +30,10 @@ const CARS: Record<string, DriveCar> = {
     name: 'Hyundai Tucson 2025',
     nameHe: 'יונדאי טוסון 2025',
     length: 4.6,
+    width: 1.87,
     wheelbase: 2.727,
     wheelRadius: 0.355,
+    lamps: { rear: 'red_glass', front: 'tucsonMI_Glass_Light1' },
     credit: {
       title: '2025 Hyundai Tucson Plug-In Hybrid',
       author: '007',
