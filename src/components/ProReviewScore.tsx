@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useId, useRef, useEffect } from 'react';
-import { labelForScoreSet, type ProReviewScoreSet } from '@/lib/proReviewScoreLabels';
+import { labelForScoreSet, sourceDetail, type ProReviewScoreSet } from '@/lib/proReviewScoreLabels';
 
 interface NoScoreNote {
   labelHe: string;
@@ -152,7 +152,7 @@ function ScoreBlock({ set, label, isHe }: { set: ProReviewScoreSet; label: strin
                   {src.site}
                 </a>
                 <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                  {src.original} ({src.norm.toFixed(1)}/10){src.date ? ` · ${src.date}` : ''}
+                  {sourceDetail(src, isHe)}
                 </span>
               </li>
             ))}

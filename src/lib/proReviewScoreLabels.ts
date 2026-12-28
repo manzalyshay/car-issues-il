@@ -7,9 +7,13 @@ export interface ProReviewSource {
   site: string;
   market: string | null;
   original: string;
-  norm: number;
+  /** Score out of 10. null = a linked road test that gives no score; it does not count in the set's average. */
+  norm: number | null;
   date: string | null;
   url: string;
+  /** What was tested / noted, shown under a source without a score. */
+  note?: string;
+  noteEn?: string;
   author?: string;
   evidence?: string;
 }
@@ -32,6 +36,14 @@ export interface ProReviewScoreSet {
   notApplicable: string[];
   notApplicableEn: string[];
   sources: ProReviewSource[];
+}
+
+/** The line under a source: its score and date, or for a road test without a score, what was tested. */
+export function sourceDetail(src: ProReviewSource, isHe: boolean): string {
+  const main = src.norm != null
+    ? `${src.original} (${src.norm.toFixed(1)}/10)`
+    : (isHe ? src.note : src.noteEn) || (isHe ? 'מבחן דרכים, ללא ציון' : 'Road test, no score');
+  return src.date ? `${main} · ${src.date}` : main;
 }
 
 /** Parses "2024-" / "2021-2023" into [start, end|null]. Returns null if unparsable. */

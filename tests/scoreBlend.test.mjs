@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  blendWithTestScore, MAX_TEST_DRIFT, isClearlyBelowTests, belowTestsNote, NOTE_MIN_RECALLS,
+  blendWithTestScore, MAX_TEST_DRIFT, isClearlyBelowTests, belowTestsNote, NOTE_MIN_RECALLS, sourceDetail,
 } from '../src/lib/proReviewScoreLabels.ts';
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
@@ -98,4 +98,12 @@ test(`fallback window is ${TEST_YEAR_FALLBACK} years from the end of the range, 
   const sets = [{ years: '2015-2022', score: 8 }];
   assert.equal(scoreSetsForPageYear(sets, 2026, 2026), null); // 4 years past the tests
   assert.equal(scoreSetsForPageYear(sets, 2024, 2026), null); // inside the window, but no test in 2024..2024
+});
+
+test('source line: scored source shows its score, road test without a score shows what was tested', () => {
+  assert.equal(sourceDetail({ original: '7/10', norm: 7, date: '2025-01-02' }, true), '7/10 (7.0/10) · 2025-01-02');
+  const src = { original: '', norm: null, date: null, note: 'מבחן דרכים: היברידי', noteEn: 'Road test: hybrid' };
+  assert.equal(sourceDetail(src, true), 'מבחן דרכים: היברידי');
+  assert.equal(sourceDetail(src, false), 'Road test: hybrid');
+  assert.equal(sourceDetail({ original: '', norm: null, date: null }, true), 'מבחן דרכים, ללא ציון');
 });

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useId, useRef, useEffect, useLayoutEffect } from 'react';
-import { labelForScoreSet, type ProReviewScoreSet } from '@/lib/proReviewScoreLabels';
+import { labelForScoreSet, sourceDetail, type ProReviewScoreSet } from '@/lib/proReviewScoreLabels';
 
 interface Props {
   sets: ProReviewScoreSet[] | null | undefined;
@@ -220,7 +220,7 @@ export default function ScoreSourcesInfo({ sets, isHe, lang }: Props) {
                         {src.site}
                       </a>
                       <span style={{ fontSize: 11.5, color: '#66788c' }}>
-                        {src.original} ({src.norm.toFixed(1)}/10){src.date ? ` · ${src.date}` : ''}
+                        {sourceDetail(src, isHe)}
                       </span>
                     </li>
                   ))}
