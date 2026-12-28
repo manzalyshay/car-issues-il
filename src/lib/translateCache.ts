@@ -6,6 +6,7 @@
  * model every time.
  */
 import { readStored, writeStoredLater, storeKey, textId } from './r2Store';
+import { ISSUE_TITLES_HE } from './issueTitlesHe';
 
 // Read env at call time: on Cloudflare Workers process.env isn't populated when the module loads.
 const geminiUrl = (key: string) => `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`;
@@ -16,6 +17,8 @@ const MISTRAL_URL = 'https://api.mistral.ai/v1/chat/completions';
 // English. Only a title added after this list falls through to the AI translators below.
 // When new known_issues titles are scraped, add their translations here.
 const STATIC_TITLES_HE: Record<string, string> = {
+  // 2026-12-28 batches: the models that had no visible faults
+  ...ISSUE_TITLES_HE,
   // Weekly batch (scripts/data-changes/2026-12-27-add-weekly-model-known-issues.sql)
   "CVT Gearbox: Hesitation, Jerks And Rough Response, Often Helped By A Software Update (2013-2017)": "תיבת הילוכים רציפה (CVT): היסוס, קפיצות ותגובה לא חלקה, שלעתים קרובות נפתרים בעדכון תוכנה (2013-2017)",
   "Thin Paint Chips Easily And Can Lead To Rust (2013-2017)": "הצבע דק, נפגע בקלות ועלול להוביל לחלודה (2013-2017)",

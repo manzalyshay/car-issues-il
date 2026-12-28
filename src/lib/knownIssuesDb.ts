@@ -89,6 +89,23 @@ export function knownIssueSourceLabel(source: string): string {
     parkers: 'Parkers',
     autotraderca: 'AutoTrader.ca',
     auto123: 'Auto123',
+    safetygate: 'EU Safety Gate',
+    fichesauto: 'Fiches-auto.fr',
+    carvago: 'Carvago',
+    lenta: 'Lenta.ru',
+    autocentrum: 'AutoCentrum.pl',
+    xpengguru: 'XPENG GURU',
+    drom: 'Drom.ru',
+    autoblogit: 'Autoblog.it',
+    minbilkoll: 'Minbilkoll',
+    interia: 'Interia',
+    mobilsiden: 'Mobilsiden',
+    oeamtc: 'ÖAMTC',
+    thenational: 'The National',
+    hurriyet: 'Hürriyet Daily News',
+    carmudi: 'Carmudi',
+    autocarindia: 'Autocar India',
+    mlit: 'MLIT (Japan)',
   };
   return labels[source?.toLowerCase()] ?? source ?? 'Unknown';
 }
