@@ -1,6 +1,6 @@
 -- Point the 10 live European recall rows at the official EU Safety Gate alert instead of car-recalls.eu,
 -- whose robots.txt asks automated tools not to read it. Titles and years stay the same.
--- Prepared 2026-12-28. NOT APPLIED - awaiting explicit approval.
+-- Prepared 2026-12-28. Applied to production D1 on 2026-12-28 after approval.
 -- ROLLBACK: restore source 'carrecalls' and the source_url from the 2026-12-26 and 2026-12-27 files.
 
 -- alert A12/00177/22: The impeller in the low-pressure fuel pump may become deformed causing fuel pomping failure. This may result in the engine no start and/or stall, increasing the

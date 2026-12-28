@@ -1,5 +1,5 @@
 -- Reported faults for the Israeli-market models that had none visible, part 1 of 4 (324 rows, 64 models).
--- Prepared 2026-12-28. NOT APPLIED - awaiting explicit approval.
+-- Prepared 2026-12-28. Applied to production D1 on 2026-12-28 after approval.
 --
 -- The comment above each row says what the source states. European recalls: the official EU Safety Gate weekly reports.
 -- US recalls: the NHTSA flat file. The rest: used-car guides, tests and owner reports, linked per row.
