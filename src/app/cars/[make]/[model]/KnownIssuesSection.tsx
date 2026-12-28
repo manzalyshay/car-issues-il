@@ -34,15 +34,17 @@ export default function KnownIssuesSection({ issues, makeName, modelName, isEn, 
   // Car-press findings abroad (tests, used-car guides, "what breaks" articles), not recalls and not owner surveys.
   const hasTest = items.some((i) => !isRecall(i) && ['carexpert', 'carsguide', 'carnewschina', 'autoru', 'zr', 'autoexpress', 'cararac', 'autocar', 'canberratimes', 'autokatalog', 'carbuyer', 'carsales', 'rac', 'largus', 'unsealed4x4', '4x4australia', 'australiancar', 'parkers', 'autotraderca', 'auto123', 'fichesauto', 'carvago', 'lenta', 'autocentrum', 'xpengguru', 'drom', 'autoblogit', 'minbilkoll', 'interia', 'mobilsiden', 'oeamtc', 'thenational', 'hurriyet', 'carmudi', 'autocarindia'].includes(i.source));
   // Israeli press: faults, class actions and recalls published in Israel.
-  const hasIl = items.some((i) => ['thecar', 'ynet', 'walla', 'icar', 'autocoil', 'calcalist', 'overdrive'].includes(i.source));
-  const ownerOnly = !hasRecall && !hasTest && !hasDe && !hasIl;
+  const hasIl = items.some((i) => ['thecar', 'ynet', 'walla', 'icar', 'autocoil', 'calcalist', 'overdrive', 'ice'].includes(i.source));
+  // Israeli forum threads: what single owners wrote, not a finding.
+  const hasForum = items.some((i) => i.source === 'carsforum');
+  const ownerOnly = !hasRecall && !hasTest && !hasDe && !hasIl && !hasForum;
   const sources = (isEn
-    ? [hasIl && 'Israeli press reports', hasUs && 'US safety complaints (NHTSA)', hasUk && 'UK owner surveys', hasDe && 'ADAC breakdown statistics (Germany)', hasTest && 'car-press articles and tests abroad', hasRecall && 'recalls issued abroad']
-    : [hasIl && 'כתבות באתרי חדשות ורכב בישראל', hasUs && 'תלונות לרשות הבטיחות בדרכים בארה״ב (NHTSA)', hasUk && 'סקרי בעלים בבריטניה', hasDe && 'סטטיסטיקת קריאות השירות של ADAC בגרמניה', hasTest && 'כתבות ומבחנים של אתרי רכב בחו״ל', hasRecall && 'ריקולים שפורסמו בחו״ל']
+    ? [hasIl && 'Israeli press reports', hasForum && 'owner posts on an Israeli car forum', hasUs && 'US safety complaints (NHTSA)', hasUk && 'UK owner surveys', hasDe && 'ADAC breakdown statistics (Germany)', hasTest && 'car-press articles and tests abroad', hasRecall && 'recalls issued abroad']
+    : [hasIl && 'כתבות באתרי חדשות ורכב בישראל', hasForum && 'דיווחי בעלים בפורום רכב ישראלי', hasUs && 'תלונות לרשות הבטיחות בדרכים בארה״ב (NHTSA)', hasUk && 'סקרי בעלים בבריטניה', hasDe && 'סטטיסטיקת קריאות השירות של ADAC בגרמניה', hasTest && 'כתבות ומבחנים של אתרי רכב בחו״ל', hasRecall && 'ריקולים שפורסמו בחו״ל']
   ).filter(Boolean).join(isEn ? ', ' : ', ');
   const intro = isEn
-    ? `${ownerOnly ? 'The faults owners report most' : 'Faults reported for this model'}${sources ? `, from ${sources}` : ''}.${ownerOnly ? ' These are owner reports, not a manufacturer finding.' : ''}${hasRecall ? ' A recall issued in another country does not necessarily cover cars sold in Israel: check with the importer by VIN.' : ''} The cars sold in Israel may differ.`
-    : `${ownerOnly ? 'התקלות שבעלי רכב מדווחים עליהן הכי הרבה' : 'תקלות שדווחו בדגם הזה'}${sources ? `, לפי ${sources}` : ''}.${ownerOnly ? ' אלה דיווחים של בעלים ולא ממצא של היצרן.' : ''}${hasRecall ? ' ריקול שפורסם במדינה אחרת לא בהכרח חל על הרכבים שנמכרו בישראל, וכדאי לבדוק מול היבואן לפי מספר השלדה.' : ''} הדגמים שנמכרים בישראל עשויים להיות שונים.`;
+    ? `${ownerOnly ? 'The faults owners report most' : 'Faults reported for this model'}${sources ? `, from ${sources}` : ''}.${ownerOnly ? ' These are owner reports, not a manufacturer finding.' : ''}${hasForum ? ' Forum posts describe the experience of single owners, not necessarily a common fault.' : ''}${hasRecall ? ' A recall issued in another country does not necessarily cover cars sold in Israel: check with the importer by VIN.' : ''} The cars sold in Israel may differ.`
+    : `${ownerOnly ? 'התקלות שבעלי רכב מדווחים עליהן הכי הרבה' : 'תקלות שדווחו בדגם הזה'}${sources ? `, לפי ${sources}` : ''}.${ownerOnly ? ' אלה דיווחים של בעלים ולא ממצא של היצרן.' : ''}${hasForum ? ' דיווחים בפורום מתארים ניסיון של בעלי רכב בודדים, ולא בהכרח תקלה נפוצה.' : ''}${hasRecall ? ' ריקול שפורסם במדינה אחרת לא בהכרח חל על הרכבים שנמכרו בישראל, וכדאי לבדוק מול היבואן לפי מספר השלדה.' : ''} הדגמים שנמכרים בישראל עשויים להיות שונים.`;
 
   return (
     <section className="card" aria-labelledby="known-issues-title" style={{ padding: '18px 20px', marginBottom: 20 }}>

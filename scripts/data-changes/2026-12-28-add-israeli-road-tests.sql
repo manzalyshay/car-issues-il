@@ -2,7 +2,7 @@
 -- They carry no score (norm null), so set scores and n do not change. auto.co.il refuses automated reading: those rows are
 -- a link plus the tested version only. The over-drive.co.il test was read.
 -- Left out: Tiggo 7 Pro petrol (135657) and Tiggo 8 Pro (135756) - they predate the 2025- generation the site's test sets cover.
--- Needs the code that shows sources without a score (sourceDetail) live first. Approved by Shay.
+-- Approved by Shay. APPLIED 2026-12-28, after the code that shows sources without a score (sourceDetail) went live.
 -- ROLLBACK, per set id below:
 --   UPDATE pro_review_scores SET sources = (SELECT json_group_array(json(value)) FROM json_each(sources)
 --     WHERE json_extract(value, '$.evidence') IS NOT 'linked road test, no score, 2026-12-28')

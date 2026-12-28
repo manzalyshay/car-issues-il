@@ -54,7 +54,9 @@ two do not cover. The aim is documented faults, so existing Russian-sourced rows
 L'argus (largus.fr) buying guides list faults with production dates.
 Israeli pages that can be read: thecar.co.il, ynet.co.il, walla.co.il, icar.co.il. auto.co.il and calcalist.co.il refuse
 automated reading. Shay (26 Dec 2026) is fine with linking to auto.co.il; a row resting only on a search excerpt says so in
-its SQL comment. Recalls published in Israel do not get the `recall-` id prefix (that note is about recalls abroad).
+its SQL comment. ice.co.il can be read too (class actions). carsforum.co.il is still never read automatically: rows with source
+`carsforum` rest on lists Shay supplies, need a model year, and say "One Owner Reports" in the title when one owner wrote it.
+Recalls published in Israel do not get the `recall-` id prefix (that note is about recalls abroad).
 
 ## Models left without faults (28 Dec 2026)
 

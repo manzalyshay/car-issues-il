@@ -79,6 +79,8 @@ export function knownIssueSourceLabel(source: string): string {
     carrecalls: 'Car-Recalls.eu',
     thecar: 'TheCar',
     overdrive: 'אוברדרייב',
+    carsforum: 'קארספורום',
+    ice: 'אייס',
     ynet: 'ynet',
     walla: 'וואלה רכב',
     icar: 'iCar',
