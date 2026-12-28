@@ -31,10 +31,12 @@ export async function getTranslations(lang: TranslationLang, sources: (string | 
     const chunks: string[][] = [];
     for (let i = 0; i < hashes.length; i += CHUNK) chunks.push(hashes.slice(i, i + CHUNK));
     await Promise.all(chunks.map(async (part) => {
-      const rows = await dbAll<{ source_hash: string; text: string }>(
+      const read = () => dbAll<{ source_hash: string; text: string }>(
         `SELECT source_hash, text FROM text_translations WHERE lang = ? AND source_hash IN (${part.map(() => '?').join(',')})`,
         lang, ...part,
-      ).catch(() => []);
+      );
+      // A failed read would put English on a page that is then cached, so try twice.
+      const rows = await read().catch(read).catch(() => []);
       const found = new Map(rows.map((r) => [r.source_hash, r.text]));
       for (const h of part) for (const s of byHash.get(h) ?? []) memo.set(`${lang}:${s}`, found.get(h) ?? null);
     }));
