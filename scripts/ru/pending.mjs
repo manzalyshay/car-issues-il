@@ -23,9 +23,10 @@ const expert = (cols, pick, where = `t.year IS NULL AND t.make_slug NOT LIKE 'mo
 
 export const KINDS = {
   issues: col(`SELECT t.title FROM known_issues t ${BUSY} ${BY_BUSY}, t.rank`, (r) => [r.title]),
-  proscons: expert('t.pros, t.cons', (r) => [...parse(r.pros), ...parse(r.cons)]),
-  chips: expert('t.chips_json', (r) => Object.values(parse(r.chips_json, {}))),
-  summaries: expert('t.local_summary_he l, t.global_summary_he g', (r) => [r.l, r.g]),
+  // A few rows have only the English list or chips; those are translated from English.
+  proscons: expert('t.pros, t.cons, t.pros_en, t.cons_en', (r) => [[r.pros, r.pros_en], [r.cons, r.cons_en]].flatMap(([he, en]) => (parse(he).length ? parse(he) : parse(en)))),
+  chips: expert('t.chips_json, t.chips_json_en', (r) => { const he = Object.values(parse(r.chips_json, {})); return he.length ? he : Object.values(parse(r.chips_json_en, {})); }),
+  summaries: expert('t.summary_he s, t.local_summary_he l, t.global_summary_he g', (r) => [r.s, r.l, r.g]),
   safety: expert('t.safety_he s, t.tech_comfort_he t2, t.who_for_he w, t.pros_cons_note n', (r) => [r.s, r.t2, r.w, r.n]),
   repairs: col('SELECT repair_name_he n FROM repair_costs', (r) => [r.n]),
   history: col('SELECT title_en a, details_en b FROM model_history_events', (r) => [r.a, ...parse(r.b)]),

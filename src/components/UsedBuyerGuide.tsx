@@ -125,8 +125,8 @@ export default async function UsedBuyerGuide(props: {
                 <span style={muted}>
                   ({isEn ? tr('source: ') : 'מקור: '}
                   {f.sourceUrl
-                    ? <a href={f.sourceUrl} target="_blank" rel="noopener nofollow" style={{ color: 'var(--accent)' }}><bdi>{knownIssueSourceLabel(f.source)}</bdi></a>
-                    : <bdi>{knownIssueSourceLabel(f.source)}</bdi>})
+                    ? <a href={f.sourceUrl} target="_blank" rel="noopener nofollow" style={{ color: 'var(--accent)' }}><bdi>{knownIssueSourceLabel(f.source, isEn)}</bdi></a>
+                    : <bdi>{knownIssueSourceLabel(f.source, isEn)}</bdi>})
                 </span>
               </li>
             ))}

@@ -59,7 +59,7 @@ export default async function KnownIssuesSection({ issues, makeName, modelName, 
       <KnownIssuesList
         items={items.map((i) => ({
           id: i.id, label: i.label, reportCount: i.reportCount, sourceUrl: i.sourceUrl,
-          sourceLabel: knownIssueSourceLabel(i.source), years: i.years,
+          sourceLabel: knownIssueSourceLabel(i.source, isEn), years: i.years,
         }))}
         years={[...new Set(modelYears ?? [])].sort((a, b) => b - a)}
         fixedYear={year}

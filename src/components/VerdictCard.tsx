@@ -177,8 +177,10 @@ export default async function VerdictCard({
 
   // curatedData is Hebrew-only Israeli-market curation (no English translation exists),
   // so English leads with the translated Israeli summary, then the global one.
+  // On Russian pages summaryEn holds the Russian of the main Hebrew summary.
+  const ruMainSummary = /[а-яё]/i.test(expertReview.summaryEn ?? '') ? expertReview.summaryEn! : null;
   const leadSummary = isEn
-    ? (localSummary ?? globalSummary ?? null)
+    ? (localSummary ?? globalSummary ?? ruMainSummary)
     : (curatedData?.summary_integrated ?? localSummary ?? globalSummary ?? null);
 
   // Chips from batch data; English uses the stored translation (none until it is translated).

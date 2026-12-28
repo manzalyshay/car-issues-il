@@ -56,8 +56,10 @@ export async function getKnownIssues(makeSlug: string, modelSlug: string, limit 
   }
 }
 
-/** Human-readable label for a known issue source identifier. */
-export function knownIssueSourceLabel(source: string): string {
+/** Readable name of a known issue source. Israeli sites have a Hebrew name on Hebrew pages and a Latin one elsewhere. */
+const LATIN_LABELS: Record<string, string> = { overdrive: 'Overdrive', carsforum: 'Carsforum', ice: 'Ice', walla: 'Walla', calcalist: 'Calcalist' };
+
+export function knownIssueSourceLabel(source: string, latin = false): string {
   const labels: Record<string, string> = {
     carcomplaints: 'CarComplaints.com',
     nhtsa: 'NHTSA',
@@ -115,5 +117,6 @@ export function knownIssueSourceLabel(source: string): string {
     autocarindia: 'Autocar India',
     mlit: 'MLIT (Japan)',
   };
-  return labels[source?.toLowerCase()] ?? source ?? 'Unknown';
+  const key = source?.toLowerCase();
+  return (latin ? LATIN_LABELS[key] : undefined) ?? labels[key] ?? source ?? 'Unknown';
 }

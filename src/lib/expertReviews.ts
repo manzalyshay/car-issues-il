@@ -1195,21 +1195,25 @@ function normalizeVisiblePunctuation<T>(value: T, key = ''): T {
  */
 async function localizeRow(r: any, locale?: string): Promise<any> {
   const list = (v: unknown): string[] => { try { const a = Array.isArray(v) ? v : JSON.parse(String(v || '[]')); return Array.isArray(a) ? a.filter((x) => typeof x === 'string') : []; } catch { return []; } };
-  const pros = list(r.pros), cons = list(r.cons);
-  let chips: Record<string, string | null> = {};
-  try { chips = (typeof r.chips_json === 'string' ? JSON.parse(r.chips_json) : r.chips_json) ?? {}; } catch { /* no chips */ }
+  // A few rows have only the English list or chips; the Russian is keyed by that text then.
+  const pros = list(r.pros).length ? list(r.pros) : list(r.pros_en), cons = list(r.cons).length ? list(r.cons) : list(r.cons_en);
+  const obj = (v: unknown): Record<string, string | null> => { try { return ((typeof v === 'string' ? JSON.parse(v) : v) ?? {}) as Record<string, string | null>; } catch { return {}; } };
+  const chips = Object.keys(obj(r.chips_json)).length ? obj(r.chips_json) : obj(r.chips_json_en);
   const ru = await getRuMap(() => [...pros, ...cons, ...Object.values(chips), r.local_summary_he, r.global_summary_he, r.summary_he, r.safety_he, r.tech_comfort_he, r.who_for_he, r.pros_cons_note], locale);
   if (!ru) return r;
   // A list is Russian only when every item is: half a translated list reads as a mistake.
   const all = (items: string[], ready: string[], en: unknown) => (ready.length ? ready : items.length && items.every((x) => ru.has(x)) ? items.map((x) => ru.get(x)!) : en);
   const chipValues = Object.values(chips).filter(Boolean) as string[];
+  const ruSummary = ru.get(r.summary_he) ?? null;
   return {
     ...r,
     pros_en: all(pros, list(r.pros_ru), r.pros_en),
     cons_en: all(cons, list(r.cons_ru), r.cons_en),
-    local_summary_en: ru.get(r.local_summary_he) ?? r.local_summary_en,
-    global_summary_en: ru.get(r.global_summary_he) ?? r.global_summary_en,
-    summary_en: ru.get(r.summary_he) ?? r.summary_en,
+    // Many models have only the short main summary in Russian; the older English owner
+    // summaries are dropped then, so the page does not mix languages.
+    local_summary_en: ru.get(r.local_summary_he) ?? (ruSummary ? null : r.local_summary_en),
+    global_summary_en: ru.get(r.global_summary_he) ?? (ruSummary ? null : r.global_summary_en),
+    summary_en: ruSummary ?? r.summary_en,
     // These exist in Hebrew only: Russian text or nothing.
     safety_he: ru.get(r.safety_he) ?? null,
     tech_comfort_he: ru.get(r.tech_comfort_he) ?? null,
