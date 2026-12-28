@@ -471,6 +471,7 @@ export default async function CarYearPage({ params }: Props) {
               makeEn={make.nameEn}
               modelEn={model.nameEn}
               isEn={isEn}
+              modelYears={model.years}
             />
           )}
           <RecallsBarChart

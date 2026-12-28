@@ -18,6 +18,8 @@ interface Props {
   makeEn: string;
   modelEn: string;
   isEn: boolean;
+  /** The model's production years: points outside them (a 2022 price for a car built to 2018) are dropped. */
+  modelYears?: number[];
 }
 
 function fmtK(n: number, isEn: boolean, usdRate: number) {
@@ -28,7 +30,7 @@ function fmtK(n: number, isEn: boolean, usdRate: number) {
 const PRIVATE_COLOR = '#1b4f8a';  // blue
 const DEALER_COLOR  = '#f97316';  // orange
 
-export default function SellerPriceChart({ makeSlug, modelSlug, makeEn, modelEn, isEn }: Props) {
+export default function SellerPriceChart({ makeSlug, modelSlug, makeEn, modelEn, isEn, modelYears }: Props) {
   const usdRate = useUsdRate();
   const [rows, setRows] = useState<SellerRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -53,7 +55,9 @@ export default function SellerPriceChart({ makeSlug, modelSlug, makeEn, modelEn,
       .then(r => r.json())
       .then((d: { points: SellerRow[] }) => {
         if (!cancelled) {
-          setRows((d.points ?? []).filter(p => p.private_avg && p.dealer_avg));
+          const from = modelYears?.length ? Math.min(...modelYears) : -Infinity;
+          const to = modelYears?.length ? Math.max(...modelYears) : Infinity;
+          setRows((d.points ?? []).filter(p => p.private_avg && p.dealer_avg && p.year >= from && p.year <= to));
           setLoading(false);
         }
       })
