@@ -1,5 +1,9 @@
 /** Hebrew titles of the 2026-12-28 known-issues batch (scripts/data-changes/2026-12-28-*). Merged into STATIC_TITLES_HE. */
 export const ISSUE_TITLES_HE: Record<string, string> = {
+  "1.6 Petrol: Engine Computer Wiring Can Chafe And Cut The Engine (Recall In Israel, Built April-December 2025)": "1.6 בנזין: חיווט מחשב המנוע עלול להישחק ולכבות את המנוע (ריקול בישראל, רכבים שיוצרו באפריל-דצמבר 2025)",
+  "Dashboard Can Crack, The Subject Of A Class Action In Israel (2012-2021)": "סדקים בדשבורד, נושא של תביעה ייצוגית בישראל (2012-2021)",
+  "Plug-In Hybrid: Power Drops In Hard Driving Once The Battery Runs Low (2025-2026)": "פלאג-אין: ירידה בביצועים בנהיגה מאומצת כשהסוללה מתרוקנת (2025-2026)",
+  "Steering Wheel Buttons And Touch Controls Do Not Always Respond (2025-2026)": "מתגי ההגה ומשטחי המגע לא תמיד מגיבים (2025-2026)",
   "EDC Dual-Clutch Gearbox: Overheating, Shaking And Rough Shifts (2013-2017)": "תיבת EDC כפולת מצמדים: התחממות, רעידות והעברות הילוך נוקשות (2013-2017)",
   "Wheel Bolts May Come Loose (Recall In Europe, Built 2015)": "ברגי הגלגלים עלולים להשתחרר (ריקול באירופה, רכבים שיוצרו ב-2015)",
   "Rear Wheel Hub Screw May Be Loose (Recall In Europe, Built 2016)": "הבורג של טבור הגלגל האחורי עלול להיות רופף (ריקול באירופה, רכבים שיוצרו ב-2016)",

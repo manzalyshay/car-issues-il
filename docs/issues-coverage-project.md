@@ -11,7 +11,7 @@ including findings published elsewhere, credited with a link, the way outside ro
 | Live since the 2026-12-25 batch | 83 of 402 | 60% |
 | Live since the 2026-12-26 batch | 91 of 402 | 69% |
 | Live since the 2026-12-27 batches | 111 of 402 | 80% |
-| Live since the 2026-12-28 batches | 364 of 402 | 98% |
+| Live since the 2026-12-28 batches | 365 of 402 | 99% |
 
 Milestones: 75% of the cars, then 90%, then at least 5 faults per covered model.
 
@@ -40,7 +40,8 @@ ORDER BY m.active_vehicles_il DESC LIMIT 20;
    `source` and `source_url`; a new source needs a label in `knownIssueSourceLabel` and, for car press, a place in
    `hasTest` in `KnownIssuesSection.tsx`.
 5. **Respect blocks.** If a site refuses automated reading (403, captcha, or robots.txt naming Claude), use another source.
-   Not allowed: car-recalls.eu, carwiki.de, cnevpost.com, daihatsu-club.net, australiancar.reviews. For European recalls use
+   Not allowed: car-recalls.eu, carwiki.de, cnevpost.com, daihatsu-club.net, australiancar.reviews,
+   carsforum.co.il, autolyze.co.il, kalcar.co.il. For European recalls use
    the official EU Safety Gate weekly reports (source `safetygate`), matched by case number, model and production dates.
 6. **Owner complaints** (NHTSA): read samples before stating a pattern; keep `report_count` NULL unless counted properly.
 7. **Recalls abroad** get an id starting with `recall-`, which adds the check-by-VIN note.
@@ -57,8 +58,8 @@ its SQL comment. Recalls published in Israel do not get the `recall-` id prefix 
 
 ## Models left without faults (28 Dec 2026)
 
-No source that can be read and that fits the cars sold here was found for these 38 models, mostly new Chinese ones:
-jaecoo/jaecoo5, jaecoo/jaecoo8, mg/mgs9, geely/starray, daihatsu/terios, byd/atto2, deepal/s05, lynk-co/02, omoda/omoda7, kgm/torres, xpeng/p7, byd/sealion7, byd/tang, gac/aion-y, xpeng/p7plus, kia/cerato, byd/han, volkswagen/tayron, xpeng/l03, xpeng/x9, mitsubishi/pajero-sport, chery/arrizo6, geely/monjaro, lynk-co/05, haval/jolion, haval/h6, isuzu/mu-x, jetour/dashing, jetour/t2, jetour/x90plus, gac/emkoo, gac/gs4, gac/aion-s, changan/unit, changan/lamore, changan/eado-plus, maxus/t60, byd/sealion5.
+No source that can be read and that fits the cars sold here was found for these 37 models, mostly new Chinese ones:
+jaecoo/jaecoo5, mg/mgs9, geely/starray, daihatsu/terios, byd/atto2, deepal/s05, lynk-co/02, omoda/omoda7, kgm/torres, xpeng/p7, byd/sealion7, byd/tang, gac/aion-y, xpeng/p7plus, kia/cerato, byd/han, volkswagen/tayron, xpeng/l03, xpeng/x9, mitsubishi/pajero-sport, chery/arrizo6, geely/monjaro, lynk-co/05, haval/jolion, haval/h6, isuzu/mu-x, jetour/dashing, jetour/t2, jetour/x90plus, gac/emkoo, gac/gs4, gac/aion-s, changan/unit, changan/lamore, changan/eado-plus, maxus/t60, byd/sealion5.
 The recalls found for Kia Cerato, VW Tayron and Mitsubishi Pajero Sport cover cars built in other years than those sold here.
 
 ## How a batch ships
