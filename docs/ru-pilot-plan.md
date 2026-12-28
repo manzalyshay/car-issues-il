@@ -1,4 +1,6 @@
-# `/ru` pilot — plan (not implemented)
+# `/ru` pilot — original plan
+
+> Superseded on 2026-12-28: the whole site now has a Russian edition. See "Russian" in `AGENTS.md` for how it works. This file is kept for its background and success criteria.
 
 Goal: reach Russian-speaking Israelis (~1M+), who search in Russian for "проверка машины по номеру", "сравнение ... или ...". Pilot on **carissues.co.il/ru/** (no new domain), measure 8–12 weeks, then expand or drop.
 

@@ -1,5 +1,4 @@
 import { bannerImages } from '@/lib/ogShare';
-import dynamic from 'next/dynamic';
 import type { Metadata } from 'next';
 import { headers, cookies } from 'next/headers';
 import Script from 'next/script';
@@ -20,9 +19,7 @@ import PageViewTracker from '@/components/PageViewTracker';
 import CollapsibleCards from '@/components/CollapsibleCards';
 import { getUsdRate } from '@/lib/usdRate';
 import { UsdRateProvider } from '@/lib/usdRateContext';
-
-// Loaded on its own so the Russian dictionary is not part of the Hebrew and English pages.
-const RuStringsProvider = dynamic(() => import('@/components/ru/RuStringsProvider'));
+import RuStringsLoader from '@/components/ru/RuStringsLoader';
 
 const heebo = Heebo({
   subsets: ['latin', 'hebrew'],
@@ -33,7 +30,7 @@ const heebo = Heebo({
 });
 
 const rubik = Rubik({
-  // cyrillic: the /ru pilot pages use Rubik (Heebo has no Cyrillic letters)
+  // cyrillic: the /ru pages use Rubik (Heebo has no Cyrillic letters)
   subsets: ['latin', 'hebrew', 'cyrillic'],
   weight: ['400', '500', '600', '700', '800'],
   display: 'swap',
@@ -62,11 +59,12 @@ function isEnglishHost(host: string) {
 export async function generateMetadata(): Promise<Metadata> {
   const host = (await headers()).get('host') ?? '';
   const isEn = isEnglishHost(host);
+  const isRu = !isEn && (await headers()).get('x-locale') === 'ru';
   const baseUrl = isEn ? EN_URL : HE_URL;
 
   return {
     title: {
-      default: isEn ? 'CarIssues - Car Reviews, Problems & Reliability' : 'CarIssues - השוואת רכבים, חוות דעת ובעיות נפוצות',
+      default: isEn ? 'CarIssues - Car Reviews, Problems & Reliability' : isRu ? 'CarIssues - сравнение автомобилей, отзывы и типичные проблемы' : 'CarIssues - השוואת רכבים, חוות דעת ובעיות נפוצות',
       template: '%s | CarIssues',
     },
     metadataBase: new URL(baseUrl),
@@ -81,18 +79,22 @@ export async function generateMetadata(): Promise<Metadata> {
     manifest: '/manifest.webmanifest',
     description: isEn
       ? 'Real car owner reviews, common problems, recalls and reliability data - by make, model and year.'
+      : isRu
+      ? 'Сравнение автомобилей, цены и отзывы владельцев по каждой модели в Израиле: типичные проблемы, отзывные кампании, стоимость ремонта и бесплатная проверка авто по номеру.'
       : 'השוואת רכבים, מחירון וחוות דעת בעלים על כל דגם בישראל - בעיות נפוצות, ריקולים, עלויות תיקון ובדיקת רכב לפי מספר רישוי, בחינם.',
     keywords: isEn
       ? ['car reviews', 'car problems', 'car reliability', 'car recalls', 'car issues', 'owner reviews']
+      : isRu
+      ? ['отзывы об автомобилях', 'проблемы автомобилей', 'надёжность автомобилей', 'проверка авто по номеру', 'Израиль']
       : ['car issues israel', 'israel car reviews', 'car problems', 'recall israel', 'בעיות רכב', 'ביקורות רכב', 'ישראל'],
     authors: [{ name: 'CarIssues' }],
     openGraph: {
       type: 'website',
-      locale: isEn ? 'en_US' : 'he_IL',
+      locale: isEn ? 'en_US' : isRu ? 'ru_IL' : 'he_IL',
       alternateLocale: isEn ? 'he_IL' : 'en_US',
       siteName: 'CarIssues',
-      url: baseUrl,
-      images: bannerImages('default', isEn ? 'en' : 'he'),
+      url: isRu ? `${baseUrl}/ru` : baseUrl,
+      images: bannerImages('default', isEn ? 'en' : isRu ? 'ru' : 'he'),
     },
     twitter: { card: 'summary_large_image' },
     // No canonical/hreflang here: every page inherits this object, so a page that couldn't load its
@@ -120,7 +122,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
   const siteUrl = isEn ? EN_URL : HE_URL;
   const isEmbed = (await headers()).get('x-is-embed') === '1';
-  // Set by the middleware for /ru paths on carissues.co.il (Russian pilot)
+  // Set by the middleware for /ru paths on carissues.co.il
   const isRu = !isEn && (await headers()).get('x-locale') === 'ru';
   const baseUrl = isRu ? `${HE_URL}/ru` : siteUrl;
   // Same for /ar (Arabic pilot: the plate check only)
@@ -198,7 +200,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </>
         )}
         <LocaleProvider arabic={isAr} initialLocale={isEn || isAr ? 'en' : isRu ? 'ru' : 'he'}>
-          {isRu ? <RuStringsProvider>{page}</RuStringsProvider> : page}
+          {isRu ? <RuStringsLoader>{page}</RuStringsLoader> : page}
         </LocaleProvider>
       </body>
     </html>

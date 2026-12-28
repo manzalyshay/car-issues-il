@@ -69,7 +69,3 @@ export function blendWithOwnerRating(aiScore: number, avgRating: number | null, 
 export function formatOwnerScoreHe(avgRating: number, reviewCount: number): string {
   return `${(avgRating * 2).toFixed(1)} על בסיס ${reviewCount} ${reviewCount === 1 ? 'ביקורת' : 'ביקורות'}`;
 }
-
-export function formatOwnerScoreEn(avgRating: number, reviewCount: number): string {
-  return `${(avgRating * 2).toFixed(1)} based on ${reviewCount} review${reviewCount === 1 ? '' : 's'}`;
-}

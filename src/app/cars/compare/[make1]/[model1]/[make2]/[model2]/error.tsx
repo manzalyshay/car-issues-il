@@ -2,9 +2,12 @@
 
 import Link from '@/components/LocaleLink';
 import { useEffect } from 'react';
+import { useLocale } from '@/lib/localeContext';
 
 export default function CompareError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => { console.error(error); }, [error]);
+  const { tr, locale } = useLocale();
+  const isEn = locale !== 'he';
   return (
     <div style={{
       minHeight: '60vh', display: 'flex', flexDirection: 'column',
@@ -13,10 +16,10 @@ export default function CompareError({ error, reset }: { error: Error & { digest
     }}>
       <div style={{ fontSize: '3rem', marginBottom: 16 }}>⚖️</div>
       <h1 style={{ fontSize: '1.5rem', fontWeight: 800, marginBottom: 12 }}>
-        Comparison Unavailable
+        {isEn ? tr('Comparison Unavailable') : 'ההשוואה אינה זמינה כרגע'}
       </h1>
       <p style={{ color: 'var(--text-muted)', maxWidth: 400, lineHeight: 1.7, marginBottom: 28, fontSize: '0.9375rem' }}>
-        We couldn&apos;t load this comparison right now. Please try again or choose a different pair.
+        {isEn ? tr("We couldn't load this comparison right now. Please try again or choose a different pair.") : 'לא הצלחנו לטעון את ההשוואה. נסו שוב או בחרו זוג אחר.'}
       </p>
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
         <button
@@ -27,7 +30,7 @@ export default function CompareError({ error, reset }: { error: Error & { digest
             border: 'none', fontWeight: 700, cursor: 'pointer', fontSize: '0.9375rem',
           }}
         >
-          Try Again
+          {isEn ? tr('Try Again') : 'נסו שוב'}
         </button>
         <Link
           href="/cars/compare"
@@ -38,7 +41,7 @@ export default function CompareError({ error, reset }: { error: Error & { digest
             fontSize: '0.9375rem', textDecoration: 'none',
           }}
         >
-          All Comparisons
+          {isEn ? tr('All Comparisons') : 'כל ההשוואות'}
         </Link>
         <Link
           href="/"
@@ -49,7 +52,7 @@ export default function CompareError({ error, reset }: { error: Error & { digest
             fontSize: '0.9375rem', textDecoration: 'none',
           }}
         >
-          Home
+          {isEn ? tr('Home') : 'עמוד הבית'}
         </Link>
       </div>
     </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import Link from '@/components/LocaleLink';
 import { useLocale } from '@/lib/localeContext';
 
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -35,7 +36,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
         >
           {ep.tryAgain}
         </button>
-        <a
+        <Link
           href="/"
           style={{
             padding: '11px 28px', borderRadius: 999,
@@ -45,7 +46,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
           }}
         >
           {ep.home}
-        </a>
+        </Link>
       </div>
       <p style={{ marginTop: 40, fontSize: '0.75rem', color: 'var(--border-strong)' }}>
         {ep.brand} · {new Date().getFullYear()}

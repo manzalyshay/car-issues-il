@@ -77,8 +77,8 @@ const STATIC_PAGES: { path: string; changeFrequency: 'daily' | 'weekly' | 'month
   { path: '/privacy', changeFrequency: 'monthly', priority: 0.2 },
 ];
 
-/** Hebrew site only. */
-const HE_ONLY_PATHS = ['/about'];
+/** Not on the English site. */
+const NOT_EN_PATHS = ['/about'];
 
 // ── XML ──────────────────────────────────────────────────────────────────────────────
 
@@ -282,7 +282,7 @@ function enEntries(d: EnData): Record<EnChildSitemap, MetadataRoute.Sitemap> {
   const datedStatic: Record<string, string | undefined> = {
     '': catalogueLatest, '/cars': catalogueLatest, '/cars/compare': catalogueLatest, '/rankings': catalogueLatest, '/news': d.newsLatest,
   };
-  const statics: MetadataRoute.Sitemap = [...STATIC_PAGES.filter((s) => !HE_ONLY_PATHS.includes(s.path)), { path: '/embed', changeFrequency: 'monthly' as const, priority: 0.6 }].map((s) => ({
+  const statics: MetadataRoute.Sitemap = [...STATIC_PAGES.filter((s) => !NOT_EN_PATHS.includes(s.path)), { path: '/embed', changeFrequency: 'monthly' as const, priority: 0.6 }].map((s) => ({
     url: `${BASE}${s.path}`, lastModified: datedStatic[s.path], changeFrequency: s.changeFrequency, priority: s.priority,
   }));
 
@@ -307,22 +307,40 @@ export async function enChildSitemap(name: EnChildSitemap): Promise<MetadataRout
   return enEntries(await loadEnData())[name];
 }
 
-// ── Russian pilot (carissues.co.il/ru) ──────────────────────────────────────────────
+// ── Russian (carissues.co.il/ru) ────────────────────────────────────────────────────
 
-/** /sitemaps/ru.xml on the Hebrew host: /ru, /ru/vehicle-lookup and the 50 Russian compare pages. */
 /**
- * When the /ru pages' content last changed (2026-11-10: they now render the shared
- * Hebrew/English components in Russian). Update this date whenever the Russian pages
+ * When the /ru pages' content last changed (2026-12-28: the whole site has Russian pages). Update this date whenever the Russian pages
  * change, so search engines recrawl them; leave it alone otherwise, because Google
  * ignores lastmod on sites where it changes without the content changing.
  */
-const RU_PAGES_UPDATED = new Date('2026-11-10T12:00:00Z');
+const RU_PAGES_UPDATED = new Date('2026-12-28T12:00:00Z');
 
+/**
+ * /sitemaps/ru.xml on the Hebrew host: the pages whose content is in Russian. Model-year and
+ * trim pages, and compare pages outside the curated pairs, are left out: their longer texts
+ * are not translated yet.
+ */
 export async function ruSitemapEntries(): Promise<MetadataRoute.Sitemap> {
-  const makes = await getAllMakes().catch(() => [] as CarMake[]);
+  const [makes, motoMakes, news] = await Promise.all([
+    getAllMakes().catch(() => [] as CarMake[]),
+    getAllMotoMakes().catch(() => []),
+    getLatestNews(200, 0, 'ru').catch(() => []),
+  ]);
+  const page = (path: string, priority: number, changeFrequency: 'daily' | 'weekly' | 'monthly' = 'weekly') =>
+    ({ url: `${HE_BASE}/ru${path}`, lastModified: RU_PAGES_UPDATED, changeFrequency, priority });
   return [
-    { url: `${HE_BASE}/ru`, lastModified: RU_PAGES_UPDATED, changeFrequency: 'weekly', priority: 0.8 },
-    { url: `${HE_BASE}/ru/vehicle-lookup`, lastModified: RU_PAGES_UPDATED, changeFrequency: 'weekly', priority: 0.9 },
+    ...STATIC_PAGES.map((s) => page(s.path, s.priority, s.changeFrequency)),
+    ...makes.flatMap((m) => [
+      page(`/cars/${m.slug}`, 0.7),
+      ...m.models.flatMap((mo) => [page(`/cars/${m.slug}/${mo.slug}`, 0.8), page(`/cars/${m.slug}/${mo.slug}/issues`, 0.7)]),
+    ]),
+    ...(motoMakes.length ? [page('/motorcycles', 0.7)] : []),
+    ...motoMakes.flatMap((m) => [
+      page(`/motorcycles/${m.slug}`, 0.6),
+      ...m.models.map((mo) => page(`/motorcycles/${m.slug}/${mo.slug}`, 0.7)),
+    ]),
+    ...news.map((n) => ({ ...page(newsPath(n), 0.5, 'monthly'), ...(n.published_at ? { lastModified: new Date(n.published_at) } : {}) })),
     // The one Arabic page (pilot)
     { url: `${HE_BASE}/ar/vehicle-lookup`, lastModified: new Date('2026-12-21T12:00:00Z'), changeFrequency: 'weekly', priority: 0.9 },
     ...resolvePairs(makes, RU_COMPARE_PAIRS).map((p) => ({

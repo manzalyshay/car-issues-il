@@ -57,7 +57,7 @@ export default async function RuVehiclePlatePage({ params }: Props) {
   const m = result.status === 'found' ? result.vehicle.dbMatch : null;
   // English model info: Latin names and English problem titles, never Hebrew on this page
   const baseModelInfo = m
-    ? await getModelInfo(m.makeSlug, m.modelSlug, 'en', m.year, result.status === 'found' ? result.vehicle.fuel : null).catch(() => null)
+    ? await getModelInfo(m.makeSlug, m.modelSlug, 'ru', m.year, result.status === 'found' ? result.vehicle.fuel : null).catch(() => null)
     : null;
   // The photo next to the car is the one its share preview shows (front view, closest year)
   const sharePhoto = baseModelInfo && m ? await carSharePhoto(m) : null;

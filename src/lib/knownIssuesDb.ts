@@ -24,7 +24,7 @@ export interface KnownIssue {
  * generation (8 years) of the inspected car - rows with no model_year are kept
  * (the table rarely has it, so excluding them would empty most results).
  */
-export async function getKnownIssues(makeSlug: string, modelSlug: string, limit = 10, year?: number): Promise<KnownIssue[]> {
+export async function getKnownIssues(makeSlug: string, modelSlug: string, limit = 10, year?: number, locale?: string): Promise<KnownIssue[]> {
   try {
     const rows = await dbAll<Record<string, unknown>>(
       `SELECT id, make_slug, model_slug, title, model_year, source, source_url, rank, report_count
@@ -49,7 +49,7 @@ export async function getKnownIssues(makeSlug: string, modelSlug: string, limit 
       ? issues
       : issues.filter((i) => i.modelYear == null || Math.abs(i.modelYear - year) <= 8);
     const shown = filtered.slice(0, limit);
-    const ru = await getRuMap(() => shown.map((i) => i.title));
+    const ru = await getRuMap(() => shown.map((i) => i.title), locale);
     return ru ? shown.map((i) => ({ ...i, titleRu: ru.get(i.title) })) : shown;
   } catch {
     return [];

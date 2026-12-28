@@ -25,7 +25,7 @@ export async function getRecallsForPage(
     getIsraeliRecalls(makeEn, modelEn).catch(() => []),
     getRecallsFromCache(makeEn, modelEn).catch(() => []),
   ]);
-  const ruIl = await getRuMap(() => il.map((r) => r.faultDescription));
+  const ruIl = await getRuMap(() => il.map((r) => r.faultDescription), locale);
   const tr = trFor(locale);
   // English shows an Israeli notice only once its description is translated, so no Hebrew
   // reaches the English page. recallType stays raw: it is only used for the safety count.
@@ -62,7 +62,7 @@ export async function getRecallsForPage(
     .map((c) => ({ c, ys: cachedRecallYears(c, years) }))
     .filter(({ c, ys }) => ys.length > 0 || (c.recall_year == null && !c.model_years));
 
-  const ruUs = await getRuMap(() => usInRange.flatMap(({ c }) => [lastSegment(c.component_en), c.summary_en, c.consequence_en, c.remedy_en]));
+  const ruUs = await getRuMap(() => usInRange.flatMap(({ c }) => [lastSegment(c.component_en), c.summary_en, c.consequence_en, c.remedy_en]), locale);
   const inRu = (s: string | null | undefined) => ruUs?.get(s ?? '');
   const usRows: Recall[] = usInRange.map(({ c, ys }) => {
     const compEn = lastSegment(c.component_en);

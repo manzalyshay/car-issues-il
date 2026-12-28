@@ -82,8 +82,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const base = getBaseUrl(locale);
   const label = CAT_LABELS[cat]!;
   // The root layout's title template appends " | CarIssues".
-  let title = locale !== 'he' ? tr`${label.en} Cars` : `${label.he} בישראל`;
-  let description = locale !== 'he' ? label.desc_en : label.desc_he;
+  let title = locale !== 'he' ? tr`${tr(label.en)} Cars` : `${label.he} בישראל`;
+  let description = locale !== 'he' ? tr(label.desc_en) : label.desc_he;
   if (cat === 'electric') {
     const { year, hub } = await loadEvHub(await getAllMakes().catch(() => []));
     const prices = hub.map((m) => m.stats.priceFrom!).sort((a, b) => a - b);
@@ -193,7 +193,7 @@ export default async function CategoryPage({ params }: Props) {
 
   const title = ev
     ? (isEn ? tr`Electric Cars in Israel ${ev.year}` : `רכבים חשמליים בישראל ${ev.year}`)
-    : (isEn ? label.en : label.he);
+    : (isEn ? tr(label.en) : label.he);
   const base = isEn ? 'https://en.carissues.co.il' : 'https://carissues.co.il';
   const evJsonLd = ev
     ? [
@@ -247,7 +247,7 @@ export default async function CategoryPage({ params }: Props) {
           <EvHubSections models={ev.hub} year={ev.year} fleetAsOf={ev.fleetAsOf} isEn={isEn} />
         ) : (
           <p style={{ color: 'var(--text-muted)', marginBottom: 28, fontSize: '0.9375rem' }}>
-            {isEn ? label.desc_en : label.desc_he}
+            {isEn ? tr(label.desc_en) : label.desc_he}
           </p>
         )}
 
@@ -261,7 +261,7 @@ export default async function CategoryPage({ params }: Props) {
               color: c === cat ? '#fff' : 'var(--text-muted)',
               border: `1px solid ${c === cat ? 'var(--accent)' : 'var(--border)'}`,
             }}>
-              {CAT_LABELS[c]?.icon} {isEn ? CAT_LABELS[c]?.en : CAT_LABELS[c]?.he}
+              {CAT_LABELS[c]?.icon} {isEn ? tr(CAT_LABELS[c]?.en ?? '') : CAT_LABELS[c]?.he}
             </Link>
           ))}
         </div>

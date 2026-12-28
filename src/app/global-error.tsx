@@ -2,16 +2,18 @@
 
 import { useEffect } from 'react';
 
-const isEn = typeof window !== 'undefined' && window.location.hostname.includes('.net');
+const isEn = typeof window !== 'undefined' && (window.location.hostname.includes('.net') || window.location.hostname.startsWith('en.'));
+const isRu = typeof window !== 'undefined' && /^\/ru(\/|$)/.test(window.location.pathname);
 
 const CONTENT = {
   en: { lang: 'en', dir: 'ltr', title: 'Site Under Maintenance', body: "The database is currently unavailable. We're working on it - we'll be back soon.", retry: 'Please try again in a few minutes.', tryAgain: 'Try Again', home: 'Home' },
+  ru: { lang: 'ru', dir: 'ltr', title: 'Технические работы на сайте', body: 'База данных сейчас недоступна. Мы уже работаем над этим и скоро вернёмся.', retry: 'Попробуйте ещё раз через несколько минут.', tryAgain: 'Повторить', home: 'Главная' },
   he: { lang: 'he', dir: 'rtl', title: 'האתר בתחזוקה זמנית', body: 'מסד הנתונים אינו זמין כרגע. אנחנו עובדים על זה - נחזור בקרוב.', retry: 'ניתן לנסות שוב בעוד מספר דקות.', tryAgain: 'נסה שוב', home: 'עמוד הבית' },
 };
 
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => { console.error(error); }, [error]);
-  const c = isEn ? CONTENT.en : CONTENT.he;
+  const c = isEn ? CONTENT.en : isRu ? CONTENT.ru : CONTENT.he;
 
   return (
     <html lang={c.lang} dir={c.dir}>
@@ -42,7 +44,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
               {c.tryAgain}
             </button>
             <a
-              href="/"
+              href={isRu ? '/ru' : '/'}
               style={{
                 padding: '11px 28px', borderRadius: 999,
                 background: '#1a1a1a', color: '#ccc',

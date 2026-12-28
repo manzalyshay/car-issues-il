@@ -402,7 +402,7 @@ export default async function TrimPage({ params }: Props) {
                     color: 'var(--text)',
                   }}>
                     {isEn
-                      ? (TRIM_FEATURES[k as keyof typeof TRIM_FEATURES]?.labelEn ?? k)
+                      ? tr(TRIM_FEATURES[k as keyof typeof TRIM_FEATURES]?.labelEn ?? k)
                       : (TRIM_FEATURES[k as keyof typeof TRIM_FEATURES]?.labelHe ?? k)}
                   </span>
                 ))}
@@ -434,7 +434,7 @@ export default async function TrimPage({ params }: Props) {
                     opacity: 0.6,
                   }}>
                     {isEn
-                      ? (TRIM_FEATURES[k as keyof typeof TRIM_FEATURES]?.labelEn ?? k)
+                      ? tr(TRIM_FEATURES[k as keyof typeof TRIM_FEATURES]?.labelEn ?? k)
                       : (TRIM_FEATURES[k as keyof typeof TRIM_FEATURES]?.labelHe ?? k)}
                   </span>
                 ))}

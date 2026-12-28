@@ -104,7 +104,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: tr`${make.nameEn} ${model.nameEn} ${year} - ${reviewPart} | Specs & Price`,
       description: tr`${yearReviews.length > 0 ? tr`${yearReviews.length} real owner ${yearReviews.length === 1 ? tr('review') : tr('reviews')}` : tr('Real owner reviews')} for the ${make.nameEn} ${model.nameEn} ${year}${avgRating ? tr`. Average rating ${avgRating.toFixed(1)}/5` : ''}.${prosPart}${consPart}${recallPart} Common problems and reliability.`.slice(0, 160),
       robots: indexable ? { index: true, follow: true } : { index: false, follow: true },
-      alternates: { canonical: url, languages: { he: `https://carissues.co.il/cars/${make.slug}/${model.slug}/${year}`, 'ru-IL': `https://carissues.co.il/ru/cars/${make.slug}/${model.slug}/${year}`, en: url, 'x-default': url } },
+      alternates: { canonical: url, languages: { he: `https://carissues.co.il/cars/${make.slug}/${model.slug}/${year}`, 'ru-IL': `https://carissues.co.il/ru/cars/${make.slug}/${model.slug}/${year}`, en: `https://en.carissues.co.il/cars/${make.slug}/${model.slug}/${year}`, 'x-default': `https://en.carissues.co.il/cars/${make.slug}/${model.slug}/${year}` } },
       openGraph: { title: tr`${make.nameEn} ${model.nameEn} ${year} | CarIssues`, description: tr`Owner reviews & reliability - ${make.nameEn} ${model.nameEn} ${year}`, url, images: ogImages },
     };
   }

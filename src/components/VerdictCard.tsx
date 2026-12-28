@@ -6,7 +6,7 @@ import type { TrimSpecWithYear } from '@/lib/trimSpecsDb';
 import VerdictCardClient from './VerdictCardClient';
 import ScoreSourcesInfo from './ScoreSourcesInfo';
 import { aiSourceLabel } from '@/lib/aiSource';
-import { type AiScore, AI_SCORE_CAPTION_HE, AI_SCORE_CAPTION_EN, AI_SCORE_ESTIMATED_HE, AI_SCORE_ESTIMATED_EN, blendWithOwnerRating, formatOwnerScoreHe, formatOwnerScoreEn } from '@/lib/aiScore';
+import { type AiScore, AI_SCORE_CAPTION_HE, AI_SCORE_CAPTION_EN, AI_SCORE_ESTIMATED_HE, AI_SCORE_ESTIMATED_EN, blendWithOwnerRating, formatOwnerScoreHe } from '@/lib/aiScore';
 import { type ProReviewScoreSet, headlineTestScoreAvg, blendWithTestScore, isClearlyBelowTests, belowTestsNote } from '@/lib/proReviewScoreLabels';
 
 interface Props {
@@ -91,7 +91,7 @@ export default async function VerdictCard({
               <span style={{ fontSize: 15, color: '#8595a6' }}>/10</span>
               {aiScore.confidence === 'low' && (
                 <span style={{ fontSize: 11.5, fontWeight: 700, color: '#92620a', background: '#fef3cd', padding: '2px 8px', borderRadius: 999 }}>
-                  {isEn ? AI_SCORE_ESTIMATED_EN : AI_SCORE_ESTIMATED_HE}
+                  {isEn ? tr(AI_SCORE_ESTIMATED_EN) : AI_SCORE_ESTIMATED_HE}
                 </span>
               )}
               <ScoreSourcesInfo sets={proReviewScoreSets} isHe={!isEn} lang={isRuTr(tr) ? 'ru' : undefined} />
@@ -99,13 +99,13 @@ export default async function VerdictCard({
           )}
           {avgRating != null && reviewCount > 0 && (
             <div style={{ fontSize: 13, fontWeight: 700, color: '#1c2733' }}>
-              {isEn ? formatOwnerScoreEn(avgRating, reviewCount) : formatOwnerScoreHe(avgRating, reviewCount)}
+              {isEn ? tr`${(avgRating * 2).toFixed(1)} based on ${reviewCount} review${reviewCount === 1 ? '' : 's'}` : formatOwnerScoreHe(avgRating, reviewCount)}
             </div>
           )}
         </div>
         {aiScore != null && (
           <div style={{ padding: '0 24px 16px', fontSize: 12, color: '#8595a6', lineHeight: 1.5 }}>
-            {isEn ? AI_SCORE_CAPTION_EN : AI_SCORE_CAPTION_HE}
+            {isEn ? tr(AI_SCORE_CAPTION_EN) : AI_SCORE_CAPTION_HE}
           </div>
         )}
       </section>
@@ -139,7 +139,7 @@ export default async function VerdictCard({
     ? belowTestsNote({ cons, recallCount, isEn, tr })
     : null;
   const ownerScoreLine = (avgRating != null && reviewCount > 0)
-    ? (isEn ? formatOwnerScoreEn(avgRating, reviewCount) : formatOwnerScoreHe(avgRating, reviewCount))
+    ? (isEn ? tr`${(avgRating * 2).toFixed(1)} based on ${reviewCount} review${reviewCount === 1 ? '' : 's'}` : formatOwnerScoreHe(avgRating, reviewCount))
     : null;
 
   // Issues from repair costs - model-specific repair reports only store a Hebrew
@@ -315,7 +315,7 @@ export default async function VerdictCard({
               <span style={{ fontSize: 15, color: '#8595a6' }}>/10</span>
               {aiScore?.confidence === 'low' && (
                 <span style={{ fontSize: 11.5, fontWeight: 700, color: '#92620a', background: '#fef3cd', padding: '2px 8px', borderRadius: 999, marginInlineStart: 4 }}>
-                  {isEn ? AI_SCORE_ESTIMATED_EN : AI_SCORE_ESTIMATED_HE}
+                  {isEn ? tr(AI_SCORE_ESTIMATED_EN) : AI_SCORE_ESTIMATED_HE}
                 </span>
               )}
               <ScoreSourcesInfo sets={proReviewScoreSets} isHe={!isEn} lang={isRuTr(tr) ? 'ru' : undefined} />
@@ -347,7 +347,7 @@ export default async function VerdictCard({
       {/* ── AI score caption ── */}
       {overallScore != null && (
         <div style={{ padding: '0 clamp(16px,3vw,28px) 10px', fontSize: 12, color: '#8595a6', lineHeight: 1.5 }}>
-          {isEn ? AI_SCORE_CAPTION_EN : AI_SCORE_CAPTION_HE}
+          {isEn ? tr(AI_SCORE_CAPTION_EN) : AI_SCORE_CAPTION_HE}
         </div>
       )}
 

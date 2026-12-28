@@ -191,12 +191,12 @@ export default async function IsraelCarStatsPage() {
   const sumYear = (y: number) => months.filter((m) => m.m.startsWith(String(y))).reduce((s, m) => s + m.n, 0);
 
   const tiles: [string, string, string][] = [
-    [fmt(total), L('רכבים פעילים על הכביש', 'active cars on the road'), L('פרטיים ומסחריים קלים', 'private and light commercial')],
-    [fmt(ev), L('רכבים חשמליים', 'battery-electric cars'), pct(ev, total) + L(' מהצי', ' of the fleet')],
-    [fmt(phev), L('פלאג-אין היברידיים', 'plug-in hybrids'), pct(phev, total) + L(' מהצי', ' of the fleet')],
-    [pct(white, total, 0), L('מהרכבים בצבע לבן', 'of all cars are white'), L('הצבע הנפוץ בישראל', "Israel's most common colour")],
-    [String(stats.age.avg), L('שנים - גיל רכב ממוצע', 'years - average car age'), pct(stats.age.over10, total, 0) + L(' בני 10 שנים ומעלה', ' are 10+ years old')],
-    [pct(latest.cn, latest.n, 0), L(`מרכבי שנתון ${latest.y} ממותג סיני`, `of ${latest.y} model-year cars are Chinese brands`), pct(cnBrands, total) + L(' מכלל הצי', ' of the whole fleet')],
+    [fmt(total), L('רכבים פעילים על הכביש', tr("active cars on the road")), L('פרטיים ומסחריים קלים', tr("private and light commercial"))],
+    [fmt(ev), L('רכבים חשמליים', tr("battery-electric cars")), pct(ev, total) + L(' מהצי', ' ' + tr("of the fleet"))],
+    [fmt(phev), L('פלאג-אין היברידיים', tr("plug-in hybrids")), pct(phev, total) + L(' מהצי', ' ' + tr("of the fleet"))],
+    [pct(white, total, 0), L('מהרכבים בצבע לבן', tr("of all cars are white")), L('הצבע הנפוץ בישראל', tr("Israel's most common colour"))],
+    [String(stats.age.avg), L('שנים - גיל רכב ממוצע', tr("years - average car age")), pct(stats.age.over10, total, 0) + L(' בני 10 שנים ומעלה', ' ' + tr("are 10+ years old"))],
+    [pct(latest.cn, latest.n, 0), L(`מרכבי שנתון ${latest.y} ממותג סיני`, tr`of ${latest.y} model-year cars are Chinese brands`), pct(cnBrands, total) + L(' מכלל הצי', ' ' + tr("of the whole fleet"))],
   ];
 
   const faqs: [string, string][] = isEn ? [
@@ -220,14 +220,14 @@ export default async function IsraelCarStatsPage() {
   ];
 
   const url = `${base}${PATH}`;
-  const title = L(`כמה רכבים יש בישראל? נתוני צי הרכב ${YEAR}`, `How many cars are in Israel? ${YEAR} fleet statistics`);
+  const title = L(`כמה רכבים יש בישראל? נתוני צי הרכב ${YEAR}`, tr`How many cars are in Israel? ${YEAR} fleet statistics`);
   const jsonLd = [
     {
       '@context': 'https://schema.org', '@type': 'Dataset',
-      name: L(`נתוני צי הרכב בישראל ${YEAR}`, `Israel car fleet statistics ${YEAR}`),
+      name: L(`נתוני צי הרכב בישראל ${YEAR}`, tr`Israel car fleet statistics ${YEAR}`),
       description: L(
         `ספירה מלאה של ${fmt(total)} הרכבים הפעילים בישראל לפי יצרן, דגם, צבע, סוג הנעה, בעלות, שנת ייצור וארץ ייצור.`,
-        `A full count of Israel's ${fmt(total)} active cars by make, model, colour, powertrain, ownership, model year and country of manufacture.`),
+        tr`A full count of Israel's ${fmt(total)} active cars by make, model, colour, powertrain, ownership, model year and country of manufacture.`),
       url, inLanguage: locale, dateModified: stats.fetchedAt, temporalCoverage: stats.fetchedAt.slice(0, 10),
       spatialCoverage: { '@type': 'Place', name: 'Israel' },
       isBasedOn: `https://data.gov.il/dataset/private-and-commercial-vehicles/resource/${stats.source.resource}`,
@@ -242,17 +242,17 @@ export default async function IsraelCarStatsPage() {
     {
       '@context': 'https://schema.org', '@type': 'BreadcrumbList',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: L('דף הבית', 'Home'), item: base },
-        { '@type': 'ListItem', position: 2, name: L('נתוני צי הרכב בישראל', 'Israel car statistics'), item: url },
+        { '@type': 'ListItem', position: 1, name: L('דף הבית', tr("Home")), item: base },
+        { '@type': 'ListItem', position: 2, name: L('נתוני צי הרכב בישראל', tr("Israel car statistics")), item: url },
       ],
     },
   ];
 
   const toc: [string, string][] = [
-    ['makes', L('יצרנים', 'Makes')], ['models', L('דגמים', 'Models')], ['electric', L('חשמליים', 'Electric')],
-    ['china', L('מותגים סיניים', 'Chinese brands')], ['colors', L('צבעים', 'Colours')], ['ownership', L('בעלות', 'Ownership')],
-    ['age', L('גיל הרכבים', 'Fleet age')], ['monthly', L('מסירות חודשיות', 'Monthly registrations')],
-    ['made-in', L('ארץ ייצור', 'Made in')], ['faq', L('שאלות נפוצות', 'FAQ')],
+    ['makes', L('יצרנים', tr("Makes"))], ['models', L('דגמים', tr("Models"))], ['electric', L('חשמליים', tr("Electric"))],
+    ['china', L('מותגים סיניים', tr("Chinese brands"))], ['colors', L('צבעים', tr("Colours"))], ['ownership', L('בעלות', tr("Ownership"))],
+    ['age', L('גיל הרכבים', tr("Fleet age"))], ['monthly', L('מסירות חודשיות', tr("Monthly registrations"))],
+    ['made-in', L('ארץ ייצור', tr("Made in"))], ['faq', L('שאלות נפוצות', tr("FAQ"))],
   ];
   const EV_C = '#1f9d6b', PHEV_C = '#7ccfa9', REST_C = 'var(--border)', CN_C = '#d6453d';
   const twoCol: CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 24 };
@@ -263,7 +263,7 @@ export default async function IsraelCarStatsPage() {
       {jsonLd.map((j, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(j) }} />)}
 
       <nav aria-label="breadcrumb" style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: 12 }}>
-        <Link href="/" style={{ color: 'inherit' }}>{L('דף הבית', 'Home')}</Link> / {L('נתוני צי הרכב בישראל', 'Israel car statistics')}
+        <Link href="/" style={{ color: 'inherit' }}>{L('דף הבית', tr("Home"))}</Link> / {L('נתוני צי הרכב בישראל', tr("Israel car statistics"))}
       </nav>
 
       <header style={{ marginBottom: 20 }}>
@@ -271,13 +271,13 @@ export default async function IsraelCarStatsPage() {
         <p style={{ ...lead, fontSize: '1.02rem', margin: 0 }}>
           {L(
             `ספרנו את כל ${fmt(total)} הרכבים הפעילים במאגר הרישוי של משרד התחבורה, אחד אחד: מי היצרן, איזה דגם, באיזה צבע, מה מניע אותו ומי הבעלים. אלה המספרים המלאים, לא סקר ולא הערכה.`,
-            `We counted every one of the ${fmt(total)} active cars in Israel's Ministry of Transport registry: who built it, which model, what colour, what powers it and who owns it. These are full counts, not a survey or an estimate.`,
+            tr`We counted every one of the ${fmt(total)} active cars in Israel's Ministry of Transport registry: who built it, which model, what colour, what powers it and who owns it. These are full counts, not a survey or an estimate.`,
           )}
         </p>
         <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: '8px 0 0' }}>
-          {L('עודכן', 'Updated')}: <time dateTime={stats.fetchedAt}>{updated}</time> · {L('מקור', 'Source')}:{' '}
+          {L('עודכן', tr("Updated"))}: <time dateTime={stats.fetchedAt}>{updated}</time> · {L('מקור', tr("Source"))}:{' '}
           <a href="https://data.gov.il/dataset/private-and-commercial-vehicles" rel="noopener nofollow" target="_blank" style={{ color: 'inherit', textDecoration: 'underline' }}>
-            {L('משרד התחבורה, data.gov.il', 'Ministry of Transport, data.gov.il')}
+            {L('משרד התחבורה, data.gov.il', tr("Ministry of Transport, data.gov.il"))}
           </a>
         </p>
       </header>
@@ -292,117 +292,117 @@ export default async function IsraelCarStatsPage() {
         ))}
       </div>
 
-      <nav aria-label={L('תוכן העמוד', 'On this page')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
+      <nav aria-label={L('תוכן העמוד', tr("On this page"))} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
         {toc.map(([id, label]) => <a key={id} href={`#${id}`} className="ci-chip">{label}</a>)}
       </nav>
 
-      <Section id="makes" title={L('היצרנים הנפוצים בישראל', 'Most common car makes in Israel')}
+      <Section id="makes" title={L('היצרנים הנפוצים בישראל', tr("Most common car makes in Israel"))}
         intro={L(
           `${brandHe(topBrand.en)} ו${brandHe(stats.brands[1].en)} לבדן מחזיקות ${pct(topBrand.n + stats.brands[1].n, total, 0)} מהרכבים בישראל. בסך הכול רשומים במאגר ${stats.brandCount} מותגים.`,
-          `${topBrand.en} and ${stats.brands[1].en} alone account for ${pct(topBrand.n + stats.brands[1].n, total, 0)} of Israel's cars. The registry lists ${stats.brandCount} brands in total.`)}>
+          tr`${topBrand.en} and ${stats.brands[1].en} alone account for ${pct(topBrand.n + stats.brands[1].n, total, 0)} of Israel's cars. The registry lists ${stats.brandCount} brands in total.`)}>
         <Bars rank fmt={fmt} rows={stats.brands.slice(0, 25).map((b) => ({ label: brandLabel(b), value: b.n, note: pct(b.n, total) }))} />
       </Section>
 
-      <Section id="models" title={L('הדגמים הנפוצים בישראל', 'Most common car models in Israel')}
+      <Section id="models" title={L('הדגמים הנפוצים בישראל', tr("Most common car models in Israel"))}
         intro={L(
           `כל הגרסאות של אותו דגם (בנזין, היברידי, סדאן, סטיישן) נספרות יחד. ${modelText(topModel)} מוביל בפער גדול עם ${fmt(topModel.n)} רכבים, אחד מכל ${Math.round(total / topModel.n)} רכבים בארץ.`,
-          `All versions of a nameplate (petrol, hybrid, saloon, estate) are counted together. The ${topModel.brand} ${topModel.model} leads by a wide margin with ${fmt(topModel.n)} cars - one in every ${Math.round(total / topModel.n)} cars in the country.`)}>
+          tr`All versions of a nameplate (petrol, hybrid, saloon, estate) are counted together. The ${topModel.brand} ${topModel.model} leads by a wide margin with ${fmt(topModel.n)} cars - one in every ${Math.round(total / topModel.n)} cars in the country.`)}>
         <Bars rank fmt={fmt} rows={stats.models.slice(0, 30).map((m) => ({ label: modelLabel(m), value: m.n }))} />
       </Section>
 
-      <Section id="electric" title={L('רכבים חשמליים ופלאג-אין בישראל', 'Electric and plug-in cars in Israel')}
+      <Section id="electric" title={L('רכבים חשמליים ופלאג-אין בישראל', tr("Electric and plug-in cars in Israel"))}
         intro={L(
           `${fmt(ev)} חשמליים מלאים ו-${fmt(phev)} פלאג-אין. נתח החשמליים הגיע לשיא של ${pct(evPeak.ev, evPeak.n, 0)} בשנתון ${evPeak.y}, ומאז הפלאג-אין תופס את מקומם: בשנתון ${latest.y} ${pct(latest.phev, latest.n, 0)} מהרכבים הם פלאג-אין ורק ${pct(latest.ev, latest.n, 0)} חשמליים מלאים. היברידיים רגילים רשומים במאגר כרכבי בנזין.`,
-          `${fmt(ev)} battery-electric cars and ${fmt(phev)} plug-in hybrids. The EV share peaked at ${pct(evPeak.ev, evPeak.n, 0)} of model-year ${evPeak.y} cars; since then plug-ins have taken over - ${pct(latest.phev, latest.n, 0)} of ${latest.y} cars are plug-in hybrids and only ${pct(latest.ev, latest.n, 0)} fully electric. Regular hybrids are registered as petrol cars.`)}>
-        <h3 style={h3}>{L('נתח מהרכבים לפי שנתון', 'Share of cars by model year')}</h3>
-        <Legend items={[[EV_C, L('חשמלי מלא', 'Battery electric')], [PHEV_C, L('פלאג-אין', 'Plug-in hybrid')]]} />
+          tr`${fmt(ev)} battery-electric cars and ${fmt(phev)} plug-in hybrids. The EV share peaked at ${pct(evPeak.ev, evPeak.n, 0)} of model-year ${evPeak.y} cars; since then plug-ins have taken over - ${pct(latest.phev, latest.n, 0)} of ${latest.y} cars are plug-in hybrids and only ${pct(latest.ev, latest.n, 0)} fully electric. Regular hybrids are registered as petrol cars.`)}>
+        <h3 style={h3}>{L('נתח מהרכבים לפי שנתון', tr("Share of cars by model year"))}</h3>
+        <Legend items={[[EV_C, L('חשמלי מלא', tr("Battery electric"))], [PHEV_C, L('פלאג-אין', tr("Plug-in hybrid"))]]} />
         <Bars fmt={(n) => `${n.toFixed(1)}%`} max={50}
           rows={stats.byYear.filter((y) => y.y >= 2019).map((y) => ({
             label: <span style={{ fontWeight: 600 }}>{y.y}</span>,
             value: ((y.ev + y.phev) / y.n) * 100,
-            note: `${L('חשמלי', 'EV')} ${pct(y.ev, y.n, 0)} · ${L('פלאג-אין', 'PHEV')} ${pct(y.phev, y.n, 0)}`,
+            note: `${L('חשמלי', tr("EV"))} ${pct(y.ev, y.n, 0)} · ${L('פלאג-אין', tr("PHEV"))} ${pct(y.phev, y.n, 0)}`,
             color: `linear-gradient(to ${isEn ? 'right' : 'left'}, ${EV_C} ${(y.ev / (y.ev + y.phev)) * 100}%, ${PHEV_C} 0)`,
           }))} />
         <div style={{ ...twoCol, marginTop: 24 }}>
           <div>
-            <h3 style={h3}>{L('הרכבים החשמליים הנפוצים', 'Most common electric cars')}</h3>
+            <h3 style={h3}>{L('הרכבים החשמליים הנפוצים', tr("Most common electric cars"))}</h3>
             <Bars rank fmt={fmt} rows={stats.evModels.slice(0, 12).map((m) => ({ label: modelLabel(m), value: m.n, color: EV_C }))} />
           </div>
           <div>
-            <h3 style={h3}>{L('רכבי הפלאג-אין הנפוצים', 'Most common plug-in hybrids')}</h3>
+            <h3 style={h3}>{L('רכבי הפלאג-אין הנפוצים', tr("Most common plug-in hybrids"))}</h3>
             <Bars rank fmt={fmt} rows={stats.phevModels.map((m) => ({ label: modelLabel(m), value: m.n, color: PHEV_C }))} />
-            <h3 style={{ ...h3, marginTop: 24 }}>{L('יצרני החשמליות המובילים', 'Top electric-car brands')}</h3>
+            <h3 style={{ ...h3, marginTop: 24 }}>{L('יצרני החשמליות המובילים', tr("Top electric-car brands"))}</h3>
             <Bars rank fmt={fmt} rows={stats.evBrands.slice(0, 8).map((b) => ({ label: brandLabel(b), value: b.n, color: EV_C }))} />
           </div>
         </div>
       </Section>
 
-      <Section id="china" title={L('עליית המותגים הסיניים', 'The rise of Chinese brands')}
+      <Section id="china" title={L('עליית המותגים הסיניים', tr("The rise of Chinese brands"))}
         intro={L(
           `ב-2020 מותגים סיניים היו פחות מ-1% מהרכבים החדשים. בשנתון ${latest.y} הם כבר ${pct(latest.cn, latest.n, 0)}. בסך הכול ${fmt(cnBrands)} רכבים של מותגים סיניים על הכביש.`,
-          `In 2020 Chinese brands were under 1% of new cars. Among ${latest.y} model-year cars they are ${pct(latest.cn, latest.n, 0)}. In total ${fmt(cnBrands)} cars from Chinese brands are on the road.`)}>
+          tr`In 2020 Chinese brands were under 1% of new cars. Among ${latest.y} model-year cars they are ${pct(latest.cn, latest.n, 0)}. In total ${fmt(cnBrands)} cars from Chinese brands are on the road.`)}>
         <Bars fmt={(n) => `${n.toFixed(1)}%`} max={50}
           rows={stats.byYear.filter((y) => y.y >= 2019).map((y) => ({
             label: <span style={{ fontWeight: 600 }}>{y.y}</span>, value: (y.cn / y.n) * 100, note: fmt(y.cn), color: CN_C,
           }))} />
         <p style={{ ...lead, margin: '14px 0 0', fontSize: '0.85rem' }}>
           {L('לפי מוצא המותג (BYD, צ\'רי, ג\'אקו, MG, ג\'ילי, אקספנג ועוד), לא לפי מקום הייצור. טסלה שיוצרה בסין לא נספרת כאן.',
-            'By brand origin (BYD, Chery, Jaecoo, MG, Geely, Xpeng and others), not by where the car was built. Chinese-built Teslas are not counted here.')}
+            tr("By brand origin (BYD, Chery, Jaecoo, MG, Geely, Xpeng and others), not by where the car was built. Chinese-built Teslas are not counted here."))}
         </p>
       </Section>
 
-      <Section id="colors" title={L('צבעי הרכב הנפוצים בישראל', 'Most common car colours in Israel')}
+      <Section id="colors" title={L('צבעי הרכב הנפוצים בישראל', tr("Most common car colours in Israel"))}
         intro={L(
           `${pct(white, total, 0)} מהרכבים בישראל לבנים. לבן, כסף, אפור ושחור יחד הם ${pct(stats.colors.slice(0, 4).reduce((s, c) => s + c.n, 0), total, 0)} מהצי.`,
-          `${pct(white, total, 0)} of Israel's cars are white. White, silver, gray and black together make up ${pct(stats.colors.slice(0, 4).reduce((s, c) => s + c.n, 0), total, 0)} of the fleet.`)}>
+          tr`${pct(white, total, 0)} of Israel's cars are white. White, silver, gray and black together make up ${pct(stats.colors.slice(0, 4).reduce((s, c) => s + c.n, 0), total, 0)} of the fleet.`)}>
         <Bars fmt={fmt} rows={stats.colors.map((c) => ({
           label: (
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
               <span style={{ width: 14, height: 14, borderRadius: '50%', background: COLOR[c.c][2], border: '1px solid var(--border)', display: 'inline-block' }} />
-              {COLOR[c.c][isEn ? 1 : 0]}
+              {isEn ? tr(COLOR[c.c][1]) : COLOR[c.c][0]}
             </span>
           ),
           value: c.n, note: pct(c.n, total),
         }))} />
       </Section>
 
-      <Section id="ownership" title={L('של מי הרכבים? בעלות וסוג הנעה', 'Who owns the cars? Ownership and powertrain')}>
+      <Section id="ownership" title={L('של מי הרכבים? בעלות וסוג הנעה', tr("Who owns the cars? Ownership and powertrain"))}>
         <div style={twoCol}>
           <div>
-            <h3 style={h3}>{L('סוג בעלות', 'Ownership type')}</h3>
-            <Bars fmt={fmt} rows={Object.entries(stats.ownership).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({ label: <span style={{ fontWeight: 600 }}>{OWN[k]?.[isEn ? 1 : 0] ?? k}</span>, value: n, note: pct(n, total) }))} />
-            <h3 style={{ ...h3, marginTop: 24 }}>{L('סוג הנעה', 'Powertrain')}</h3>
-            <Bars fmt={fmt} rows={Object.entries(stats.fuel).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({ label: <span style={{ fontWeight: 600 }}>{FUEL[k]?.[isEn ? 1 : 0] ?? k}</span>, value: n, note: pct(n, total) }))} />
+            <h3 style={h3}>{L('סוג בעלות', tr("Ownership type"))}</h3>
+            <Bars fmt={fmt} rows={Object.entries(stats.ownership).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({ label: <span style={{ fontWeight: 600 }}>{(OWN[k] && isEn ? tr(OWN[k][1]) : OWN[k]?.[0]) ?? k}</span>, value: n, note: pct(n, total) }))} />
+            <h3 style={{ ...h3, marginTop: 24 }}>{L('סוג הנעה', tr("Powertrain"))}</h3>
+            <Bars fmt={fmt} rows={Object.entries(stats.fuel).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({ label: <span style={{ fontWeight: 600 }}>{(FUEL[k] && isEn ? tr(FUEL[k][1]) : FUEL[k]?.[0]) ?? k}</span>, value: n, note: pct(n, total) }))} />
           </div>
           <div>
-            <h3 style={h3}>{L('הרכבים הנפוצים בליסינג, בחברות ובהשכרה', 'Most common leasing, company and rental cars')}</h3>
+            <h3 style={h3}>{L('הרכבים הנפוצים בליסינג, בחברות ובהשכרה', tr("Most common leasing, company and rental cars"))}</h3>
             <Bars rank fmt={fmt} rows={stats.fleetModels.map((m) => ({ label: modelLabel(m), value: m.n }))} />
             <p style={{ ...lead, margin: '14px 0 0', fontSize: '0.85rem' }}>
-              {L('קונים רכב יד שנייה? ', 'Buying a used car? ')}
+              {L('קונים רכב יד שנייה? ', tr("Buying a used car?") + ' ')}
               <Link href="/vehicle-lookup" style={{ color: 'var(--accent)', fontWeight: 600 }}>
-                {L('בדקו לפי מספר רישוי אם הרכב היה בליסינג או בהשכרה', 'Check by plate number whether it was a leasing or rental car')}
+                {L('בדקו לפי מספר רישוי אם הרכב היה בליסינג או בהשכרה', tr("Check by plate number whether it was a leasing or rental car"))}
               </Link>.
             </p>
           </div>
         </div>
       </Section>
 
-      <Section id="age" title={L('גיל הרכבים בישראל', 'How old are Israel\'s cars?')}
+      <Section id="age" title={L('גיל הרכבים בישראל', tr("How old are Israel's cars?"))}
         intro={L(
           `גיל ממוצע: ${stats.age.avg} שנים. ${fmt(stats.age.over10)} רכבים (${pct(stats.age.over10, total, 0)}) בני עשר ומעלה, ${fmt(stats.age.over20)} בני עשרים ומעלה. כל עמודה היא שנת ייצור.`,
-          `Average age: ${stats.age.avg} years. ${fmt(stats.age.over10)} cars (${pct(stats.age.over10, total, 0)}) are ten or older and ${fmt(stats.age.over20)} are twenty or older. Each column is a model year.`)}>
+          tr`Average age: ${stats.age.avg} years. ${fmt(stats.age.over10)} cars (${pct(stats.age.over10, total, 0)}) are ten or older and ${fmt(stats.age.over20)} are twenty or older. Each column is a model year.`)}>
         <Columns cols={stats.years.filter((y) => y.y >= 2000).map((y) => ({
           key: String(y.y), title: `${y.y}: ${fmt(y.n)}`, parts: [{ v: y.n, color: 'var(--accent)' }], tick: y.y % 5 === 0 ? String(y.y) : '',
         }))} />
-        <h3 style={{ ...h3, marginTop: 24 }}>{L('הדגם הנפוץ בכל שנתון', 'Most common model of each model year')}</h3>
+        <h3 style={{ ...h3, marginTop: 24 }}>{L('הדגם הנפוץ בכל שנתון', tr("Most common model of each model year"))}</h3>
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.92rem' }}>
             <thead>
               <tr style={{ textAlign: 'start', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                <th style={{ textAlign: 'start', padding: '6px 4px' }}>{L('שנתון', 'Model year')}</th>
-                <th style={{ textAlign: 'start', padding: '6px 4px' }}>{L('הדגם הנפוץ', 'Top model')}</th>
-                <th style={{ textAlign: 'end', padding: '6px 4px' }}>{L('רכבים', 'Cars')}</th>
-                <th style={{ textAlign: 'end', padding: '6px 4px' }}>{L('סה"כ בשנתון', 'Year total')}</th>
+                <th style={{ textAlign: 'start', padding: '6px 4px' }}>{L('שנתון', tr("Model year"))}</th>
+                <th style={{ textAlign: 'start', padding: '6px 4px' }}>{L('הדגם הנפוץ', tr("Top model"))}</th>
+                <th style={{ textAlign: 'end', padding: '6px 4px' }}>{L('רכבים', tr("Cars"))}</th>
+                <th style={{ textAlign: 'end', padding: '6px 4px' }}>{L('סה"כ בשנתון', tr("Year total"))}</th>
               </tr>
             </thead>
             <tbody>
@@ -419,11 +419,11 @@ export default async function IsraelCarStatsPage() {
         </div>
       </Section>
 
-      <Section id="monthly" title={L('רכבים חדשים שעלו לכביש, לפי חודש', 'New cars put on the road, by month')}
+      <Section id="monthly" title={L('רכבים חדשים שעלו לכביש, לפי חודש', tr("New cars put on the road, by month"))}
         intro={L(
           `ב-${lastFullYear} עלו לכביש ${fmt(sumYear(lastFullYear))} רכבים שעדיין פעילים, לעומת ${fmt(sumYear(lastFullYear - 1))} ב-${lastFullYear - 1}. ינואר הוא תמיד חודש השיא, כי קונים מחכים לשנתון החדש.`,
-          `${fmt(sumYear(lastFullYear))} cars that are still active were first registered in ${lastFullYear}, against ${fmt(sumYear(lastFullYear - 1))} in ${lastFullYear - 1}. January is always the peak, because buyers wait for the new model year.`)}>
-        <Legend items={[[EV_C, L('חשמלי מלא', 'Battery electric')], [PHEV_C, L('פלאג-אין', 'Plug-in hybrid')], [REST_C, L('בנזין, דיזל והיברידי', 'Petrol, diesel and hybrid')]]} />
+          tr`${fmt(sumYear(lastFullYear))} cars that are still active were first registered in ${lastFullYear}, against ${fmt(sumYear(lastFullYear - 1))} in ${lastFullYear - 1}. January is always the peak, because buyers wait for the new model year.`)}>
+        <Legend items={[[EV_C, L('חשמלי מלא', tr("Battery electric"))], [PHEV_C, L('פלאג-אין', tr("Plug-in hybrid"))], [REST_C, L('בנזין, דיזל והיברידי', tr("Petrol, diesel and hybrid"))]]} />
         <Columns height={170} cols={months.map((m) => ({
           key: m.m,
           title: `${m.m}: ${fmt(m.n)} · EV ${fmt(m.ev)} · PHEV ${fmt(m.phev)}`,
@@ -432,20 +432,20 @@ export default async function IsraelCarStatsPage() {
         }))} />
         <p style={{ ...lead, margin: '12px 0 0', fontSize: '0.85rem' }}>
           {L('לפי מועד העלייה לכביש של רכבים שעדיין רשומים כפעילים. רכבים שירדו מהכביש מאז אינם נספרים.',
-            'Based on the first-registration date of cars still listed as active. Cars taken off the road since are not counted.')}
+            tr("Based on the first-registration date of cars still listed as active. Cars taken off the road since are not counted."))}
         </p>
       </Section>
 
-      <Section id="made-in" title={L('איפה מיוצרים הרכבים של ישראל?', 'Where are Israel\'s cars built?')}
+      <Section id="made-in" title={L('איפה מיוצרים הרכבים של ישראל?', tr("Where are Israel's cars built?"))}
         intro={L(
           'ארץ הייצור בפועל, לא מוצא המותג: טויוטה מטורקיה, יונדאי מצ\'כיה וטסלה מסין נספרות לפי המפעל.',
-          'Actual country of manufacture, not brand origin: a Turkish-built Toyota, a Czech-built Hyundai and a Chinese-built Tesla are counted by factory.')}>
+          tr("Actual country of manufacture, not brand origin: a Turkish-built Toyota, a Czech-built Hyundai and a Chinese-built Tesla are counted by factory."))}>
         <Bars rank fmt={fmt} rows={stats.countries.filter((c) => c.c !== 'XX').slice(0, 14).map((c) => ({
-          label: <span style={{ fontWeight: 600 }}>{COUNTRY[c.c]?.[isEn ? 1 : 0] ?? c.c}</span>, value: c.n, note: pct(c.n, total),
+          label: <span style={{ fontWeight: 600 }}>{(COUNTRY[c.c] && isEn ? tr(COUNTRY[c.c][1]) : COUNTRY[c.c]?.[0]) ?? c.c}</span>, value: c.n, note: pct(c.n, total),
         }))} />
       </Section>
 
-      <Section id="faq" title={L('שאלות נפוצות', 'Frequently asked questions')}>
+      <Section id="faq" title={L('שאלות נפוצות', tr("Frequently asked questions"))}>
         <div style={{ display: 'grid', gap: 14 }}>
           {faqs.filter(([, a]) => a).map(([q, a]) => (
             <div key={q}>
@@ -457,20 +457,20 @@ export default async function IsraelCarStatsPage() {
       </Section>
 
       <section className="card" style={{ padding: 20 }}>
-        <h2 style={h2}>{L('איך ספרנו, ואיך לצטט', 'How we counted, and how to cite')}</h2>
+        <h2 style={h2}>{L('איך ספרנו, ואיך לצטט', tr("How we counted, and how to cite"))}</h2>
         <p style={{ ...lead, marginBottom: 10 }}>
           {L(
             `הנתונים מבוססים על מאגר "כלי רכב פרטיים ומסחריים" של משרד התחבורה ב-data.gov.il, שמתעדכן מדי יום. עברנו על כל ${fmt(total)} הרשומות נכון ל-${updated}. איחדנו כתיבים שונים של אותו יצרן (למשל "טויוטה יפן" ו"טויוטה טורקיה") ושל אותו דגם. רכבים היברידיים רגילים רשומים במאגר כבנזין ולכן אינם מופרדים.`,
-            `The figures come from the Ministry of Transport's "private and commercial vehicles" registry on data.gov.il, which is updated daily. We went through all ${fmt(total)} records as of ${updated}, merging the different spellings of each make (the registry lists "Toyota Japan" and "Toyota Turkey" separately) and each nameplate. Regular hybrids are registered as petrol and cannot be separated.`)}
+            tr`The figures come from the Ministry of Transport's "private and commercial vehicles" registry on data.gov.il, which is updated daily. We went through all ${fmt(total)} records as of ${updated}, merging the different spellings of each make (the registry lists "Toyota Japan" and "Toyota Turkey" separately) and each nameplate. Regular hybrids are registered as petrol and cannot be separated.`)}
         </p>
         <p style={{ ...lead, margin: 0 }}>
-          {L('מותר להשתמש בנתונים ובגרפים בכתבות, במצגות ובמחקר, עם קישור למקור: ', 'You are welcome to use these figures in articles, presentations and research with a link to the source: ')}
+          {L('מותר להשתמש בנתונים ובגרפים בכתבות, במצגות ובמחקר, עם קישור למקור: ', tr("You are welcome to use these figures in articles, presentations and research with a link to the source:") + ' ')}
           <span dir="ltr" style={{ fontWeight: 600 }}>{url.replace('https://', '')}</span>
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
-          <Link href="/vehicle-lookup" className="ci-chip">{L('בדיקת רכב לפי מספר', 'Check a car by plate')}</Link>
-          <Link href="/cars" className="ci-chip">{L('כל היצרנים והדגמים', 'All makes and models')}</Link>
-          <Link href="/rankings" className="ci-chip">{L('דירוג אמינות', 'Reliability rankings')}</Link>
+          <Link href="/vehicle-lookup" className="ci-chip">{L('בדיקת רכב לפי מספר', tr("Check a car by plate"))}</Link>
+          <Link href="/cars" className="ci-chip">{L('כל היצרנים והדגמים', tr("All makes and models"))}</Link>
+          <Link href="/rankings" className="ci-chip">{L('דירוג אמינות', tr("Reliability rankings"))}</Link>
         </div>
       </section>
     </div>

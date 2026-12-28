@@ -139,7 +139,8 @@ export default function RecallsSection({ makeEn, modelEn, year, years, initialRe
               : tr`${ilCount} Israeli, ${usCount} US`}
           </span>
         )}
-        {!loading && recalls.length > 0 && (
+        {/* The embeddable widget has no Russian version. */}
+        {!loading && recalls.length > 0 && locale !== 'ru' && (
           <a
             href={`/embed?make=${encodeURIComponent(makeEn)}&model=${encodeURIComponent(modelEn)}${year ? `&year=${year}` : ''}`}
             target="_blank"

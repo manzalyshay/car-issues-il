@@ -97,7 +97,7 @@ export async function getAllHeadlineTestAverages(): Promise<Map<string, number>>
 
 /** Full score-set rows (richer schema: sample size, powertrains, caveats, tested/n-a
  * variants, per-source evidence) for the model page and year-scoped pages. */
-export async function getProReviewScoreSets(makeSlug: string, modelSlug: string): Promise<ProReviewScoreSet[]> {
+export async function getProReviewScoreSets(makeSlug: string, modelSlug: string, locale?: string): Promise<ProReviewScoreSet[]> {
   const rows = await dbAll<{
     score_key: string; set_index: number; score: number; n: number;
     generation: string | null; generation_en: string | null; years: string | null;
@@ -151,7 +151,7 @@ export async function getProReviewScoreSets(makeSlug: string, modelSlug: string)
   // On Russian pages the English fields carry the Russian text (English where untranslated).
   const ru = await getRuMap(() => sets.flatMap(s => [
     s.generationEn, ...s.powertrainsEn, ...s.caveatsEn, ...s.testedVariantsEn, ...s.notApplicableEn, ...s.sources.map(x => x.noteEn),
-  ]));
+  ]), locale);
   if (!ru) return sets;
   const t = <T extends string | null | undefined>(x: T): T => ((x && ru.get(x)) || x) as T;
   return sets.map(s => ({

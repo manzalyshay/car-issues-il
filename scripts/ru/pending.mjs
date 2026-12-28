@@ -11,7 +11,7 @@
 import { writeFileSync } from 'node:fs';
 import { query, hash } from './d1.mjs';
 
-const parse = (raw) => { try { const v = JSON.parse(raw); return Array.isArray(v) ? v : []; } catch { return []; } };
+const parse = (raw, empty = []) => { try { const v = JSON.parse(raw); return v && Array.isArray(v) === Array.isArray(empty) ? v : empty; } catch { return empty; } };
 const HE = /[\u05D0-\u05EA]/, RU = /[\u0400-\u04FF]/;
 /** Rows of the busiest models first. */
 const BUSY = `LEFT JOIN car_models m ON m.make_slug = t.make_slug AND m.slug = t.model_slug`;
@@ -24,16 +24,16 @@ const expert = (cols, pick, where = `t.year IS NULL AND t.make_slug NOT LIKE 'mo
 export const KINDS = {
   issues: col(`SELECT t.title FROM known_issues t ${BUSY} ${BY_BUSY}, t.rank`, (r) => [r.title]),
   proscons: expert('t.pros, t.cons', (r) => [...parse(r.pros), ...parse(r.cons)]),
-  chips: expert('t.chips_json', (r) => parse(r.chips_json).flatMap((c) => typeof c === 'string' ? [c] : Object.values(c).filter((v) => typeof v === 'string' && HE.test(v)))),
+  chips: expert('t.chips_json', (r) => Object.values(parse(r.chips_json, {}))),
   summaries: expert('t.local_summary_he l, t.global_summary_he g', (r) => [r.l, r.g]),
   safety: expert('t.safety_he s, t.tech_comfort_he t2, t.who_for_he w, t.pros_cons_note n', (r) => [r.s, r.t2, r.w, r.n]),
   repairs: col('SELECT repair_name_he n FROM repair_costs', (r) => [r.n]),
-  history: col('SELECT title_en a, details_en b FROM model_history_events', (r) => [r.a, r.b]),
-  status: col(`SELECT status_note n FROM curated_model_data`, (r) => [r.n]),
+  history: col('SELECT title_en a, details_en b FROM model_history_events', (r) => [r.a, ...parse(r.b)]),
+  status: expert(`json_extract(t.model_data_json, '$.status_note') n`, (r) => [r.n]),
   recalls_il: col('SELECT fault_description d FROM recalls_il ORDER BY recall_year DESC', (r) => [r.d]),
   tests: col(`SELECT t.weaknesses w FROM model_synthesis t ${BUSY} ${BY_BUSY}`, (r) => parse(r.w).map((x) => x.text_en)),
   test_scores: col(`SELECT t.generation_en g, t.powertrains_en p, t.caveats_en c, t.tested_variants_en v, t.not_applicable_en n, t.sources s FROM pro_review_scores t ${BUSY} ${BY_BUSY}`,
-    (r) => [r.g, r.p, r.c, r.v, r.n, ...parse(r.s).map((x) => x.note_en)]),
+    (r) => [r.g, ...[r.p, r.c, r.v, r.n].flatMap((x) => parse(x)), ...parse(r.s).map((x) => x.note_en)]),
   moto: expert('t.summary_he s, t.pros, t.cons, t.model_data_json d', (r) => [r.s, ...parse(r.pros), ...parse(r.cons)], `t.make_slug LIKE 'moto-%'`),
   news: col(`SELECT title_en t, body_en b FROM car_news WHERE hidden IS NULL OR hidden = 0 ORDER BY published_at DESC`, (r) => [r.t, r.b]),
   year_proscons: expert('t.pros, t.cons', (r) => [...parse(r.pros), ...parse(r.cons)], `t.year IS NOT NULL AND t.make_slug NOT LIKE 'moto-%'`),

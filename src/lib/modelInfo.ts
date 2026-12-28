@@ -4,7 +4,8 @@
  * model's top compare pages. Everything is optional - absent data is simply omitted.
  */
 import type { Locale } from './translations';
-import { getTr } from '@/lib/tr';
+import { getRuMap } from './textTranslations';
+import { trFor } from '@/lib/tr';
 import { getAllMakes } from './carsDb';
 import { dbFirst } from './db';
 import { getModelPriceMins, getTrimSpecs } from './trimSpecsDb';
@@ -59,7 +60,7 @@ const DIESEL_ONLY_ISSUE: RegExp[] = [
 export async function getModelInfo(
   makeSlug: string, modelSlug: string, locale: Locale, vehicleYear?: number | null, vehicleFuel?: string | null,
 ): Promise<ModelInfo | null> {
-  const tr = await getTr();
+  const tr = trFor(locale);
   const isEn = locale !== 'he';
   const makes = await getAllMakes().catch(() => []);
   const make = makes.find((m) => m.slug === makeSlug);
@@ -71,16 +72,16 @@ export async function getModelInfo(
       'SELECT COUNT(*) AS n, AVG(rating) AS avg FROM reviews WHERE make_slug = ? AND model_slug = ?', makeSlug, modelSlug,
     ).catch(() => null),
     getModelPriceMins().catch(() => new Map<string, number>()),
-    getExpertReviews(makeSlug, modelSlug).catch(() => []),
-    getKnownIssues(makeSlug, modelSlug, 3, vehicleYear ?? undefined),
+    getExpertReviews(makeSlug, modelSlug, locale).catch(() => []),
+    getKnownIssues(makeSlug, modelSlug, 3, vehicleYear ?? undefined, locale),
     getAiScore(makeSlug, modelSlug).catch(() => null),
     // The same list and year filter as the model page's recalls tab, so both show one number.
     getRecallsForPage(make.nameEn, model.nameEn, model.years, locale).catch(() => []),
     getModelRepairCosts(makeSlug, modelSlug).catch(() => []),
     getRepairCosts(model.category).catch(() => []),
-    getReviewsForModel(makeSlug, modelSlug).catch(() => []),
+    getReviewsForModel(makeSlug, modelSlug, locale).catch(() => []),
     getTrimSpecs(makeSlug, modelSlug).catch(() => []),
-    getProReviewScoreSets(makeSlug, modelSlug).catch(() => null),
+    getProReviewScoreSets(makeSlug, modelSlug, locale).catch(() => null),
     findCarModel(makeSlug, modelSlug, vehicleYear ?? undefined).catch(() => null),
   ]);
 
@@ -150,10 +151,13 @@ export async function getModelInfo(
 
   const topRepair = modelRepairCosts[0] ?? null;
   const genericTopRepair = genericRepairCosts.find((r) => r.cost_min_ils != null) ?? null;
+  // Repair names are stored in Hebrew; on Russian pages a name with no translation is dropped by the page.
+  const repairRu = await getRuMap(() => [topRepair?.repair_name_he, genericTopRepair?.repair_name_he], locale);
+  const repairName = (he: string) => repairRu?.get(he) ?? he;
   const repairCostTeaser = topRepair
-    ? `${topRepair.repair_name_he}: ₪${topRepair.cost_ils.toLocaleString('he-IL')}`
+    ? `${repairName(topRepair.repair_name_he)}: ₪${topRepair.cost_ils.toLocaleString('he-IL')}`
     : genericTopRepair
-      ? `${genericTopRepair.repair_name_he}: ₪${genericTopRepair.cost_min_ils.toLocaleString('he-IL')}-${genericTopRepair.cost_max_ils.toLocaleString('he-IL')}`
+      ? `${repairName(genericTopRepair.repair_name_he)}: ₪${genericTopRepair.cost_min_ils.toLocaleString('he-IL')}-${genericTopRepair.cost_max_ils.toLocaleString('he-IL')}`
       : null;
 
   const topProblems: ModelInfo['topProblems'] = known.slice(0, 3).map((k, i) => ({

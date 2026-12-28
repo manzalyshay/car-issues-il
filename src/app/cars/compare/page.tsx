@@ -206,10 +206,10 @@ export default async function ComparePage() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
               {categoryBlocks.map((c) => (
                 <div key={c.key} className="card" style={{ padding: '16px 18px' }}>
-                  <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: '0 0 4px' }}>{isEn ? c.en : c.he}</h3>
+                  <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: '0 0 4px' }}>{isEn ? tr(c.en) : c.he}</h3>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: 10 }}>
                     {isEn ? tr`${c.count} models` : `${c.count} דגמים`} · {c.links.map((l, i) => (
-                      <span key={l.href}>{i > 0 && ' · '}<Link href={l.href} style={{ color: 'var(--accent)', textDecoration: 'none' }}>{isEn ? l.en : l.he}</Link></span>
+                      <span key={l.href}>{i > 0 && ' · '}<Link href={l.href} style={{ color: 'var(--accent)', textDecoration: 'none' }}>{isEn ? tr(l.en) : l.he}</Link></span>
                     ))}
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -230,7 +230,7 @@ export default async function ComparePage() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
               {budgetBlocks.map((b) => (
                 <div key={b.he} className="card" style={{ padding: '16px 18px' }}>
-                  <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: '0 0 4px' }}>{isEn ? b.en : b.he}</h3>
+                  <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: '0 0 4px' }}>{isEn ? tr(b.en) : b.he}</h3>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: 10 }}>{isEn ? tr`${b.count} models with a price on file` : `${b.count} דגמים עם מחיר במאגר`}</div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     {b.pairs.map((p) => <PairLink key={p.path} p={p} />)}

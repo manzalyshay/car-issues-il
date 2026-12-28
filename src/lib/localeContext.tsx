@@ -7,7 +7,7 @@ import type { Locale, Translations } from './translations';
 import { makeTr, type RuStrings, type Tr } from './ru/makeTr';
 
 /**
- * The Russian strings for tr(). Only src/app/ru/layout.tsx provides them, so visitors of the
+ * The Russian strings for tr(). The root layout provides them on /ru pages only (RuStringsLoader), so visitors of the
  * Hebrew and English sites never download the dictionary.
  */
 export const RuStringsContext = createContext<RuStrings | null>(null);

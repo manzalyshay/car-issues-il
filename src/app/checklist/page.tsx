@@ -1,3 +1,4 @@
+import Link from '@/components/LocaleLink';
 import { getTr } from '@/lib/tr';
 import { GROUPS_RU } from '@/lib/ru/checklist';
 import type { Metadata } from 'next';
@@ -291,7 +292,7 @@ export default async function ChecklistPage() {
               {isEn ? tr('Search reviews, common problems, and repair costs for any model') : 'חפש ביקורות, בעיות נפוצות ועלויות תיקון לכל דגם'}
             </div>
           </div>
-          <a
+          <Link
             href="/cars"
             style={{
               background: '#fff', color: '#0f2c4d',
@@ -301,7 +302,7 @@ export default async function ChecklistPage() {
             }}
           >
             {isEn ? tr('Search Models →') : 'חפש דגמים ←'}
-          </a>
+          </Link>
         </div>
 
       </div>

@@ -36,7 +36,7 @@ const UL = { color: 'var(--text-muted)', lineHeight: 1.8, paddingInlineStart: 20
 
 export default async function AccessibilityPage() {
   const tr = await getTr();
-  const isEn = (await getHostLocale()) === 'en';
+  const isEn = (await getHostLocale()) !== 'he';
 
   return (
     <div style={{ padding: '48px 0 80px' }}>

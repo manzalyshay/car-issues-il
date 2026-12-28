@@ -194,7 +194,7 @@ export default async function RepairsPage() {
 
         {/* Price data disclaimer */}
         <ul style={{ margin: '16px 0 0', paddingInlineStart: 18, fontSize: '0.75rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>
-          {(isEn ? REPAIR_PRICES_NOTES.en : REPAIR_PRICES_NOTES.he).map(n => <li key={n}>{n}</li>)}
+          {(isEn ? REPAIR_PRICES_NOTES.en.map((n) => tr(n)) : REPAIR_PRICES_NOTES.he).map(n => <li key={n}>{n}</li>)}
         </ul>
       </div>
     </div>

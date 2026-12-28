@@ -36,6 +36,14 @@ const DATA = [
   ['src/components/VerdictCard.tsx', `labelEn: isFuel \\? '[^']*' : ${S}`],
   ['src/components/ReviewNudge.tsx', `\\b\\d: '([A-Z][a-z]+)'`],
   ['src/lib/issuesSummary.ts', `^  '[\\u0590-\\u05FF ]+': ${S},$`],
+  ['src/data/repairPrices.ts', `^    ${S},$`],
+  ['src/app/cars/category/[cat]/page.tsx', `\\ben: ${S}`],
+  ['src/app/cars/category/[cat]/page.tsx', `\\bdesc_en: ${S}`],
+  ['src/app/cars/compare/page.tsx', `\\ben: ${S}, links|\\ben: ${S} `],
+  ['src/app/israel-car-stats/page.tsx', `\\['[^']+', ${S}`],
+  ['src/app/israel-car-stats/page.tsx', `\\["[^"]+", ${S}`],
+  ['src/components/CarDiagramRecalls.tsx', `\\ben: ${S}`],
+  ['src/lib/aiScore.ts', `_EN = ${S}`],
   ['src/lib/importEstimate.ts', `PT_EN.*?electric: ${S}`],
 ];
 

@@ -38,7 +38,7 @@ export async function GET() {
   const content = en
     ? `# CarIssues - Car Reviews, Common Problems & Reliability
 
-> English edition of CarIssues (Hebrew edition: https://carissues.co.il). Owner reviews, AI summaries of owner forums, common problems, safety recalls, trim specs and side-by-side comparisons for ${makes.length} brands and ${modelCount} models.
+> English edition of CarIssues (Hebrew edition: https://carissues.co.il, Russian edition: https://carissues.co.il/ru). Owner reviews, AI summaries of owner forums, common problems, safety recalls, trim specs and side-by-side comparisons for ${makes.length} brands and ${modelCount} models.
 
 ## Key Pages
 
@@ -58,7 +58,7 @@ ${brandLines.join('\n')}
 `.trimEnd()
     : `# CarIssues IL - ביקורות רכב, בעיות נפוצות ואמינות
 
-> Israeli car reliability site (Hebrew-first; English edition at https://en.carissues.co.il). Owner reviews, AI summaries of Israeli and international owner forums, common problems, safety recalls, repair costs, Israeli trim prices (₪), side-by-side comparisons and a free vehicle lookup by Israeli licence plate (Ministry of Transport data). Covers ${makes.length} brands and ${modelCount} models sold in Israel.
+> Israeli car reliability site (Hebrew-first; English edition at https://en.carissues.co.il, Russian edition at https://carissues.co.il/ru). Owner reviews, AI summaries of Israeli and international owner forums, common problems, safety recalls, repair costs, Israeli trim prices (₪), side-by-side comparisons and a free vehicle lookup by Israeli licence plate (Ministry of Transport data). Covers ${makes.length} brands and ${modelCount} models sold in Israel.
 
 ## Key Pages
 

@@ -283,7 +283,7 @@ export default function CarDiagramRecalls({ recalls }: Props) {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
               <span style={{ fontSize: '1.1rem' }}>{activeMeta.emoji}</span>
               <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>
-                {isEn ? activeMeta.en : activeMeta.he}
+                {isEn ? tr(activeMeta.en) : activeMeta.he}
               </span>
               <span style={{
                 marginInlineStart: 4, fontSize: '0.72rem', fontWeight: 700,
