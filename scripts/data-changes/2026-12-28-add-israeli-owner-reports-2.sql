@@ -3,7 +3,7 @@
 -- Juke 2012/2013, Camry 2007, Tiguan 2012, i30 2011, C4 2011, C4 Picasso 2017, L200 2003, Carnival 2008/2010), no model year
 -- (Auris inverter, Baleno three cylinders, Jazz hybrid, new Captur, L200 gearbox), damage from wrong fuel (Fluence 2016),
 -- a US-spec petrol Camry SE not sold here, and a 3008 whose scanner simply showed no code.
--- Prepared 2026-12-28. NOT APPLIED: needs Shay's approval, and the code with the Hebrew titles live first.
+-- Approved by Shay and APPLIED 2026-12-28, after the code went live.
 -- ROLLBACK: DELETE FROM known_issues WHERE scraped_at = '2026-12-28 23:00:00';
 
 -- as listed

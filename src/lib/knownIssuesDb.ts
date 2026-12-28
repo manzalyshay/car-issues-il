@@ -8,6 +8,8 @@ export interface KnownIssue {
   makeSlug: string;
   modelSlug: string;
   title: string;
+  /** Car system, e.g. "engine"; groups the list on the issues page. */
+  category: string | null;
   modelYear: number | null;
   source: string;
   sourceUrl: string | null;
@@ -24,7 +26,7 @@ export interface KnownIssue {
 export async function getKnownIssues(makeSlug: string, modelSlug: string, limit = 10, year?: number): Promise<KnownIssue[]> {
   try {
     const rows = await dbAll<Record<string, unknown>>(
-      `SELECT id, make_slug, model_slug, title, model_year, source, source_url, rank, report_count
+      `SELECT id, make_slug, model_slug, title, category, model_year, source, source_url, rank, report_count
        FROM known_issues
        WHERE make_slug = ? AND model_slug = ?
        ORDER BY rank IS NULL, rank
@@ -36,6 +38,7 @@ export async function getKnownIssues(makeSlug: string, modelSlug: string, limit 
       makeSlug: r.make_slug as string,
       modelSlug: r.model_slug as string,
       title: r.title as string,
+      category: (r.category as string | null) ?? null,
       modelYear: r.model_year as number | null,
       source: r.source as string,
       sourceUrl: r.source_url as string | null,

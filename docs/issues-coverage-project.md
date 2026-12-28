@@ -77,3 +77,9 @@ The recalls found for Kia Cerato, VW Tayron and Mitsubishi Pajero Sport cover ca
 - Date the live faults whose titles state no years (27 rows on 25 Dec 2026).
 - Repair cost next to a fault, where `repair_costs` has one.
 - What to check before buying, per model, from the documented faults.
+
+## How the faults tab is laid out
+
+- Faults are grouped by car system from `known_issues.category` (`src/lib/issueDisplay.ts`). A category not listed there shows under "Other faults", so give new rows one of the listed categories.
+- The last brackets of a title, when they hold a 20xx year, are shown as the years column. "One Owner Reports" becomes a tag.
+- Order inside a group: newest cars first, then faults without years, then single-owner reports.

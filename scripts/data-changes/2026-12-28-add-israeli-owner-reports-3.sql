@@ -4,7 +4,7 @@
 -- Left out: not a fault or not the car (Passat DSG advice, MG4 tyres, Dolphin air-con question, Coolray tyre-sensor reset, Jimny
 -- locally fitted diff lock, CX-30 alarm-fitter sensors, ASX calibration after a battery swap), no fault described (Sportage steering),
 -- already on the site (RAV4 12V battery; Ioniq 5 and EV6 ICCU, in the recalls section).
--- Prepared 2026-12-28. NOT APPLIED: needs Shay's approval, and the code with the Hebrew titles live first.
+-- Approved by Shay and APPLIED 2026-12-28, after the code went live.
 -- ROLLBACK: DELETE FROM known_issues WHERE scraped_at = '2026-12-28 23:30:00';
 
 INSERT INTO known_issues (id, make_slug, model_slug, model_year, title, category, rank, report_count, avg_cost_usd, avg_mileage, source, source_url, scraped_at) VALUES ('carsforum-mazda-cx30-752508', 'mazda', 'cx30', NULL, '2.0 Automatic: Rough Shift From First To Second, Mostly When Cold, One Owner Reports (2020)', 'transmission', 200, NULL, NULL, NULL, 'carsforum', 'https://carsforum.co.il/topic/752508-%D7%9E%D7%90%D7%96%D7%93%D7%94-cx-30-2020-%D7%9E%D7%A0%D7%95%D7%A2-20-%D7%94%D7%A2%D7%91%D7%A8%D7%AA-%D7%94%D7%99%D7%9C%D7%95%D7%9B%D7%99%D7%9D-%D7%A0%D7%9E%D7%95%D7%9B%D7%99%D7%9D-%D7%9C%D7%90-%D7%97%D7%9C%D7%A7%D7%94/', '2026-12-28 23:30:00');
