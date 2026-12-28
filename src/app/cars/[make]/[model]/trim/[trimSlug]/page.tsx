@@ -370,8 +370,8 @@ export default async function TrimPage({ params }: Props) {
                   <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                     ({isEn ? 'source: ' : 'מקור: '}
                     {f.sourceUrl
-                      ? <a href={f.sourceUrl} target="_blank" rel="noopener nofollow" style={{ color: 'var(--accent)' }}><bdi>{knownIssueSourceLabel(f.source)}</bdi></a>
-                      : <bdi>{knownIssueSourceLabel(f.source)}</bdi>})
+                      ? <a href={f.sourceUrl} target="_blank" rel="noopener nofollow" style={{ color: 'var(--accent)' }}><bdi>{knownIssueSourceLabel(f.source, isEn)}</bdi></a>
+                      : <bdi>{knownIssueSourceLabel(f.source, isEn)}</bdi>})
                   </span>
                 </li>
               ))}

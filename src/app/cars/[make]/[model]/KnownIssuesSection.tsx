@@ -65,7 +65,7 @@ export default function KnownIssuesSection({ issues, makeName, modelName, isEn, 
       <KnownIssuesList
         items={items.map((i) => ({
           id: i.id, group: issueGroupId(i.category), ...splitIssueLabel(i.label), reportCount: i.reportCount, sourceUrl: i.sourceUrl,
-          sourceLabel: knownIssueSourceLabel(i.source), years: i.years,
+          sourceLabel: knownIssueSourceLabel(i.source, isEn), years: i.years,
         }))}
         years={[...new Set(modelYears ?? [])].sort((a, b) => b - a)}
         fixedYear={year}

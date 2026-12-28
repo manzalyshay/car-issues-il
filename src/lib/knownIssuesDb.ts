@@ -55,7 +55,17 @@ export async function getKnownIssues(makeSlug: string, modelSlug: string, limit 
 }
 
 /** Human-readable label for a known issue source identifier. */
-export function knownIssueSourceLabel(source: string): string {
+/** Israeli sources whose name is shown in Hebrew, spelled for English pages. */
+const HEBREW_SOURCES_EN: Record<string, string> = {
+  overdrive: 'Overdrive',
+  carsforum: 'CarsForum.co.il',
+  ice: 'Ice.co.il',
+  walla: 'Walla Cars',
+  calcalist: 'Calcalist',
+};
+
+export function knownIssueSourceLabel(source: string, isEn = false): string {
+  if (isEn && HEBREW_SOURCES_EN[source]) return HEBREW_SOURCES_EN[source];
   const labels: Record<string, string> = {
     carcomplaints: 'CarComplaints.com',
     nhtsa: 'NHTSA',

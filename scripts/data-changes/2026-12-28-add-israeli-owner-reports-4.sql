@@ -1,7 +1,7 @@
 -- 4 owner reports from round 12 of the lists Shay supplied on 2026-12-28 (9 items). The forum was not opened by us.
 -- Left out: no fault described (Outlander cruise control, i20 central locking), a remark in a pre-purchase inspection (Elantra),
 -- unexplained fuel use (Outlander), and air recirculation that switches off by itself, which can be normal (Stonic).
--- Prepared 2026-12-28. NOT APPLIED: needs Shay's approval, and the code with the Hebrew titles live first.
+-- APPLIED to production 2026-12-28 (approved by Shay): 4 rows, total 1890.
 -- ROLLBACK: DELETE FROM known_issues WHERE scraped_at = '2026-12-28 23:45:00';
 
 INSERT INTO known_issues (id, make_slug, model_slug, model_year, title, category, rank, report_count, avg_cost_usd, avg_mileage, source, source_url, scraped_at) VALUES ('carsforum-mitsubishi-outlander-750646', 'mitsubishi', 'outlander', NULL, 'Front Camera And Radar Fault That Comes And Goes, One Owner Reports (2020)', 'electrical', 230, NULL, NULL, NULL, 'carsforum', 'https://carsforum.co.il/topic/750646-%D7%9E%D7%97%D7%A4%D7%A9-%D7%9E%D7%95%D7%A1%D7%9A-%D7%AA%D7%A7%D7%9C%D7%AA-%D7%A8%D7%93%D7%90%D7%A8-%D7%9E%D7%99%D7%A6%D7%95%D7%91%D7%99%D7%A9%D7%99-%D7%90%D7%90%D7%95%D7%98%D7%9C%D7%A0%D7%93%D7%A8-2020/', '2026-12-28 23:45:00');

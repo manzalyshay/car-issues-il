@@ -114,7 +114,7 @@ export async function getModelInfo(
 
   const problems: ModelInfo['problems'] = [];
   if (known.length) {
-    problems.push({ items: known.map((k, i) => knownTitle(i)), source: knownIssueSourceLabel(known[0].source), sourceUrl: known[0].sourceUrl, lang: locale });
+    problems.push({ items: known.map((k, i) => knownTitle(i)), source: knownIssueSourceLabel(known[0].source, locale === 'en'), sourceUrl: known[0].sourceUrl, lang: locale });
   }
   const er = expert[0];
   const cons = (isEn ? er?.consEn : er?.cons)?.filter((c) => c && (!isEn || !/[֐-׿]/.test(c))).slice(0, 3) ?? [];
