@@ -1,13 +1,15 @@
-import Link from 'next/link';
+import { getTr } from '@/lib/tr';
+import Link from '@/components/LocaleLink';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { translations } from '@/lib/translations';
 
 export async function generateMetadata(): Promise<Metadata> {
+  const tr = await getTr();
   const host = (await headers()).get('host') ?? '';
   const isEn = host.includes('.net') || host.startsWith('en.');
   return {
-    title: isEn ? 'Page Not Found' : 'דף לא נמצא',
+    title: isEn ? tr('Page Not Found') : 'דף לא נמצא',
     robots: { index: false },
   };
 }

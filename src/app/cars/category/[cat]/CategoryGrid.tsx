@@ -1,7 +1,8 @@
 'use client';
 
+import { useLocale } from '@/lib/localeContext';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import MakeLogo from '@/components/MakeLogo';
 import StarRating from '@/components/StarRating';
 import { sizedImageUrl } from '@/lib/imageSizing';
@@ -35,6 +36,7 @@ const PAGE = 10;
 function scoreTier(s: number) { return s >= 8.5 ? 'hi' : s >= 7.5 ? 'mid' : 'lo'; }
 
 function ModelRow({ m, idx, isEn }: { m: GridModel; idx: number; isEn: boolean }) {
+  const { tr } = useLocale();
   const [show3d, setShow3d] = useState(false);
   const name = isEn ? `${m.makeNameEn} ${m.modelNameEn}` : `${m.makeNameHe} ${m.modelNameHe}`;
   const score = m.expertScore != null ? Math.round(m.expertScore * 10) / 10 : null;
@@ -88,17 +90,17 @@ function ModelRow({ m, idx, isEn }: { m: GridModel; idx: number; isEn: boolean }
             )}
             {m.priceFrom != null && (
               <span style={{ fontSize: '0.72rem', color: 'var(--text)', fontWeight: 700 }}>
-                {isEn ? 'from ' : 'מ-'}₪{m.priceFrom.toLocaleString('en-US')}
+                {isEn ? tr('from ') : 'מ-'}₪{m.priceFrom.toLocaleString('en-US')}
               </span>
             )}
             {m.rangeMaxKm != null && (
               <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-                ⚡ {isEn ? `up to ${m.rangeMaxKm} km` : `עד ${m.rangeMaxKm} ק"מ`}
+                ⚡ {isEn ? tr`up to ${m.rangeMaxKm} km` : `עד ${m.rangeMaxKm} ק"מ`}
               </span>
             )}
             {m.reviewCount > 0 && (
               <span style={{ fontSize: '0.72rem', color: 'var(--accent)', fontWeight: 600 }}>
-                {m.reviewCount} {isEn ? 'reviews' : 'ביקורות'}
+                {m.reviewCount} {isEn ? tr('reviews') : 'ביקורות'}
               </span>
             )}
           </div>
@@ -114,7 +116,7 @@ function ModelRow({ m, idx, isEn }: { m: GridModel; idx: number; isEn: boolean }
               </span>
               {m.expertScoreConfidence === 'low' && (
                 <span style={{ fontSize: '0.6rem', fontWeight: 700, color: '#92620a', background: '#fef3cd', padding: '1px 6px', borderRadius: 999, whiteSpace: 'nowrap' }}>
-                  {isEn ? 'Est.' : 'משוער'}
+                  {isEn ? tr('Est.') : 'משוער'}
                 </span>
               )}
             </span>
@@ -155,6 +157,7 @@ function ModelRow({ m, idx, isEn }: { m: GridModel; idx: number; isEn: boolean }
 }
 
 export default function CategoryGrid({ models, isEn }: Props) {
+  const { tr } = useLocale();
   const [shown, setShown] = useState(PAGE);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
@@ -186,7 +189,7 @@ export default function CategoryGrid({ models, isEn }: Props) {
       )}
 
       <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 20 }}>
-        {isEn ? "The score reflects the model's reputation: reliability, common issues, recalls and owner reviews" : 'הציון מבוסס על המוניטין של הדגם: אמינות, בעיות נפוצות, ריקולים וחוות דעת בעלים'}
+        {isEn ? tr("The score reflects the model's reputation: reliability, common issues, recalls and owner reviews") : 'הציון מבוסס על המוניטין של הדגם: אמינות, בעיות נפוצות, ריקולים וחוות דעת בעלים'}
       </p>
 
       <style>{`.cat-row { transition: box-shadow 0.18s, border-color 0.18s; } .cat-row:hover { box-shadow: var(--shadow) !important; border-color: var(--border-strong) !important; }`}</style>

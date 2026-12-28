@@ -1,12 +1,13 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
+import PlainLink from 'next/link';
 import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import AuthModal from './AuthModal';
 import { useAuth, displayName } from '@/lib/authContext';
 import { useLocale } from '@/lib/localeContext';
-import { pick, localHref } from '@/lib/i18n';
+import { pick, type Locale } from '@/lib/i18n';
 
 /* ── Real brand logo ── */
 function Logo() {
@@ -39,8 +40,18 @@ const CATEGORIES_EN = [
   { icon: '🚐', label: 'Commercial', href: '/cars/category/pickup' },
 ];
 
-function CategoryBar({ locale }: { locale: 'he' | 'en' }) {
-  const cats = locale === 'he' ? CATEGORIES_HE : CATEGORIES_EN;
+const CATEGORIES_RU = [
+  { icon: '🚗', label: 'Седаны',        href: '/cars/category/sedan' },
+  { icon: '🚐', label: 'Кроссоверы',    href: '/cars/category/suv' },
+  { icon: '⚡', label: 'Электромобили', href: '/cars/category/electric' },
+  { icon: '🏎',  label: 'Спорткары',     href: '/cars/category/sports' },
+  { icon: '👨‍👩‍👧', label: 'Семейные',      href: '/cars/category/minivan' },
+  { icon: '🚐', label: 'Коммерческие',  href: '/cars/category/pickup' },
+  { icon: '🏍️', label: 'Мотоциклы',     href: '/motorcycles' },
+];
+
+function CategoryBar({ locale }: { locale: Locale }) {
+  const cats = pick(locale, { he: CATEGORIES_HE, en: CATEGORIES_EN, ru: CATEGORIES_RU });
   return (
     <div style={{
       borderTop: '1px solid var(--border)',
@@ -79,9 +90,10 @@ export default function Header() {
 
   const { user, isAdmin, signOut, loading } = useAuth();
   const { locale, t } = useLocale();
-  const pathname = usePathname();
+  const fullPath = usePathname();
+  // The page's path without the Russian site's /ru prefix, as the links below are written.
+  const pathname = fullPath.replace(/^\/ru(?=\/|$)/, '') || '/';
 
-  const isHome    = pathname === '/';
   const isCarsIdx = pathname === '/cars';
   const showCategoryBar = isCarsIdx; // only on /cars, not homepage
 
@@ -94,10 +106,14 @@ export default function Header() {
   const tr = (v: { he: string; en: string; ru: string }) => pick(locale, v);
   const isRu = locale === 'ru';
 
-  // The Russian site has only the pilot pages, so its nav lists those (with /ru URLs).
   const NAV_LINKS = isRu ? [
-    { href: '/ru/vehicle-lookup', label: 'Проверка по номеру', title: 'Проверка авто по номеру' },
-    { href: '/ru#compare',        label: 'Сравнения', title: 'Сравнение автомобилей' },
+    { href: '/vehicle-lookup', label: 'Проверка по номеру', title: 'Проверка авто по номеру' },
+    { href: '/cars/compare',   label: 'Сравнения', title: 'Сравнение автомобилей' },
+    { href: '/cars',           label: 'Марки' },
+    { href: '/motorcycles',    label: 'Мотоциклы' },
+    { href: '/rankings',       label: 'Рейтинги' },
+    { href: '/repairs',        label: 'Цены на ремонт' },
+    { href: '/news',           label: 'Новости' },
   ] : locale === 'he' ? [
     { href: '/vehicle-lookup', label: 'בדיקת רכב לפי מספר', title: 'בדיקת רכב לפי מספר רישוי' },
     { href: '/cars/compare',   label: 'השוואה' },
@@ -116,7 +132,7 @@ export default function Header() {
   ];
 
   const logoEl = (
-    <Link href={localHref(locale, '/')} aria-label={isRu ? 'CarIssues: главная на русском' : undefined} style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+    <Link href="/" aria-label={isRu ? 'CarIssues: главная на русском' : undefined} style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
       <Logo />
     </Link>
   );
@@ -166,14 +182,14 @@ export default function Header() {
 
           {/* Left: CTA + avatar/login */}
           <div className="desktop-auth" style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-            {/* Russian site: switch to the Hebrew site (the he/en switch lives in the footer) */}
+            {/* Russian site: the same page in Hebrew (the he/en switch lives in the footer) */}
             {isRu && (
-              <Link href="/" lang="he" hrefLang="he" className="login-btn" style={{
+              <PlainLink href={pathname} lang="he" hrefLang="he" className="login-btn" style={{
                 padding: '8px 14px', fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-muted)',
                 textDecoration: 'none', border: '1px solid var(--border)', borderRadius: 10, whiteSpace: 'nowrap',
-              }}>עברית</Link>
+              }}>עברית</PlainLink>
             )}
-            <Link href={isRu ? '/ru/vehicle-lookup' : '/cars'} className="btn-check-model" style={{
+            <Link href={isRu ? '/vehicle-lookup' : '/cars'} className="btn-check-model" style={{
               display: 'flex', alignItems: 'center',
               padding: '10px 18px', fontSize: '0.875rem', fontWeight: 700,
               background: 'var(--accent)', color: '#fff',
@@ -183,8 +199,8 @@ export default function Header() {
             }}>
               {tr({ he: 'בדקו דגם', en: 'Check Model', ru: 'Проверить авто' })}
             </Link>
-            {/* Login button when logged out (the Russian pilot has no account pages) */}
-            {!isRu && !loading && !user && (
+            {/* Login button when logged out */}
+            {!loading && !user && (
               <button
                 onClick={() => setAuthOpen(true)}
                 style={{
@@ -199,7 +215,7 @@ export default function Header() {
               </button>
             )}
             {/* Avatar (only when logged in) */}
-            {!isRu && !loading && user && (
+            {!loading && user && (
               <div
                 style={{ position: 'relative' }}
                 onMouseEnter={() => setProfileOpen(true)}
@@ -238,12 +254,7 @@ export default function Header() {
 
           {/* Mobile: login/avatar + hamburger */}
           <div className="mobile-menu-btn" style={{ display: 'none', alignItems: 'center', gap: 8 }}>
-            {isRu && (
-              <Link href="/ru/vehicle-lookup" style={{ height: 34, padding: '0 14px', fontSize: '0.8rem', fontWeight: 700, background: 'var(--accent)', color: '#fff', borderRadius: 9, whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
-                Проверить авто
-              </Link>
-            )}
-            {!isRu && !loading && !user && (
+            {!loading && !user && (
               <button
                 onClick={() => setAuthOpen(true)}
                 style={{ height: 34, padding: '0 14px', fontSize: '0.8rem', fontWeight: 700, background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: 9, cursor: 'pointer', whiteSpace: 'nowrap' }}
@@ -251,7 +262,7 @@ export default function Header() {
                 {tr({ he: 'התחברות', en: 'Login', ru: 'Войти' })}
               </button>
             )}
-            {!isRu && !loading && user && (
+            {!loading && user && (
               <Link href="/profile" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
                 <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem', fontWeight: 800, color: '#fff' }}>
                   {displayName(user).charAt(0).toUpperCase()}
@@ -269,7 +280,7 @@ export default function Header() {
 
         {/* Category bar (home + /cars only) */}
         {showCategoryBar && (
-          <CategoryBar locale={locale === 'he' ? 'he' : 'en'} />
+          <CategoryBar locale={locale} />
         )}
 
         {/* Mobile menu */}
@@ -283,11 +294,12 @@ export default function Header() {
               </Link>
             ))}
             <div style={{ marginTop: 16 }}>
-              {isRu ? (
-                <Link href="/" lang="he" hrefLang="he" onClick={() => setMobileOpen(false)} style={{ display: 'block', padding: '13px 0', color: 'var(--text-muted)', textDecoration: 'none', fontWeight: 600, fontSize: '0.9375rem' }}>
-                  Сайт на иврите (עברית)
-                </Link>
-              ) : user ? (
+              {isRu && (
+                <PlainLink href={pathname} lang="he" hrefLang="he" onClick={() => setMobileOpen(false)} style={{ display: 'block', padding: '0 0 14px', color: 'var(--text-muted)', textDecoration: 'none', fontWeight: 600, fontSize: '0.9375rem' }}>
+                  Эта страница на иврите (עברית)
+                </PlainLink>
+              )}
+              {user ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Link href="/profile" onClick={() => setMobileOpen(false)} style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-muted)', textDecoration: 'none' }}>

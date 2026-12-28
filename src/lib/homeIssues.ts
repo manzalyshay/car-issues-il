@@ -5,6 +5,9 @@
  */
 import { getAllMakes, type CarMake, type CarModel } from './carsDb';
 import { dbAll } from './db';
+import type { Locale } from './translations';
+import { trFor } from './tr';
+import { getRuMap } from './textTranslations';
 import { getIsraeliRecalls, buildWindowOverlaps } from './israeliRecallsDb';
 import { buildYearsLabel } from './issuesSummary';
 import { sizedImageUrl } from './imageSizing';
@@ -52,8 +55,8 @@ export function interleave(recalls: HomeIssue[], tests: HomeIssue[]): HomeIssue[
   return out;
 }
 
-export async function getHomeIssues(locale: 'he' | 'en'): Promise<HomeIssue[]> {
-  const isEn = locale === 'en';
+export async function getHomeIssues(locale: Locale): Promise<HomeIssue[]> {
+  const isEn = locale !== 'he';
   const makes = await getAllMakes();
   const byKey = new Map<string, { make: CarMake; model: CarModel }>();
   for (const make of makes) for (const model of make.models) byKey.set(`${make.slug}/${model.slug}`, { make, model });
@@ -88,10 +91,10 @@ export async function getHomeIssues(locale: 'he' | 'en'): Promise<HomeIssue[]> {
     if (tests.length >= TESTS_WANTED) break;
   }
 
-  // Israeli recall notices (Hebrew only): the newest recent notice for a random set of
+  // Israeli recall notices (Hebrew and Russian): the newest recent notice for a random set of
   // models that are common on Israeli roads, limited to the years the site covers.
-  const recalls: HomeIssue[] = [];
-  if (!isEn) {
+  let recalls: HomeIssue[] = [];
+  if (locale !== 'en') {
     const minYear = new Date().getFullYear() - RECENT_YEARS;
     const candidates = shuffle(
       [...byKey.values()].filter(({ model }) => (model.activeVehiclesIl ?? 0) >= 3000 && model.years.length > 0),
@@ -104,12 +107,21 @@ export async function getHomeIssues(locale: 'he' | 'en'): Promise<HomeIssue[]> {
       const built = buildYearsLabel(r);
       return {
         kind: 'recall' as const, href: `/cars/${make.slug}/${model.slug}/issues`, ...base(make, model),
-        years: built ? `שנות ייצור ${built}` : yearsOf(model),
-        title: cleanText(r.faultDescription!), source: '', noticeYear: r.year,
+        years: built ? (isEn ? trFor(locale)`Built ${built}` : `שנות ייצור ${built}`) : yearsOf(model),
+        title: r.faultDescription!, source: '', noticeYear: r.year,
       };
     }));
     for (const r of found) if (r && recalls.length < RECALLS_WANTED) recalls.push(r);
   }
+
+  const ru = await getRuMap(() => [...tests, ...recalls].map((i) => i.title));
+  if (ru) {
+    for (const i of [...tests, ...recalls]) i.title = ru.get(i.title) ?? i.title;
+    // A Hebrew notice without a Russian translation is left out of the Russian page.
+    recalls = recalls.filter((r) => !/[\u05D0-\u05EA]/.test(r.title));
+  }
+
+  for (const r of recalls) r.title = cleanText(r.title);
 
   // The same main photo the model page shows (first of its gallery), small.
   const all = interleave(recalls, tests);

@@ -1,4 +1,7 @@
 'use client';
+import { isRuTr } from '@/lib/ru/makeTr';
+import { useLocale } from '@/lib/localeContext';
+import type { Tr } from '@/lib/ru/makeTr';
 import { useState, useEffect, useRef } from 'react';
 import { useUsdRate } from '@/lib/usdRateContext';
 
@@ -22,8 +25,8 @@ interface Props {
   modelYears?: number[];
 }
 
-function fmtK(n: number, isEn: boolean, usdRate: number) {
-  if (isEn) return `$${Math.round(n / usdRate / 1000)}K`;
+function fmtK(n: number, isUsd: boolean, usdRate: number) {
+  if (isUsd) return `$${Math.round(n / usdRate / 1000)}K`;
   return `₪${Math.round(n / 1000)}K`;
 }
 
@@ -31,7 +34,10 @@ const PRIVATE_COLOR = '#1b4f8a';  // blue
 const DEALER_COLOR  = '#f97316';  // orange
 
 export default function SellerPriceChart({ makeSlug, modelSlug, makeEn, modelEn, isEn, modelYears }: Props) {
+  const { tr } = useLocale();
   const usdRate = useUsdRate();
+  // Dollars on the English site only: Russian readers live in Israel and see shekels.
+  const isUsd = isEn && !isRuTr(tr);
   const [rows, setRows] = useState<SellerRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [hoveredYear, setHoveredYear] = useState<number | null>(null);
@@ -68,9 +74,9 @@ export default function SellerPriceChart({ makeSlug, modelSlug, makeEn, modelEn,
   if (loading) {
     return (
       <div ref={containerRef} style={{ overflow: 'hidden', borderRadius: 16, border: '1px solid #e4e9f2', background: '#fff', width: '100%', height: '100%' }}>
-        {header(isEn)}
+        {header(tr, isEn)}
         <div style={{ textAlign: 'center', color: '#5b6a86', fontSize: '0.875rem', padding: '32px 20px' }}>
-          {isEn ? 'Loading seller comparison...' : 'טוען השוואת מחירים...'}
+          {isEn ? tr('Loading seller comparison...') : 'טוען השוואת מחירים...'}
         </div>
       </div>
     );
@@ -103,7 +109,7 @@ export default function SellerPriceChart({ makeSlug, modelSlug, makeEn, modelEn,
   const numYTicks = compact ? 3 : 4;
   const yTicks = Array.from({ length: numYTicks }, (_, i) => {
     const t = i / (numYTicks - 1);
-    return { y: cH * (1 - t), label: fmtK(Math.round(minV + t * range), isEn, usdRate) };
+    return { y: cH * (1 - t), label: fmtK(Math.round(minV + t * range), isUsd, usdRate) };
   });
 
   const step = Math.max(1, Math.ceil(years.length / (compact ? 6 : 10)));
@@ -120,7 +126,7 @@ export default function SellerPriceChart({ makeSlug, modelSlug, makeEn, modelEn,
 
   return (
     <div ref={containerRef} style={{ overflow: 'hidden', borderRadius: 16, border: '1px solid #e4e9f2', background: '#fff', width: '100%', height: '100%' }}>
-      {header(isEn)}
+      {header(tr, isEn)}
 
       <div style={{ padding: '16px 20px 12px' }}>
         <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', display: 'block', overflow: 'visible' }} dir="ltr">
@@ -254,17 +260,17 @@ export default function SellerPriceChart({ makeSlug, modelSlug, makeEn, modelEn,
                     {/* Private */}
                     <circle cx={ttX + 12} cy={ttY + 29} r={4} fill={PRIVATE_COLOR} />
                     <text x={ttX + 22} y={ttY + 33} fontSize={11} fontWeight={600} fill={PRIVATE_COLOR} fontFamily="system-ui,sans-serif" direction="ltr">
-                      {fmtK(hovRow.private_avg!, isEn, usdRate)}
+                      {fmtK(hovRow.private_avg!, isUsd, usdRate)}
                     </text>
                     {/* Dealer */}
                     <circle cx={ttX + 12} cy={ttY + 47} r={4} fill={DEALER_COLOR} />
                     <text x={ttX + 22} y={ttY + 51} fontSize={11} fontWeight={600} fill={DEALER_COLOR} fontFamily="system-ui,sans-serif" direction="ltr">
-                      {fmtK(hovRow.dealer_avg!, isEn, usdRate)}
+                      {fmtK(hovRow.dealer_avg!, isUsd, usdRate)}
                     </text>
                     {/* Gap */}
                     <text x={ttX + ttW / 2} y={ttY + 63} textAnchor="middle"
                       fontSize={10} fill="#94a3b8" fontFamily="system-ui,sans-serif" direction="ltr">
-                      +{fmtK(gap, isEn, usdRate)} ({gapPct}%)
+                      +{fmtK(gap, isUsd, usdRate)} ({gapPct}%)
                     </text>
                   </g>
                 </>
@@ -277,13 +283,13 @@ export default function SellerPriceChart({ makeSlug, modelSlug, makeEn, modelEn,
         <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', marginTop: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: '#5b6a86' }}>
             <div style={{ width: 14, height: 2.5, background: PRIVATE_COLOR, borderRadius: 2 }} />
-            <span>{isEn ? 'Private seller' : 'מוכר פרטי'}</span>
+            <span>{isEn ? tr('Private seller') : 'מוכר פרטי'}</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: '#5b6a86' }}>
             <svg width={14} height={6} style={{ flexShrink: 0 }}>
               <line x1={0} y1={3} x2={14} y2={3} stroke={DEALER_COLOR} strokeWidth={2.5} strokeDasharray="5 2.5" />
             </svg>
-            <span>{isEn ? 'Dealership' : 'סוכנות'}</span>
+            <span>{isEn ? tr('Dealership') : 'סוכנות'}</span>
           </div>
         </div>
 
@@ -294,7 +300,7 @@ export default function SellerPriceChart({ makeSlug, modelSlug, makeEn, modelEn,
           fontSize: 13, color: '#41506c',
         }}>
           {isEn
-            ? `On average, dealers charge ~${avgGapPct}% more than private sellers`
+            ? tr`On average, dealers charge ~${avgGapPct}% more than private sellers`
             : `בממוצע, סוכנויות גובות ~${avgGapPct}% יותר ממוכרים פרטיים`}
         </div>
       </div>
@@ -302,7 +308,7 @@ export default function SellerPriceChart({ makeSlug, modelSlug, makeEn, modelEn,
   );
 }
 
-function header(isEn: boolean) {
+function header(tr: Tr, isEn: boolean) {
   return (
     <div style={{
       padding: '16px 18px',
@@ -310,10 +316,10 @@ function header(isEn: boolean) {
       borderBottom: '1px solid #eef2f9',
     }}>
       <span style={{ fontSize: 15, fontWeight: 700, color: '#0d1b2f' }}>
-        {isEn ? 'Market Value' : 'שווי שוק יד שניה'}
+        {isEn ? tr('Market Value') : 'שווי שוק יד שניה'}
       </span>
       <span style={{ fontSize: 12, color: '#5b6a86' }}>
-        {isEn ? 'ILS · Private vs Dealer' : 'פרטי מול סוכנות'}
+        {isEn ? tr('ILS · Private vs Dealer') : 'פרטי מול סוכנות'}
       </span>
     </div>
   );

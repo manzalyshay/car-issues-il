@@ -22,7 +22,8 @@ export async function GET(req: NextRequest) {
   const makeSlug  = searchParams.get('makeSlug');
   const modelSlug = searchParams.get('modelSlug');
   if (!makeSlug || !modelSlug) return NextResponse.json({ error: 'Missing params' }, { status: 400 });
-  const reviews = await getReviewsForModel(makeSlug, modelSlug);
+  const lang = searchParams.get('lang');
+  const reviews = await getReviewsForModel(makeSlug, modelSlug, lang === 'ru' ? 'ru' : undefined);
   return NextResponse.json({ reviews });
 }
 
@@ -144,6 +145,7 @@ export async function POST(req: NextRequest) {
     // Motorcycle reviews are stored under 'moto-<make>' and live at /motorcycles/... (no issues page)
     const pagePath = vehiclePath(makeSlug, modelSlug);
     const paths = isMotoKey(makeSlug) ? [pagePath] : [pagePath, `${pagePath}/issues`];
+    paths.push(...paths.map((p) => `/ru${p}`));
     try {
       for (const p of paths) revalidatePath(p);
       revalidatePath('/');

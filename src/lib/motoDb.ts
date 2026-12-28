@@ -6,6 +6,9 @@
  * (see motoKeys.ts).
  */
 import { dbAll } from './db';
+import { getRuMap } from './textTranslations';
+import { trFor } from './tr';
+import { IL_FAULT_TYPE_EN, IL_FIX_METHOD_EN } from './issuesSummary';
 import type { Recall } from '@/app/api/recalls/route';
 import { buildWindowOverlaps } from './israeliRecallsDb';
 import { getRecallsFromCache } from './recallsDb';
@@ -42,18 +45,33 @@ export interface MotoMake {
 import { MOTO_KEY_PREFIX } from './motoKeys';
 export { MOTO_KEY_PREFIX, motoKey, isMotoKey, vehiclePath } from './motoKeys';
 
-const CATEGORY: Record<MotoCategory, { he: string; en: string }> = {
-  scooter: { he: 'קטנוע', en: 'Scooter' },
-  adventure: { he: 'אדוונצ׳ר', en: 'Adventure' },
-  naked: { he: 'נייקד', en: 'Naked' },
-  sport: { he: 'ספורט', en: 'Sport' },
-  offroad: { he: 'שטח', en: 'Off-road' },
-  cruiser: { he: 'קרוזר', en: 'Cruiser' },
-  electric: { he: 'חשמלי', en: 'Electric' },
+const CATEGORY: Record<MotoCategory, { he: string; en: string; ru: string }> = {
+  scooter: { he: 'קטנוע', en: 'Scooter', ru: 'Скутер' },
+  adventure: { he: 'אדוונצ׳ר', en: 'Adventure', ru: 'Турэндуро' },
+  naked: { he: 'נייקד', en: 'Naked', ru: 'Нейкед' },
+  sport: { he: 'ספורט', en: 'Sport', ru: 'Спортбайк' },
+  offroad: { he: 'שטח', en: 'Off-road', ru: 'Эндуро' },
+  cruiser: { he: 'קרוזר', en: 'Cruiser', ru: 'Круизер' },
+  electric: { he: 'חשמלי', en: 'Electric', ru: 'Электрический' },
 };
 export const MOTO_CATEGORIES = Object.keys(CATEGORY) as MotoCategory[];
 export const motoCategoryLabel = (c: MotoCategory, locale: string = 'he') =>
-  (locale === 'en' ? CATEGORY[c]?.en : CATEGORY[c]?.he) ?? c;
+  CATEGORY[c]?.[locale === 'ru' ? 'ru' : locale === 'he' ? 'he' : 'en'] ?? c;
+
+const COUNTRY_RU: Record<string, string> = {
+  'יפן': 'Япония', 'איטליה': 'Италия', 'גרמניה': 'Германия', 'אוסטריה': 'Австрия', 'בריטניה': 'Великобритания',
+  'ארה״ב': 'США', 'ארה"ב': 'США', 'ארצות הברית': 'США', 'סין': 'Китай', 'טאיוואן': 'Тайвань', 'קוריאה': 'Южная Корея',
+  'דרום קוריאה': 'Южная Корея', 'הודו': 'Индия', 'צרפת': 'Франция', 'ספרד': 'Испания', 'שוודיה': 'Швеция', 'ישראל': 'Израиль',
+};
+
+/** On Russian pages names are in Latin letters: the "He" name fields carry the English name. */
+export function localizeMoto(make: MotoMake, locale: string): MotoMake {
+  if (locale !== 'ru') return make;
+  return {
+    ...make, nameHe: make.nameEn, country: COUNTRY_RU[make.country] ?? '',
+    models: make.models.map((m) => ({ ...m, nameHe: m.nameEn })),
+  };
+}
 
 const parse = <T,>(s: string | null, fallback: T): T => {
   try { return s ? (JSON.parse(s) as T) : fallback; } catch { return fallback; }
@@ -105,8 +123,9 @@ export async function getMotoMake(slug: string): Promise<MotoMake | undefined> {
   return (await getAllMotoMakes().catch(() => [] as MotoMake[])).find((m) => m.slug === slug);
 }
 
-export async function getMotoModel(makeSlug: string, modelSlug: string) {
-  const make = await getMotoMake(makeSlug);
+export async function getMotoModel(makeSlug: string, modelSlug: string, locale = 'he') {
+  const found = await getMotoMake(makeSlug);
+  const make = found && localizeMoto(found, locale);
   const model = make?.models.find((mo) => mo.slug === modelSlug);
   return make && model ? { make, model } : undefined;
 }
@@ -115,7 +134,7 @@ export async function getMotoModel(makeSlug: string, modelSlug: string) {
 export function ccLabel(mo: Pick<MotoModel, 'ccMin' | 'ccMax'>, locale: string = 'he'): string | null {
   if (!mo.ccMin || !mo.ccMax) return null;
   const n = mo.ccMin === mo.ccMax ? `${mo.ccMin}` : `${mo.ccMin}-${mo.ccMax}`;
-  return locale === 'en' ? `${n} cc` : `${n} סמ״ק`;
+  return locale !== 'he' ? `${n} ${locale === 'ru' ? 'см³' : 'cc'}` : `${n} סמ״ק`;
 }
 
 const norm = (s: string) => s.toUpperCase().replace(/[\s-]+/g, '');
@@ -124,18 +143,31 @@ const norm = (s: string) => s.toUpperCase().replace(/[\s-]+/g, '');
  * Recalls for a bike: Israeli notices (Ministry of Transport) first, then US (NHTSA) recalls
  * of the same bike sold in the US. Both are limited to the model years the site covers.
  */
-export async function getMotoRecalls(make: MotoMake, model: MotoModel): Promise<Recall[]> {
-  const [il, us] = await Promise.all([getMotoIsraeliRecalls(make, model), getMotoUsRecalls(make, model)]);
-  return [...il, ...us];
+export async function getMotoRecalls(make: MotoMake, model: MotoModel, locale = 'he'): Promise<Recall[]> {
+  const [il, us] = await Promise.all([getMotoIsraeliRecalls(make, model), getMotoUsRecalls(make, model, locale)]);
+  if (locale !== 'ru') return [...il, ...us];
+  const tr = trFor('ru');
+  const ru = await getRuMap(() => [...il.map((r) => r.summary), ...us.flatMap((r) => [r.component, r.summary, r.consequence, r.remedy])], locale);
+  const text = (s: string) => ru?.get(s) ?? s;
+  return [
+    // Notices whose description has no Russian yet are left out rather than shown in Hebrew.
+    ...il.filter((r) => ru?.has(r.summary)).map((r) => ({
+      ...r,
+      component: tr(IL_FAULT_TYPE_EN[r.component] ?? ''), summary: text(r.summary), remedy: tr(IL_FIX_METHOD_EN[r.remedy] ?? ''),
+      importer: /[\u0590-\u05FF]/.test(r.importer ?? '') ? null : r.importer,
+    })),
+    ...us.map((r) => ({ ...r, component: text(r.component), summary: text(r.summary), consequence: text(r.consequence), remedy: text(r.remedy) })),
+  ];
 }
 
 const lastSegment = (raw: string | null | undefined) => (raw ?? '').split(':').pop()!.trim();
 
 /**
  * US recalls, loaded into recalls_cache by scripts/moto/load_nhtsa.py and linked to the bike
- * in recalls_cache_models under the 'moto-<make>' key. Text is in Hebrew.
+ * in recalls_cache_models under the 'moto-<make>' key. Hebrew text, English for ru.
  */
-async function getMotoUsRecalls(make: MotoMake, model: MotoModel): Promise<Recall[]> {
+async function getMotoUsRecalls(make: MotoMake, model: MotoModel, locale: string): Promise<Recall[]> {
+  const he = locale === 'he';
   const rows = await getRecallsFromCache(MOTO_KEY_PREFIX + make.slug, model.slug);
   const [newest, oldest] = [model.years[0], model.years[model.years.length - 1]];
   return rows
@@ -144,11 +176,11 @@ async function getMotoUsRecalls(make: MotoMake, model: MotoModel): Promise<Recal
       id: c.id,
       year: c.recall_year ?? null,
       date: c.date ?? '',
-      component: lastSegment(c.component_he) || lastSegment(c.component_en),
+      component: (he && lastSegment(c.component_he)) || lastSegment(c.component_en),
       componentEn: lastSegment(c.component_en),
-      summary: c.summary_he || c.summary_en || '',
-      consequence: c.consequence_he || c.consequence_en || '',
-      remedy: c.remedy_he || c.remedy_en || '',
+      summary: (he && c.summary_he) || c.summary_en || '',
+      consequence: (he && c.consequence_he) || c.consequence_en || '',
+      remedy: (he && c.remedy_he) || c.remedy_en || '',
       manufacturer: c.manufacturer ?? '',
       source: 'us' as const,
     }));

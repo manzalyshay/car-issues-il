@@ -1,8 +1,10 @@
+import { getTr } from '@/lib/tr';
+import { isRuTr, type Tr } from '@/lib/ru/makeTr';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { getAllMakes } from '@/lib/carsDb';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
-import { translations } from '@/lib/translations';
+import { uiStrings } from '@/lib/translationsAll';
 import { getValidatedRepairReports } from '@/lib/repairReports';
 import { REPAIR_PRICES, REPAIR_PRICE_CATEGORY_ORDER, REPAIR_PRICE_CATEGORY_LABELS, GARAGE_RATES, REPAIR_PRICES_NOTES, type DistSegment } from '@/data/repairPrices';
 import { getUsdRate } from '@/lib/usdRate';
@@ -10,37 +12,39 @@ import { getUsdRate } from '@/lib/usdRate';
 export const revalidate = 3600; // cache 1 hour
 
 export async function generateMetadata(): Promise<Metadata> {
+  const tr = await getTr();
   const locale = await getHostLocale();
   const base = getBaseUrl(locale);
-  return locale === 'en' ? {
-    title: 'Car Repair & Maintenance Costs',
-    description: 'Real repair and maintenance prices for cars: brakes, service, engine, electrical and more - based on owner reports and forum data.',
-    alternates: { canonical: `${base}/repairs`, languages: { he: 'https://carissues.co.il/repairs', en: 'https://en.carissues.co.il/repairs', 'x-default': 'https://en.carissues.co.il/repairs' } },
+  return locale !== 'he' ? {
+    title: tr('Car Repair & Maintenance Costs'),
+    description: tr('Real repair and maintenance prices for cars: brakes, service, engine, electrical and more - based on owner reports and forum data.'),
+    alternates: { canonical: `${base}/repairs`, languages: { he: 'https://carissues.co.il/repairs', 'ru-IL': 'https://carissues.co.il/ru/repairs', en: 'https://en.carissues.co.il/repairs', 'x-default': 'https://en.carissues.co.il/repairs' } },
   } : {
     title: 'עלויות תיקון ותחזוקה לרכב בישראל - מדריך מחירים',
     description: 'מחירי תיקון ותחזוקה לרכב בישראל: החלפת בלמים, טיפולים תקופתיים, מנוע, חשמל ועוד.',
-    alternates: { canonical: `${base}/repairs`, languages: { he: 'https://carissues.co.il/repairs', en: 'https://en.carissues.co.il/repairs', 'x-default': 'https://en.carissues.co.il/repairs' } },
+    alternates: { canonical: `${base}/repairs`, languages: { he: 'https://carissues.co.il/repairs', 'ru-IL': 'https://carissues.co.il/ru/repairs', en: 'https://en.carissues.co.il/repairs', 'x-default': 'https://en.carissues.co.il/repairs' } },
   };
 }
 
 // rate = shekels per dollar (getUsdRate)
 const toUsd = (ils: number, rate: number) => Math.round(ils / rate);
-const fmtMoney = (ils: number, isEn: boolean, rate: number) => isEn ? `$${toUsd(ils, rate).toLocaleString('en-US')}` : `₪${ils.toLocaleString('en-US')}`;
-const fmtRange = (min: number, max: number, isEn: boolean, rate: number) => `${fmtMoney(min, isEn, rate)}-${fmtMoney(max, isEn, rate)}`;
+const fmtMoney = (ils: number, isEn: boolean, rate: number, tr: Tr) => isEn && !isRuTr(tr) ? `$${toUsd(ils, rate).toLocaleString('en-US')}` : `₪${ils.toLocaleString('en-US')}`;
+const fmtRange = (min: number, max: number, isEn: boolean, rate: number, tr: Tr) => `${fmtMoney(min, isEn, rate, tr)}-${fmtMoney(max, isEn, rate, tr)}`;
 const fmtDate = (iso: string) => { const [y, m, d] = iso.split('-'); return `${Number(d)}/${Number(m)}/${y}`; };
 
-function distText(seg: DistSegment, isEn: boolean, rate: number): string {
-  const share = isEn && seg.share === 'שליש' ? 'A third' : seg.share;
-  if (seg.kind === 'between') return isEn ? `${share} of cases: ${fmtRange(seg.low, seg.high, true, rate)}` : `${share} מהמקרים ${seg.low.toLocaleString('en-US')} עד ${seg.high.toLocaleString('en-US')} ₪`;
-  if (seg.kind === 'above') return isEn ? `${share} of cases paid over ${fmtMoney(seg.value, true, rate)}` : `${share} מהמקרים שילמו מעל ${seg.value.toLocaleString('en-US')} ₪`;
-  return isEn ? `${share} of cases under ${fmtMoney(seg.value, true, rate)}` : `${share} מהמקרים פחות מ-${seg.value.toLocaleString('en-US')} ₪`;
+function distText(seg: DistSegment, isEn: boolean, rate: number, tr: Tr): string {
+  const share = isEn && seg.share === 'שליש' ? tr('A third') : seg.share;
+  if (seg.kind === 'between') return isEn ? tr`${share} of cases: ${fmtRange(seg.low, seg.high, true, rate, tr)}` : `${share} מהמקרים ${seg.low.toLocaleString('en-US')} עד ${seg.high.toLocaleString('en-US')} ₪`;
+  if (seg.kind === 'above') return isEn ? tr`${share} of cases paid over ${fmtMoney(seg.value, true, rate, tr)}` : `${share} מהמקרים שילמו מעל ${seg.value.toLocaleString('en-US')} ₪`;
+  return isEn ? tr`${share} of cases under ${fmtMoney(seg.value, true, rate, tr)}` : `${share} מהמקרים פחות מ-${seg.value.toLocaleString('en-US')} ₪`;
 }
 
 export default async function RepairsPage() {
+  const tr = await getTr();
   const usdRate = await getUsdRate();
   const locale = await getHostLocale();
-  const rp = translations[locale].repairsPage;
-  const isEn = locale === 'en';
+  const rp = uiStrings(locale).repairsPage;
+  const isEn = locale !== 'he';
   // Fetch recent user submissions
   const recentSubmissions = await getValidatedRepairReports(12).catch(() => []);
 
@@ -68,12 +72,12 @@ export default async function RepairsPage() {
     '@type': 'FAQPage',
     mainEntity: REPAIR_PRICES.map(item => isEn ? ({
       '@type': 'Question',
-      name: `How much does ${item.nameEn.toLowerCase()} cost in Israel?`,
-      acceptedAnswer: { '@type': 'Answer', text: `Average about ${fmtMoney(item.avg, true, usdRate)}, typical range ${fmtRange(item.min, item.max, true, usdRate)} (incl. VAT). ${item.dist.map(d => distText(d, true, usdRate)).join('; ')}.` },
+      name: tr`How much does ${tr(item.nameEn).toLowerCase()} cost in Israel?`,
+      acceptedAnswer: { '@type': 'Answer', text: tr`Average about ${fmtMoney(item.avg, true, usdRate, tr)}, typical range ${fmtRange(item.min, item.max, true, usdRate, tr)} (incl. VAT). ${item.dist.map(d => distText(d, true, usdRate, tr)).join('; ')}.` },
     }) : ({
       '@type': 'Question',
       name: `כמה עולה ${item.nameHe} בישראל?`,
-      acceptedAnswer: { '@type': 'Answer', text: `ממוצע ${item.avg.toLocaleString('en-US')} ₪, טווח ${item.min.toLocaleString('en-US')} עד ${item.max.toLocaleString('en-US')} ₪ (כולל מע״מ). ${item.dist.map(d => distText(d, false, usdRate)).join(', ')}.` },
+      acceptedAnswer: { '@type': 'Answer', text: `ממוצע ${item.avg.toLocaleString('en-US')} ₪, טווח ${item.min.toLocaleString('en-US')} עד ${item.max.toLocaleString('en-US')} ₪ (כולל מע״מ). ${item.dist.map(d => distText(d, false, usdRate, tr)).join(', ')}.` },
     })),
   };
 
@@ -100,24 +104,24 @@ export default async function RepairsPage() {
             return (
               <div key={cat} style={{ marginBottom: 28 }}>
                 <div style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-muted)', marginBottom: 12, letterSpacing: '0.05em' }}>
-                  {isEn ? REPAIR_PRICE_CATEGORY_LABELS[cat].en : REPAIR_PRICE_CATEGORY_LABELS[cat].he}
+                  {isEn ? tr(REPAIR_PRICE_CATEGORY_LABELS[cat].en) : REPAIR_PRICE_CATEGORY_LABELS[cat].he}
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 10 }}>
                   {items.map(item => (
                     <div key={item.id} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>{isEn ? item.nameEn : item.nameHe}</div>
+                      <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>{isEn ? tr(item.nameEn) : item.nameHe}</div>
                       <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--accent)' }}>{fmtMoney(item.avg, isEn, usdRate)}</span>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{isEn ? 'average' : 'ממוצע'}</span>
+                        <span style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--accent)' }}>{fmtMoney(item.avg, isEn, usdRate, tr)}</span>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{isEn ? tr('average') : 'ממוצע'}</span>
                       </div>
                       <div style={{ fontSize: '0.8rem', fontWeight: 600 }}>
-                        {isEn ? 'Range: ' : 'טווח: '}{fmtRange(item.min, item.max, isEn, usdRate)}
+                        {isEn ? tr('Range: ') : 'טווח: '}{fmtRange(item.min, item.max, isEn, usdRate, tr)}
                       </div>
                       <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
-                        {item.dist.map(d => distText(d, isEn, usdRate)).join(isEn ? '; ' : ', ')}
+                        {item.dist.map(d => distText(d, isEn, usdRate, tr)).join(isEn ? '; ' : ', ')}
                       </div>
                       <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', marginTop: 'auto', paddingTop: 4 }}>
-                        {isEn ? 'Source data date: ' : 'תאריך נתוני מקור: '}{fmtDate(item.sourceDate)}
+                        {isEn ? tr('Source data date: ') : 'תאריך נתוני מקור: '}{fmtDate(item.sourceDate)}
                       </div>
                     </div>
                   ))}
@@ -126,16 +130,16 @@ export default async function RepairsPage() {
             );
           })}
 
-          <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: '8px 0 12px' }}>{isEn ? 'Rates published by garages' : 'תעריפים שפורסמו בידי מוסכים'}</h3>
+          <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: '8px 0 12px' }}>{isEn ? tr('Rates published by garages') : 'תעריפים שפורסמו בידי מוסכים'}</h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 10 }}>
             {GARAGE_RATES.map(r => (
               <div key={r.he} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, padding: '12px 16px' }}>
-                <div style={{ fontWeight: 600, fontSize: '0.85rem', marginBottom: 4 }}>{isEn ? r.en : r.he}</div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--accent)' }}>{fmtRange(r.min, r.max, isEn, usdRate)}</div>
+                <div style={{ fontWeight: 600, fontSize: '0.85rem', marginBottom: 4 }}>{isEn ? tr(r.en) : r.he}</div>
+                <div style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--accent)' }}>{fmtRange(r.min, r.max, isEn, usdRate, tr)}</div>
               </div>
             ))}
           </div>
-          <p style={{ marginTop: 14, fontSize: '0.75rem', color: 'var(--text-muted)' }}>{isEn ? REPAIR_PRICES_NOTES.footerEn : REPAIR_PRICES_NOTES.footerHe}</p>
+          <p style={{ marginTop: 14, fontSize: '0.75rem', color: 'var(--text-muted)' }}>{isEn ? tr(REPAIR_PRICES_NOTES.footerEn) : REPAIR_PRICES_NOTES.footerHe}</p>
         </section>
 
         {/* Recent community reports */}
@@ -160,7 +164,7 @@ export default async function RepairsPage() {
                     </Link>
                     {!isEn && <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>{r.repair_name_he}</span>}
                     <span style={{ fontWeight: 700, color: 'var(--accent)', fontSize: '0.9rem' }}>
-                      {isEn ? `$${toUsd(r.cost_ils, usdRate).toLocaleString()}` : `₪${r.cost_ils.toLocaleString()}`}
+                      {fmtMoney(r.cost_ils, isEn, usdRate, tr)}
                     </span>
                     {r.workshop_type && (
                       <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)', background: 'var(--bg-muted)', padding: '2px 8px', borderRadius: 20 }}>

@@ -1,7 +1,7 @@
 import { getModelRepairCosts, getRepairCosts, type RepairCost } from '@/lib/repairCostsDb';
 import RepairCostSubmit from './RepairCostSubmit';
 import { getHostLocale } from '@/lib/hostLocale';
-import { translations } from '@/lib/translations';
+import { uiStrings } from '@/lib/translationsAll';
 import { getUsdRate } from '@/lib/usdRate';
 
 interface Props {
@@ -17,8 +17,8 @@ interface Props {
 export default async function RepairCostsSection({ makeSlug, modelSlug, makeNameHe, modelNameHe, makeNameEn, modelNameEn, category }: Props) {
   const locale = await getHostLocale();
   const usdRate = await getUsdRate();
-  const rp = translations[locale].repairCosts;
-  const carName = locale === 'en'
+  const rp = uiStrings(locale).repairCosts;
+  const carName = locale !== 'he'
     ? `${makeNameEn ?? makeNameHe} ${modelNameEn ?? modelNameHe}`
     : `${makeNameHe} ${modelNameHe}`;
   const [modelCosts, genericCosts] = await Promise.all([
@@ -26,7 +26,7 @@ export default async function RepairCostsSection({ makeSlug, modelSlug, makeName
     getRepairCosts(category).catch(() => []),
   ]);
 
-  const isEn = locale === 'en';
+  const isEn = locale !== 'he';
 
   const repairOptions = [...new Map(genericCosts.map(c => [c.repair_key, { repair_key: c.repair_key, repair_name_he: c.repair_name_he, repair_name_en: c.repair_name_en ?? undefined }])).values()];
 
@@ -81,7 +81,7 @@ export default async function RepairCostsSection({ makeSlug, modelSlug, makeName
               const min = sorted[0];
               const max = sorted[sorted.length - 1];
               const median = sorted[Math.floor(sorted.length / 2)];
-              const fmt = (ils: number) => isEn
+              const fmt = (ils: number) => locale === 'en'
                 ? `$${Math.round(ils / usdRate).toLocaleString()}`
                 : `₪${ils.toLocaleString('he-IL')}`;
               return (

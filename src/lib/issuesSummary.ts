@@ -3,6 +3,8 @@
  * Israeli Ministry of Transport recall notices, cached US recalls and the model's
  * documented weaknesses. Pure functions - no DB access - so they are unit-testable.
  */
+import type { Locale } from './translations';
+import { enTr, type Tr } from './ru/makeTr.ts';
 import type { IsraeliRecall } from './israeliRecallsDb';
 
 /** The Ministry's fixed category lists, in English (every value in recalls_il as of 2026-11-29). */
@@ -95,25 +97,25 @@ export interface IssuesFacts {
 }
 
 /** Opening paragraph: answers "what goes wrong with this model" from the data on the page. */
-export function buildIssuesIntro(f: IssuesFacts, locale: 'he' | 'en'): string {
+export function buildIssuesIntro(f: IssuesFacts, locale: Locale, tr: Tr = enTr): string {
   const name = `${f.makeName} ${f.modelName}`;
   const parts: string[] = [];
-  if (locale === 'en') {
+  if (locale !== 'he') {
     if (f.il.total > 0) {
-      let s = `${f.il.total} Israeli recall notice${f.il.total === 1 ? ' has' : 's have'} been published for the ${name} by the Ministry of Transport`;
-      if (f.il.latestYear) s += `, the latest in ${f.il.latestYear}`;
+      let s = tr`${f.il.total} Israeli recall notice${f.il.total === 1 ? tr(' has') : tr('s have')} been published for the ${name} by the Ministry of Transport`;
+      if (f.il.latestYear) s += tr`, the latest in ${f.il.latestYear}`;
       parts.push(`${s}.`);
       if (f.il.systems.length > 0) {
-        const en = (label: string) => IL_FAULT_TYPE_EN[label] ?? IL_FAULT_TYPE_EN[Object.keys(FAULT_LABELS).find((k) => FAULT_LABELS[k] === label) ?? ''] ?? label;
+        const en = (label: string) => tr(IL_FAULT_TYPE_EN[label] ?? IL_FAULT_TYPE_EN[Object.keys(FAULT_LABELS).find((k) => FAULT_LABELS[k] === label) ?? ''] ?? label);
         const top = f.il.systems.slice(0, 3).map((x) => (f.il.total > 1 ? `${en(x.label)} (${x.count})` : en(x.label)));
-        parts.push(`${f.il.systems.length === 1 ? 'System affected' : 'Most frequent systems'}: ${top.join(', ')}.`);
+        parts.push(`${f.il.systems.length === 1 ? tr('System affected') : tr('Most frequent systems')}: ${top.join(', ')}.`);
       }
     }
     if (f.usRecallCount > 0) {
-      parts.push(`${f.usRecallCount} US safety recall${f.usRecallCount === 1 ? ' has' : 's have'} been recorded for the ${name}.`);
+      parts.push(tr`${f.usRecallCount} US safety recall${f.usRecallCount === 1 ? tr(' has') : tr('s have')} been recorded for the ${name}.`);
     }
     if (f.cons.length > 0) {
-      parts.push(`The weaknesses raised most often: ${f.cons.slice(0, 3).join('; ')}.`);
+      parts.push(tr`The weaknesses raised most often: ${f.cons.slice(0, 3).join('; ')}.`);
     }
     return parts.join(' ');
   }
@@ -168,18 +170,18 @@ export function buildHeadlineDescription(f: IssuesFacts, problems: string[]): st
 }
 
 /** Search-result description stating the page's actual numbers; null when there is nothing specific to say. */
-export function buildIssuesDescription(f: IssuesFacts, locale: 'he' | 'en'): string | null {
+export function buildIssuesDescription(f: IssuesFacts, locale: Locale, tr: Tr = enTr): string | null {
   const name = `${f.makeName} ${f.modelName}`;
   // Both sources, as on the page: Israeli notices (Ministry of Transport) and US recalls (NHTSA).
-  if (locale === 'en') {
+  if (locale !== 'he') {
     const counts = [
-      f.il.total > 0 && `${f.il.total} Israeli recall${f.il.total === 1 ? '' : 's'}`,
-      f.usRecallCount > 0 && `${f.usRecallCount} US recall${f.usRecallCount === 1 ? '' : 's'}`,
-    ].filter(Boolean).join(' and ');
+      f.il.total > 0 && tr`${f.il.total} Israeli recall${f.il.total === 1 ? '' : 's'}`,
+      f.usRecallCount > 0 && tr`${f.usRecallCount} US recall${f.usRecallCount === 1 ? '' : 's'}`,
+    ].filter(Boolean).join(tr(' and '));
     if (!counts) return null;
     // The closing words name only sections this model's page has.
-    const extras = [f.hasReportedFaults && 'reported faults', f.hasRoadTestWeaknesses && 'weaknesses found in road tests'].filter(Boolean).join(' and ');
-    return `${name} problems: ${counts}${extras ? `, plus ${extras}` : ', with the details of each recall'}.`;
+    const extras = [f.hasReportedFaults && tr('reported faults'), f.hasRoadTestWeaknesses && tr('weaknesses found in road tests')].filter(Boolean).join(tr(' and '));
+    return tr`${name} problems: ${counts}${extras ? tr`, plus ${extras}` : tr(', with the details of each recall')}.`;
   }
   if (f.il.total === 0 && f.usRecallCount === 0) return null;
   const parts: string[] = [];

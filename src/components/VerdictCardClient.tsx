@@ -1,7 +1,8 @@
 'use client';
 
+import { useLocale } from '@/lib/localeContext';
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 
 interface Issue {
   key: string;
@@ -22,6 +23,7 @@ interface Props {
 export default function VerdictCardClient({
   issues, makeSlug, modelSlug, isEn, verdictText,
 }: Props) {
+  const { tr } = useLocale();
   const [openIssue, setOpenIssue] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<'agree' | 'disagree' | null>(null);
 
@@ -31,7 +33,7 @@ export default function VerdictCardClient({
       {issues.length > 0 && (
         <div style={{ padding: '16px clamp(16px,3vw,28px) 4px', borderTop: '1px solid #eef1f5' }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: '#1c2733', marginBottom: 8 }}>
-            {isEn ? '🔧 Known Issues' : '🔧 בעיות ידועות'}
+            {isEn ? tr('🔧 Known Issues') : '🔧 בעיות ידועות'}
           </div>
           {issues.map((issue) => (
             <div key={issue.key} style={{
@@ -78,7 +80,7 @@ export default function VerdictCardClient({
             href={`/cars/${makeSlug}/${modelSlug}/issues`}
             style={{ fontSize: 13, color: '#1b4f8a', fontWeight: 600, textDecoration: 'none' }}
           >
-            {isEn ? 'View all reported issues →' : 'לכל הבעיות המדווחות ←'}
+            {isEn ? tr('View all reported issues →') : 'לכל הבעיות המדווחות ←'}
           </Link>
         </div>
       )}
@@ -87,7 +89,7 @@ export default function VerdictCardClient({
       {verdictText && (
         <div style={{ padding: '6px clamp(16px,3vw,28px) 20px', borderTop: issues.length > 0 ? 'none' : '1px solid #eef1f5' }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: '#1c2733', marginBottom: 6 }}>
-            {isEn ? 'Full Verdict' : 'ניתוח מלא'}
+            {isEn ? tr('Full Verdict') : 'ניתוח מלא'}
           </div>
           <p style={{ margin: 0, fontSize: 14, color: '#4a5b6d', maxWidth: '70ch', lineHeight: 1.65 }}>
             {verdictText}
@@ -105,7 +107,7 @@ export default function VerdictCardClient({
         {feedback === null ? (
           <>
             <span style={{ fontSize: 14, fontWeight: 600, color: '#1c2733' }}>
-              {isEn ? 'Does this match your experience?' : 'האם זה מתאים לניסיון שלך?'}
+              {isEn ? tr('Does this match your experience?') : 'האם זה מתאים לניסיון שלך?'}
             </span>
             <div style={{ display: 'flex', gap: 10 }}>
               <button
@@ -116,7 +118,7 @@ export default function VerdictCardClient({
                   fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
                 }}
               >
-                👍 {isEn ? 'Yes' : 'כן'}
+                👍 {isEn ? tr('Yes') : 'כן'}
               </button>
               <button
                 onClick={() => setFeedback('disagree')}
@@ -126,14 +128,14 @@ export default function VerdictCardClient({
                   fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
                 }}
               >
-                👎 {isEn ? 'No' : 'לא'}
+                👎 {isEn ? tr('No') : 'לא'}
               </button>
             </div>
           </>
         ) : (
           <>
             <span style={{ fontSize: 14, fontWeight: 600, color: '#1c2733' }}>
-              {isEn ? 'Thanks for your feedback!' : 'תודה על המשוב!'}
+              {isEn ? tr('Thanks for your feedback!') : 'תודה על המשוב!'}
             </span>
             <Link
               href={`/cars/${makeSlug}/${modelSlug}#write-review`}
@@ -143,7 +145,7 @@ export default function VerdictCardClient({
                 fontWeight: 700, textDecoration: 'none', cursor: 'pointer',
               }}
             >
-              {isEn ? 'Write a review →' : 'כתוב ביקורת ←'}
+              {isEn ? tr('Write a review →') : 'כתוב ביקורת ←'}
             </Link>
           </>
         )}

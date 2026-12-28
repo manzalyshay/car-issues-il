@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAllMakes } from './lib/carsDb';
-import { RU_COMPARE_PATHS } from './data/ru-compare-pairs';
+import { hasRuPage } from './lib/i18n';
 import { legacyHostRedirect, EN_HOST } from './lib/legacyHost';
 import { crawlerCleanSearch } from './lib/crawlerUrl';
 
@@ -30,9 +30,9 @@ function notFoundHtml(isEnHost: boolean): string {
     : `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>דף לא נמצא | CarIssues</title><meta name="robots" content="noindex"></head><body style="font-family:Heebo,Arial,sans-serif;text-align:center;padding:80px 20px;color:#1c2733"><div style="font-size:4rem;margin-bottom:16px">🚗</div><h1 style="font-size:1.8rem;font-weight:900;margin-bottom:12px">404 - הדף לא נמצא</h1><p style="color:#6b7a8c;margin-bottom:24px">הדף שחיפשת לא קיים באתר.</p><a href="/" style="color:#1b4f8a;font-weight:700;text-decoration:none">חזרה לדף הבית</a></body></html>`;
 }
 
-/** Real 404 for /ru paths outside the pilot, in Russian (rendered here, not by the app, so crawlers get the text). */
+/** Real 404 for unknown /ru paths, in Russian (rendered here, not by the app, so crawlers get the text). */
 function ruNotFoundResponse(): NextResponse {
-  const html = `<!DOCTYPE html><html lang="ru" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Страница не найдена | CarIssues</title><meta name="robots" content="noindex"></head><body style="font-family:Rubik,Arial,sans-serif;text-align:center;padding:80px 20px;color:#1c2733"><div style="font-size:4rem;margin-bottom:16px">🚗</div><h1 style="font-size:1.8rem;font-weight:800;margin-bottom:12px">404 — страница не найдена</h1><p style="color:#6b7a8c;margin-bottom:24px">На русском у нас пока есть проверка авто по номеру и самые популярные сравнения.</p><p><a href="/ru" style="color:#1b4f8a;font-weight:700;text-decoration:none;margin:0 10px">На главную</a><a href="/ru/vehicle-lookup" style="color:#1b4f8a;font-weight:700;text-decoration:none;margin:0 10px">Проверка авто по номеру</a></p></body></html>`;
+  const html = `<!DOCTYPE html><html lang="ru" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Страница не найдена | CarIssues</title><meta name="robots" content="noindex"></head><body style="font-family:Rubik,Arial,sans-serif;text-align:center;padding:80px 20px;color:#1c2733"><div style="font-size:4rem;margin-bottom:16px">🚗</div><h1 style="font-size:1.8rem;font-weight:800;margin-bottom:12px">404 - страница не найдена</h1><p style="color:#6b7a8c;margin-bottom:24px">Такой страницы на сайте нет.</p><p><a href="/ru" style="color:#1b4f8a;font-weight:700;text-decoration:none;margin:0 10px">На главную</a><a href="/ru/vehicle-lookup" style="color:#1b4f8a;font-weight:700;text-decoration:none;margin:0 10px">Проверка авто по номеру</a></p></body></html>`;
   return new NextResponse(html, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } });
 }
 
@@ -79,6 +79,113 @@ function resolveModelSlug(makes: Makes, makeSlug: string, modelSlug: string):
   return guessed ? { ok: true, guessedSlug: guessed.slug } : { ok: false };
 }
 
+/**
+ * Real 404s and redirects for catalogue URLs. `pathname` is the site path without a language
+ * prefix; `prefix` ('' or '/ru') is put back on redirects.
+ */
+async function catalogueCheck(
+  req: NextRequest, pathname: string, prefix: '' | '/ru', notFound: () => NextResponse,
+): Promise<NextResponse | null> {
+  const { searchParams } = req.nextUrl;
+  // ── Model existence check ───────────────────────────────────────────────────
+  // Next's notFound()/permanentRedirect() return HTTP 200 on this route because a
+  // loading.tsx higher up the /cars tree wraps it in a streamed Suspense boundary
+  // (the 200 is flushed before the page component even runs). Validate here instead,
+  // where we can set a real status code. Fails open on any error so a D1 hiccup
+  // never breaks car pages - it just falls back to the old (soft-404) behaviour.
+  const modelMatch = pathname.match(/^\/cars\/([^/]+)\/([^/]+)$/);
+  if (modelMatch) {
+    const [, makeSlug, modelSlug] = modelMatch;
+    const RESERVED_MAKE_SLUGS = new Set(['category', 'compare']);
+    const RESERVED_MODEL_SLUGS = new Set(['problems']);
+    if (!RESERVED_MAKE_SLUGS.has(makeSlug) && !RESERVED_MODEL_SLUGS.has(modelSlug)) {
+      try {
+        const makes = await getAllMakes();
+        const resolved = resolveModelSlug(makes, makeSlug, modelSlug);
+        if (!resolved.ok) return notFound();
+        if (resolved.guessedSlug) {
+          const url = req.nextUrl.clone();
+          url.pathname = `${prefix}/cars/${makeSlug}/${resolved.guessedSlug}`;
+          return NextResponse.redirect(url, { status: 301 });
+        }
+      } catch { /* fail open - fall through to existing (soft-404) page rendering */ }
+    }
+  }
+
+  // ── Make existence check ────────────────────────────────────────────────────
+  // Same streaming/200-status issue: /cars/loading.tsx wraps the make page, so its
+  // notFound() rendered the 404 UI with HTTP 200 and two conflicting robots tags.
+  const makeMatch = pathname.match(/^\/cars\/([^/]+)$/);
+  if (makeMatch && !['category', 'compare'].includes(makeMatch[1])) {
+    try {
+      const makes = await getAllMakes();
+      if (!makes.some((m) => m.slug === makeMatch[1])) return notFound();
+    } catch { /* fail open */ }
+  }
+
+  // ── Model-year existence check ──────────────────────────────────────────────
+  // Same issue for /cars/[make]/[model]/[year]. Only the year segment is checked here;
+  // the sibling static routes (issues, trim) are left alone.
+  const yearMatch = pathname.match(/^\/cars\/([^/]+)\/([^/]+)\/([^/]+)$/);
+  if (yearMatch && yearMatch[1] !== 'compare' && yearMatch[1] !== 'category'
+      && !['issues', 'trim'].includes(yearMatch[3])) {
+    const [, makeSlug, modelSlug, yearSeg] = yearMatch;
+    try {
+      const makes = await getAllMakes();
+      const model = makes.find((m) => m.slug === makeSlug)?.models.find((m) => m.slug === modelSlug);
+      const yearNum = Number(yearSeg);
+      if (!model || !/^\d{4}$/.test(yearSeg) || !model.years.includes(yearNum)) {
+        return notFound();
+      }
+    } catch { /* fail open */ }
+  }
+
+  // ── Compare pair existence check ────────────────────────────────────────────
+  // Same streaming/200-status issue as the model page (a parent loading.tsx wraps
+  // this route too). Validate both sides here; fail open on any error.
+  const comparePairMatch = pathname.match(/^\/cars\/compare\/([^/]+)\/([^/]+)\/([^/]+)\/([^/]+)$/);
+  if (comparePairMatch) {
+    const [, make1, model1, make2, model2] = comparePairMatch;
+    try {
+      const makes = await getAllMakes();
+      const side1 = resolveModelSlug(makes, make1, model1);
+      const side2 = resolveModelSlug(makes, make2, model2);
+      if (!side1.ok || !side2.ok) return notFound();
+      if (side1.guessedSlug || side2.guessedSlug) {
+        const url = req.nextUrl.clone();
+        url.pathname = `${prefix}/cars/compare/${make1}/${side1.guessedSlug ?? model1}/${make2}/${side2.guessedSlug ?? model2}`;
+        return NextResponse.redirect(url, { status: 301 });
+      }
+    } catch { /* fail open - fall through to existing (soft-404) page rendering */ }
+  }
+
+  // ── Compare canonical redirect ──────────────────────────────────────────────
+  if (pathname === '/cars/compare') {
+    const car1 = searchParams.get('car1');
+    const car2 = searchParams.get('car2');
+    if (car1 && car2) {
+      const [s1, s2] = [car1, car2].sort();
+      const url = req.nextUrl.clone();
+      url.pathname = `${prefix}/cars/compare/${s1}/${s2}`;
+      url.search = '';
+      return NextResponse.redirect(url, { status: 301 });
+    }
+  }
+
+  // Normalize reversed comparison pairs before rendering so crawlers receive a real HTTP 308.
+  const comparePath = pathname.match(/^\/cars\/compare\/([^/]+)\/([^/]+)\/([^/]+)\/([^/]+)$/);
+  if (comparePath) {
+    const pairA = `${comparePath[1]}/${comparePath[2]}`;
+    const pairB = `${comparePath[3]}/${comparePath[4]}`;
+    if (pairA !== pairB && pairA > pairB) {
+      const url = req.nextUrl.clone();
+      url.pathname = `${prefix}/cars/compare/${pairB}/${pairA}`;
+      return NextResponse.redirect(url, { status: 308 });
+    }
+  }
+  return null;
+}
+
 export async function middleware(req: NextRequest) {
   const { pathname, searchParams } = req.nextUrl;
   const host = req.headers.get('host') ?? '';
@@ -118,37 +225,28 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(url, { status: 301 });
   }
 
-  // ── Russian pilot (/ru) ─────────────────────────────────────────────────────
-  // Path-based third language on carissues.co.il only (docs/ru-pilot-plan.md). The
-  // x-locale request header tells the root layout to render lang="ru" dir="ltr" with
-  // the Russian header and footer. No cookie or geo redirects apply under /ru.
+  // ── Russian site (/ru) ──────────────────────────────────────────────────────
+  // Path-based third language on carissues.co.il only. Every public page exists under /ru:
+  // /ru/<path> is served by the page at /<path>, and the x-locale request header makes it
+  // render in Russian (getHostLocale, the root layout). The home page, the plate check and
+  // the comparisons have route files of their own in src/app/ru. No cookie or geo redirects
+  // apply under /ru.
   if (pathname === '/ru' || pathname.startsWith('/ru/')) {
     if (isEnHost) {
       return NextResponse.redirect(`https://${HE_HOST}${pathname}${req.nextUrl.search}`, { status: 301 });
     }
-    // Russian pages share the Israeli car catalogue; comparisons remain curated to the
-    // reviewed pairs in RU_COMPARE_PAIRS.
-    const ruCompare = pathname.match(/^\/ru\/cars\/compare\/([^/]+)\/([^/]+)\/([^/]+)\/([^/]+)\/?$/);
-    if (ruCompare) {
-      const pairA = `${ruCompare[1]}/${ruCompare[2]}`;
-      const pairB = `${ruCompare[3]}/${ruCompare[4]}`;
-      const [c1, c2] = [pairA, pairB].sort();
-      if (!RU_COMPARE_PATHS.has(`/cars/compare/${c1}/${c2}`)) return ruNotFoundResponse();
-      if (pairA !== c1) {
-        const url = req.nextUrl.clone();
-        url.pathname = `/ru/cars/compare/${c1}/${c2}`;
-        return NextResponse.redirect(url, { status: 301 });
-      }
-    } else if (!/^\/ru\/?$/.test(pathname)
-      && !/^\/ru\/cars\/?$/.test(pathname)
-      && !/^\/ru\/cars\/[^/]+\/?$/.test(pathname)
-      && !/^\/ru\/cars\/[^/]+\/[^/]+\/?$/.test(pathname)
-      && !/^\/ru\/vehicle-lookup(\/[^/]+)?\/?$/.test(pathname)) {
-      return ruNotFoundResponse();
-    }
+    const path = pathname.slice(3).replace(/\/+$/, '') || '/';
+    if (!hasRuPage(path)) return ruNotFoundResponse();
+    const stop = await catalogueCheck(req, path, '/ru', ruNotFoundResponse);
+    if (stop) return stop;
     const requestHeaders = new Headers(req.headers);
     requestHeaders.set('x-locale', 'ru');
-    return NextResponse.next({ request: { headers: requestHeaders } });
+    if (path === '/' || /^\/vehicle-lookup(\/|$)/.test(path) || /^\/cars\/compare\/./.test(path)) {
+      return NextResponse.next({ request: { headers: requestHeaders } });
+    }
+    const target = req.nextUrl.clone();
+    target.pathname = path;
+    return NextResponse.rewrite(target, { request: { headers: requestHeaders } });
   }
 
   // ── Arabic pilot (/ar) ──────────────────────────────────────────────────────
@@ -166,102 +264,8 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
-  // ── Model existence check ───────────────────────────────────────────────────
-  // Next's notFound()/permanentRedirect() return HTTP 200 on this route because a
-  // loading.tsx higher up the /cars tree wraps it in a streamed Suspense boundary
-  // (the 200 is flushed before the page component even runs). Validate here instead,
-  // where we can set a real status code. Fails open on any error so a D1 hiccup
-  // never breaks car pages - it just falls back to the old (soft-404) behaviour.
-  const modelMatch = pathname.match(/^\/cars\/([^/]+)\/([^/]+)$/);
-  if (modelMatch) {
-    const [, makeSlug, modelSlug] = modelMatch;
-    const RESERVED_MAKE_SLUGS = new Set(['category', 'compare']);
-    const RESERVED_MODEL_SLUGS = new Set(['problems']);
-    if (!RESERVED_MAKE_SLUGS.has(makeSlug) && !RESERVED_MODEL_SLUGS.has(modelSlug)) {
-      try {
-        const makes = await getAllMakes();
-        const resolved = resolveModelSlug(makes, makeSlug, modelSlug);
-        if (!resolved.ok) return notFoundResponse(isEnHost);
-        if (resolved.guessedSlug) {
-          const url = req.nextUrl.clone();
-          url.pathname = `/cars/${makeSlug}/${resolved.guessedSlug}`;
-          return NextResponse.redirect(url, { status: 301 });
-        }
-      } catch { /* fail open - fall through to existing (soft-404) page rendering */ }
-    }
-  }
-
-  // ── Make existence check ────────────────────────────────────────────────────
-  // Same streaming/200-status issue: /cars/loading.tsx wraps the make page, so its
-  // notFound() rendered the 404 UI with HTTP 200 and two conflicting robots tags.
-  const makeMatch = pathname.match(/^\/cars\/([^/]+)$/);
-  if (makeMatch && !['category', 'compare'].includes(makeMatch[1])) {
-    try {
-      const makes = await getAllMakes();
-      if (!makes.some((m) => m.slug === makeMatch[1])) return notFoundResponse(isEnHost);
-    } catch { /* fail open */ }
-  }
-
-  // ── Model-year existence check ──────────────────────────────────────────────
-  // Same issue for /cars/[make]/[model]/[year]. Only the year segment is checked here;
-  // the sibling static routes (issues, trim) are left alone.
-  const yearMatch = pathname.match(/^\/cars\/([^/]+)\/([^/]+)\/([^/]+)$/);
-  if (yearMatch && yearMatch[1] !== 'compare' && yearMatch[1] !== 'category'
-      && !['issues', 'trim'].includes(yearMatch[3])) {
-    const [, makeSlug, modelSlug, yearSeg] = yearMatch;
-    try {
-      const makes = await getAllMakes();
-      const model = makes.find((m) => m.slug === makeSlug)?.models.find((m) => m.slug === modelSlug);
-      const yearNum = Number(yearSeg);
-      if (!model || !/^\d{4}$/.test(yearSeg) || !model.years.includes(yearNum)) {
-        return notFoundResponse(isEnHost);
-      }
-    } catch { /* fail open */ }
-  }
-
-  // ── Compare pair existence check ────────────────────────────────────────────
-  // Same streaming/200-status issue as the model page (a parent loading.tsx wraps
-  // this route too). Validate both sides here; fail open on any error.
-  const comparePairMatch = pathname.match(/^\/cars\/compare\/([^/]+)\/([^/]+)\/([^/]+)\/([^/]+)$/);
-  if (comparePairMatch) {
-    const [, make1, model1, make2, model2] = comparePairMatch;
-    try {
-      const makes = await getAllMakes();
-      const side1 = resolveModelSlug(makes, make1, model1);
-      const side2 = resolveModelSlug(makes, make2, model2);
-      if (!side1.ok || !side2.ok) return notFoundResponse(isEnHost);
-      if (side1.guessedSlug || side2.guessedSlug) {
-        const url = req.nextUrl.clone();
-        url.pathname = `/cars/compare/${make1}/${side1.guessedSlug ?? model1}/${make2}/${side2.guessedSlug ?? model2}`;
-        return NextResponse.redirect(url, { status: 301 });
-      }
-    } catch { /* fail open - fall through to existing (soft-404) page rendering */ }
-  }
-
-  // ── Compare canonical redirect ──────────────────────────────────────────────
-  if (pathname === '/cars/compare') {
-    const car1 = searchParams.get('car1');
-    const car2 = searchParams.get('car2');
-    if (car1 && car2) {
-      const [s1, s2] = [car1, car2].sort();
-      const url = req.nextUrl.clone();
-      url.pathname = `/cars/compare/${s1}/${s2}`;
-      url.search = '';
-      return NextResponse.redirect(url, { status: 301 });
-    }
-  }
-
-  // Normalize reversed comparison pairs before rendering so crawlers receive a real HTTP 308.
-  const comparePath = pathname.match(/^\/cars\/compare\/([^/]+)\/([^/]+)\/([^/]+)\/([^/]+)$/);
-  if (comparePath) {
-    const pairA = `${comparePath[1]}/${comparePath[2]}`;
-    const pairB = `${comparePath[3]}/${comparePath[4]}`;
-    if (pairA !== pairB && pairA > pairB) {
-      const url = req.nextUrl.clone();
-      url.pathname = `/cars/compare/${pairB}/${pairA}`;
-      return NextResponse.redirect(url, { status: 308 });
-    }
-  }
+  const stop = await catalogueCheck(req, pathname, '', () => notFoundResponse(isEnHost));
+  if (stop) return stop;
 
   // ── Language routing - only on production domains ───────────────────────────
   if (!isHeHost && !isEnHost) return NextResponse.next();

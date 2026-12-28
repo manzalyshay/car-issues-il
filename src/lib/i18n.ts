@@ -3,14 +3,13 @@
  *
  * - he: carissues.co.il (Hebrew, RTL, Hebrew data fields)
  * - en: carissues.net (English, LTR, English data fields)
- * - ru: carissues.co.il/ru (Russian pilot, LTR, English data fields: Latin model names)
+ * - ru: carissues.co.il/ru (Russian, LTR, English data fields: Latin model names)
  *
  * Text goes through pick(locale, { he, en, ru }) so TypeScript requires all three, instead
  * of `isEn ? en : he` ternaries that silently show Hebrew on Russian pages. Data and layout
  * decisions use `locale === 'he'` (Hebrew data, RTL) explicitly.
  */
 import type { Locale } from './translations';
-import { RU_COMPARE_PATHS } from '@/data/ru-compare-pairs';
 
 export type { Locale };
 export type Tri<T = string> = { he: T; en: T; ru: T };
@@ -19,25 +18,23 @@ export function pick<T>(locale: Locale, v: Tri<T>): T {
   return v[locale];
 }
 
-/** Does this site path have a Russian page under /ru? (Only the pilot pages do.) */
+// Site paths with no Russian version: tools for the site's staff, and files.
+const NO_RU = /^\/(admin|api|auth|embed|ar|og|_next)(\/|$)|\.[a-z0-9]{2,5}$/i;
+
+/** Does this site path have a Russian page under /ru? Every public page does. */
 export function hasRuPage(path: string): boolean {
   const p = path.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
-  if (p === '/' || p === '/vehicle-lookup' || /^\/vehicle-lookup\/[^/]+$/.test(p)) return true;
-  const m = p.match(/^\/cars\/compare\/([^/]+\/[^/]+)\/([^/]+\/[^/]+)$/);
-  if (!m) return false;
-  const [c1, c2] = [m[1], m[2]].sort();
-  return RU_COMPARE_PATHS.has(`/cars/compare/${c1}/${c2}`);
+  return !NO_RU.test(p);
 }
 
 /**
- * The URL of a site page in the current language. On the Russian site, pages that exist in
- * Russian keep their /ru URL (/ru, /ru/vehicle-lookup, /ru/cars/compare/...); everything else
- * links to the Hebrew page as-is. he/en are host-based, so paths are unchanged there.
+ * The URL of a site page in the current language. The Russian site has its own /ru URLs;
+ * he/en are host-based, so paths are unchanged there.
  */
 export function localHref(locale: Locale, path: string): string {
-  if (locale !== 'ru' || !path.startsWith('/') || path.startsWith('/ru')) return path;
+  if (locale !== 'ru' || !path.startsWith('/') || path === '/ru' || /^\/ru[/?#]/.test(path)) return path;
   if (!hasRuPage(path)) return path;
-  const [, rest = ''] = path.match(/^[^?#]*([?#].*)?$/) ?? [];
+  const rest = path.match(/[?#].*$/)?.[0] ?? '';
   const base = path.slice(0, path.length - rest.length).replace(/\/+$/, '');
   if (base === '') return `/ru${rest}`;
   const m = base.match(/^\/cars\/compare\/([^/]+\/[^/]+)\/([^/]+\/[^/]+)$/);

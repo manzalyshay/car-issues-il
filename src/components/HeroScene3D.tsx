@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from '@/lib/localeContext';
 import { Suspense, useRef, useEffect, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Float, Html, OrbitControls } from '@react-three/drei';
@@ -164,6 +165,7 @@ function GridFloor() {
 
 /* ── The scene itself ── */
 function Scene({ locale }: { locale: string }) {
+  const { tr } = useLocale();
   const isHe = locale === 'he';
   return (
     <>
@@ -183,9 +185,9 @@ function Scene({ locale }: { locale: string }) {
       </Float>
 
       {/* Floating score labels */}
-      <ScoreLabel position={[2, 1.2, 0]} label={isHe ? 'אמינות' : 'Reliability'} score="9.1" />
-      <ScoreLabel position={[-2, 0.8, 0.5]} label={isHe ? 'ביצועים' : 'Performance'} score="8.4" />
-      <ScoreLabel position={[1.6, -0.1, 1.2]} label={isHe ? 'ערך' : 'Value'} score="8.7" />
+      <ScoreLabel position={[2, 1.2, 0]} label={isHe ? 'אמינות' : tr('Reliability')} score="9.1" />
+      <ScoreLabel position={[-2, 0.8, 0.5]} label={isHe ? 'ביצועים' : tr('Performance')} score="8.4" />
+      <ScoreLabel position={[1.6, -0.1, 1.2]} label={isHe ? 'ערך' : tr('Value')} score="8.7" />
     </>
   );
 }
@@ -218,6 +220,7 @@ function SceneSkeleton() {
 
 /* ── Exported component ── */
 export default function HeroScene3D({ locale = 'he' }: { locale?: string }) {
+  const { tr } = useLocale();
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
   if (!mounted) return <SceneSkeleton />;
@@ -250,7 +253,7 @@ export default function HeroScene3D({ locale = 'he' }: { locale?: string }) {
         pointerEvents: 'none', whiteSpace: 'nowrap',
         fontFamily: "'Rubik', sans-serif",
       }}>
-        {locale === 'he' ? '🖱️ גרור לסיבוב' : '🖱️ drag to rotate'}
+        {locale === 'he' ? '🖱️ גרור לסיבוב' : tr('🖱️ drag to rotate')}
       </div>
     </div>
   );

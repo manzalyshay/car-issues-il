@@ -2,7 +2,39 @@ import { cache } from 'react';
 import { dbAll, dbFirst, dbRun } from './db';
 import type { Review } from '@/data/reviews';
 import { translateReview } from './translateReview';
+import { getHostLocale } from './hostLocale';
+import { getTranslations, writtenIn } from './textTranslations';
+import type { Locale } from './translations';
 import { randomUUID } from 'crypto';
+
+// ── Language ──────────────────────────────────────────────────────────────────
+
+/**
+ * Reviews are stored in the language they were written in (Hebrew or Russian). For a page in
+ * another language this puts the translation in the fields that page reads and marks the
+ * review with `translatedFrom`, which the review list shows as a "translated" badge:
+ *  - Hebrew page: `title`/`body`, for a review written in Russian;
+ *  - Russian page: `titleEn`/`bodyEn`, English standing in while the Russian is not ready;
+ *  - English page: `titleEn`/`bodyEn` as stored.
+ */
+export async function localizeReviews(reviews: Review[], locale: Locale): Promise<Review[]> {
+  const from = new Map(reviews.map((r) => [r.id, writtenIn(`${r.title} ${r.body}`)]));
+  if (locale === 'en') return reviews.map((r) => ({ ...r, translatedFrom: r.bodyEn && from.get(r.id) !== 'en' ? from.get(r.id) : undefined }));
+  const foreign = reviews.filter((r) => from.get(r.id) !== locale && (locale === 'ru' || from.get(r.id) === 'ru'));
+  const map = await getTranslations(locale, foreign.flatMap((r) => [r.title, r.body]));
+  return reviews.map((r) => {
+    if (locale === 'ru' && from.get(r.id) === 'ru') return { ...r, titleEn: r.title, bodyEn: r.body };
+    const body = map.get(r.body);
+    if (!body) return locale === 'ru' && r.bodyEn ? { ...r, translatedFrom: from.get(r.id) } : r;
+    const title = r.title ? (map.get(r.title) ?? '') : '';
+    return locale === 'ru'
+      ? { ...r, titleEn: title, bodyEn: body, translatedFrom: from.get(r.id) }
+      : { ...r, title, body, translatedFrom: from.get(r.id) };
+  });
+}
+
+const forThisPage = async (rows: Record<string, unknown>[]) =>
+  localizeReviews(rows.map(dbToReview), await getHostLocale().catch(() => 'he' as const));
 
 // ── Read ──────────────────────────────────────────────────────────────────────
 
@@ -13,12 +45,12 @@ export async function getAllReviews(): Promise<Review[]> {
 
 // Cached per-request - generateMetadata and the page component both call this for
 // the same model, so this avoids issuing the same D1 query twice per render.
-export const getReviewsForModel = cache(async (makeSlug: string, modelSlug: string): Promise<Review[]> => {
+export const getReviewsForModel = cache(async (makeSlug: string, modelSlug: string, locale?: Locale): Promise<Review[]> => {
   const rows = await dbAll(
     'SELECT * FROM reviews WHERE make_slug = ? AND model_slug = ? ORDER BY created_at DESC',
     makeSlug, modelSlug,
   );
-  return rows.map(dbToReview);
+  return locale ? localizeReviews(rows.map(dbToReview), locale) : forThisPage(rows);
 });
 
 export async function getReviewsForCar(makeSlug: string, modelSlug: string, year: number): Promise<Review[]> {
@@ -26,7 +58,7 @@ export async function getReviewsForCar(makeSlug: string, modelSlug: string, year
     'SELECT * FROM reviews WHERE make_slug = ? AND model_slug = ? AND year = ? ORDER BY helpful DESC, created_at DESC',
     makeSlug, modelSlug, year,
   );
-  return rows.map(dbToReview);
+  return forThisPage(rows);
 }
 
 export async function getAverageRating(makeSlug: string, modelSlug: string): Promise<number | null> {
@@ -135,6 +167,9 @@ export async function toggleLike(reviewId: string, userId: string): Promise<'lik
 export async function translateAndSaveReview(
   reviewId: string, title: string, body: string,
 ): Promise<void> {
+  // The English translator reads Hebrew. A review written in Russian is translated by hand
+  // with the rest of the site's Russian (scripts/ru/pending.mjs lists it).
+  if (writtenIn(`${title} ${body}`) !== 'he') return;
   try {
     const { titleEn, bodyEn } = await translateReview(title, body);
     if (!titleEn && !bodyEn) return;

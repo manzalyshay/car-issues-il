@@ -1,8 +1,11 @@
+import type { Tr } from '@/lib/ru/makeTr';
+import { getTr } from '@/lib/tr';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
-import { getNewsArticleBySegment } from '@/lib/carNews';
+import { getNewsArticleBySegment, localizeNews } from '@/lib/carNews';
+import { localHref } from '@/lib/i18n';
 import { sizedImageUrl, sizedCommonsUrl } from '@/lib/imageSizing';
 import { newsPath, newsSegment } from '@/lib/newsSlug';
 import NewsAdminActions from '@/components/NewsAdminActions';
@@ -17,23 +20,25 @@ const SOURCE_LABELS: Record<string, string> = {
   cartube: 'CarTube',
 };
 
-function timeAgo(iso: string | null, isHe: boolean): string {
+function timeAgo(iso: string | null, isHe: boolean, tr: Tr): string {
   if (!iso) return '';
   const h = Math.floor((Date.now() - new Date(iso).getTime()) / 3600000);
-  if (h < 1) return isHe ? 'לפני פחות משעה' : 'less than an hour ago';
-  if (h < 24) return isHe ? `לפני ${h} שעות` : `${h}h ago`;
+  if (h < 1) return isHe ? 'לפני פחות משעה' : tr('less than an hour ago');
+  if (h < 24) return isHe ? `לפני ${h} שעות` : tr`${h}h ago`;
   const d = Math.floor(h / 24);
-  if (d === 1) return isHe ? 'אתמול' : 'yesterday';
-  if (d < 7) return isHe ? `לפני ${d} ימים` : `${d} days ago`;
-  return new Date(iso).toLocaleDateString(isHe ? 'he-IL' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' });
+  if (d === 1) return isHe ? 'אתמול' : tr('yesterday');
+  if (d < 7) return isHe ? `לפני ${d} ימים` : tr`${d} days ago`;
+  return new Date(iso).toLocaleDateString(isHe ? 'he-IL' : tr('en-US'), { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 interface Props { params: Promise<{ id: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const [locale, article] = await Promise.all([getHostLocale(), getNewsArticleBySegment(id)]);
-  if (!article) return {};
+  const [locale, stored] = await Promise.all([getHostLocale(), getNewsArticleBySegment(id)]);
+  if (!stored) return {};
+  const [article] = await localizeNews([stored], locale);
+  const untranslated = locale === 'ru' && !article.slug_title;
   const base = getBaseUrl(locale);
   const isHe = locale === 'he';
   const title = (isHe ? (article.title_he ?? article.title_en) : (article.title_en ?? article.title_he))?.replace(/[—–]/g, '-');
@@ -45,7 +50,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: desc?.slice(0, 160) ?? '',
     // Articles without a licensed photo are not listed or in the sitemap; keep them out of search too
     // until the daily job finds a photo.
-    ...(licensedImage ? {} : { robots: { index: false, follow: true } }),
+    ...(licensedImage && !untranslated ? {} : { robots: { index: false, follow: true } }),
     alternates: { canonical: `${base}${newsPath(article)}` },
     openGraph: {
       title: title ?? '',
@@ -57,12 +62,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function NewsArticlePage({ params }: Props) {
+  const tr = await getTr();
   const { id } = await params;
-  const [locale, article] = await Promise.all([getHostLocale(), getNewsArticleBySegment(id)]);
-  if (!article) notFound();
+  const [locale, stored] = await Promise.all([getHostLocale(), getNewsArticleBySegment(id)]);
+  if (!stored) notFound();
+  const [article] = await localizeNews([stored], locale);
   // Old hash URLs (/news/<sha1>) and stale slugs → the canonical slug URL (308).
   // Works as a real HTTP redirect because no loading boundary wraps this segment.
-  if (decodeURIComponent(id) !== newsSegment(article)) permanentRedirect(newsPath(article));
+  if (decodeURIComponent(id) !== newsSegment(article)) permanentRedirect(localHref(locale, newsPath(article)));
 
   const isHe = locale === 'he';
   const title = isHe ? (article.title_he ?? article.title_en) : (article.title_en ?? article.title_he);
@@ -86,7 +93,7 @@ export default async function NewsArticlePage({ params }: Props) {
       name: 'CarIssues',
       url: base,
     },
-    inLanguage: isHe ? 'he' : 'en',
+    inLanguage: locale,
   };
 
   return (
@@ -96,16 +103,16 @@ export default async function NewsArticlePage({ params }: Props) {
 
         {/* Breadcrumb */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)', fontSize: '0.82rem', marginBottom: 24 }}>
-          <Link href="/" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>{isHe ? 'בית' : 'Home'}</Link>
+          <Link href="/" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>{isHe ? 'בית' : tr('Home')}</Link>
           <span>›</span>
-          <Link href="/news" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>{isHe ? 'חדשות רכב' : 'Car News'}</Link>
+          <Link href="/news" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>{isHe ? 'חדשות רכב' : tr('Car News')}</Link>
           <span>›</span>
           <span style={{ color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '40ch' }}>{title}</span>
         </div>
 
         {/* Publication time; the source is credited once below the article. */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-          <span style={{ fontSize: '0.78rem', color: 'var(--text-faint)' }}>{timeAgo(article.published_at, isHe)}</span>
+          <span style={{ fontSize: '0.78rem', color: 'var(--text-faint)' }}>{timeAgo(article.published_at, isHe, tr)}</span>
         </div>
 
         {/* Translation pending notice */}
@@ -115,10 +122,10 @@ export default async function NewsArticlePage({ params }: Props) {
             <span>תרגום המאמר בדרך - יהיה זמין בקרוב</span>
           </div>
         )}
-        {!isHe && !article.body_en && (
+        {(locale === 'ru' ? !article.slug_title : !isHe && !article.body_en) && (
           <div style={{ background: '#fff6e0', border: '1px solid #f6e2b2', borderRadius: 10, padding: '10px 14px', marginBottom: 18, fontSize: 13.5, color: '#7a5000', display: 'flex', alignItems: 'center', gap: 8 }}>
             <span>⏳</span>
-            <span>English translation coming soon</span>
+            <span>{tr('English translation coming soon')}</span>
           </div>
         )}
 
@@ -136,7 +143,7 @@ export default async function NewsArticlePage({ params }: Props) {
         />
         {imageUrl && article.image_license && (
           <p style={{ margin: '0 0 28px', fontSize: '0.72rem', color: 'var(--text-faint)', direction: 'ltr', textAlign: isHe ? 'right' : 'left' }}>
-            {isHe ? 'צילום' : 'Photo'}: {article.image_author || (isHe ? 'לא ידוע' : 'Unknown')}
+            {isHe ? 'צילום' : tr('Photo')}: {article.image_author || (isHe ? 'לא ידוע' : tr('Unknown'))}
             {' · '}
             {article.image_source_url ? (
               <a href={article.image_source_url} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>
@@ -155,13 +162,13 @@ export default async function NewsArticlePage({ params }: Props) {
             ))}
           </div>
         ) : (
-          <p style={{ color: 'var(--text-muted)' }}>{isHe ? 'תוכן המאמר אינו זמין.' : 'Article content not available.'}</p>
+          <p style={{ color: 'var(--text-muted)' }}>{isHe ? 'תוכן המאמר אינו זמין.' : tr('Article content not available.')}</p>
         )}
 
         {/* Original source link */}
         <div style={{ marginTop: 32, paddingTop: 20, borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-            {isHe ? `מקור: ${sourceName}` : `Source: ${sourceName}`}
+            {isHe ? `מקור: ${sourceName}` : tr`Source: ${sourceName}`}
           </span>
           <a
             href={article.original_url}
@@ -169,14 +176,14 @@ export default async function NewsArticlePage({ params }: Props) {
             rel="noopener noreferrer"
             style={{ fontSize: '0.82rem', color: 'var(--accent)', fontWeight: 700, textDecoration: 'none' }}
           >
-            {isHe ? 'למאמר המקורי ←' : 'Read original →'}
+            {isHe ? 'למאמר המקורי ←' : tr('Read original →')}
           </a>
         </div>
 
         {/* Back link */}
         <div style={{ marginTop: 24 }}>
           <Link href="/news" style={{ fontSize: '0.82rem', color: 'var(--text-muted)', textDecoration: 'none' }}>
-            {isHe ? '← כל החדשות' : '← All news'}
+            {isHe ? '← כל החדשות' : tr('← All news')}
           </Link>
         </div>
 

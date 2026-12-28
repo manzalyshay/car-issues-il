@@ -1,4 +1,5 @@
 import { dbAll } from '@/lib/db';
+import { getRuMap } from '@/lib/textTranslations';
 
 const CATEGORY_TIER: Record<string, string> = {
   suv: 'suv', crossover: 'suv', pickup: 'suv',
@@ -20,13 +21,15 @@ export interface RepairCost {
 export async function getRepairCosts(category: string): Promise<RepairCost[]> {
   const tier = CATEGORY_TIER[category] ?? 'family';
   try {
-    return await dbAll<RepairCost>(
+    const rows = await dbAll<RepairCost>(
       `SELECT repair_key, repair_name_he, repair_name_en, cost_min_ils, cost_max_ils, category, applies_to, notes
        FROM repair_costs
        WHERE applies_to IN ('all', ?) AND cost_min_ils IS NOT NULL AND cost_max_ils IS NOT NULL
        ORDER BY category, repair_key`,
       tier,
     );
+    const ru = await getRuMap(() => rows.map((r) => r.repair_name_he));
+    return ru ? rows.map((r) => ({ ...r, repair_name_en: ru.get(r.repair_name_he) ?? r.repair_name_en })) : rows;
   } catch {
     return [];
   }

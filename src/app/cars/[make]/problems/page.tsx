@@ -1,5 +1,6 @@
+import { getTr } from '@/lib/tr';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { notFound } from 'next/navigation';
 import { getMakeBySlug } from '@/lib/carsDb';
 import { dbAll } from '@/lib/db';
@@ -7,7 +8,7 @@ import { getRecallsForPage } from '@/lib/recallsForPage';
 import MakeLogo from '@/components/MakeLogo';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 import { makeShareImages } from '@/lib/ogShare';
-import { translations } from '@/lib/translations';
+import { uiStrings } from '@/lib/translationsAll';
 import MakeServiceBox from '@/components/MakeServiceBox';
 
 export const revalidate = 86400;
@@ -15,38 +16,40 @@ export const revalidate = 86400;
 interface Props { params: Promise<{ make: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const tr = await getTr();
   const { make: makeSlug } = await params;
   const [locale, make] = await Promise.all([getHostLocale(), getMakeBySlug(makeSlug)]);
   if (!make) return {};
   const base = getBaseUrl(locale);
-  const isEn = locale === 'en';
+  const isEn = locale !== 'he';
   const url = `${base}/cars/${make.slug}/problems`;
   return {
     title: isEn
-      ? `${make.nameEn} Common Problems & Recalls | CarIssues`
+      ? tr`${make.nameEn} Common Problems & Recalls | CarIssues`
       : `בעיות נפוצות וריקולים ב${make.nameHe} | CarIssues`,
     description: isEn
-      ? `All known ${make.nameEn} problems, recalls, and reported issues across every model - based on official recall data and real owner reviews.`
+      ? tr`All known ${make.nameEn} problems, recalls, and reported issues across every model - based on official recall data and real owner reviews.`
       : `כל הבעיות הנפוצות, הריקולים והתקלות המדווחות בדגמי ${make.nameHe} - מבוסס על נתוני ריקולים רשמיים וביקורות בעלים.`,
     alternates: {
       canonical: url,
       languages: {
-        he: `https://carissues.co.il/cars/${make.slug}/problems`,
+        he: `https://carissues.co.il/cars/${make.slug}/problems`, 'ru-IL': `https://carissues.co.il/ru/cars/${make.slug}/problems`,
         en: `https://en.carissues.co.il/cars/${make.slug}/problems`,
         'x-default': `https://en.carissues.co.il/cars/${make.slug}/problems`,
       },
     },
-    openGraph: { title: isEn ? `${make.nameEn} Problems & Recalls` : `בעיות ב${make.nameHe}`, url, images: await makeShareImages(make, isEn ? 'en' : 'he') },
+    openGraph: { title: isEn ? tr`${make.nameEn} Problems & Recalls` : `בעיות ב${make.nameHe}`, url, images: await makeShareImages(make, locale) },
   };
 }
 
 export default async function MakeProblemsPage({ params }: Props) {
+  const tr = await getTr();
   const { make: makeSlug } = await params;
   const [locale, make] = await Promise.all([getHostLocale(), getMakeBySlug(makeSlug)]);
   if (!make) notFound();
 
-  const cp = translations[locale].carsPage;
-  const isEn = locale === 'en';
+  const cp = uiStrings(locale).carsPage;
+  const isEn = locale !== 'he';
   const makeName = isEn ? make.nameEn : make.nameHe;
   const base = getBaseUrl(locale);
 
@@ -59,7 +62,7 @@ export default async function MakeProblemsPage({ params }: Props) {
       makeSlug,
     ).catch(() => []),
     Promise.all(make.models.map((m) =>
-      getRecallsForPage(make.nameEn, m.nameEn, m.years, isEn ? 'en' : 'he').then((rs) => rs.length).catch(() => 0))),
+      getRecallsForPage(make.nameEn, m.nameEn, m.years, locale).then((rs) => rs.length).catch(() => 0))),
   ]);
 
   // Build cons map
@@ -100,10 +103,10 @@ export default async function MakeProblemsPage({ params }: Props) {
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: isEn ? 'Home' : 'בית', item: base },
-          { '@type': 'ListItem', position: 2, name: isEn ? 'Makes' : 'יצרנים', item: `${base}/cars` },
+          { '@type': 'ListItem', position: 1, name: isEn ? tr('Home') : 'בית', item: base },
+          { '@type': 'ListItem', position: 2, name: isEn ? tr('Makes') : 'יצרנים', item: `${base}/cars` },
           { '@type': 'ListItem', position: 3, name: makeName, item: `${base}/cars/${make.slug}` },
-          { '@type': 'ListItem', position: 4, name: isEn ? 'Problems' : 'בעיות', item: `${base}/cars/${make.slug}/problems` },
+          { '@type': 'ListItem', position: 4, name: isEn ? tr('Problems') : 'בעיות', item: `${base}/cars/${make.slug}/problems` },
         ],
       },
       modelsWithIssues.length > 0 && {
@@ -114,15 +117,15 @@ export default async function MakeProblemsPage({ params }: Props) {
           if (m.cons.length > 0) {
             items.push({
               '@type': 'Question',
-              name: isEn ? `What are common problems with the ${name}?` : `מה הבעיות הנפוצות של ${name}?`,
+              name: isEn ? tr`What are common problems with the ${name}?` : `מה הבעיות הנפוצות של ${name}?`,
               acceptedAnswer: { '@type': 'Answer', text: m.cons.join('. ') },
             });
           }
           if (m.recallCount > 0) {
             items.push({
               '@type': 'Question',
-              name: isEn ? `Were there recalls for the ${name}?` : `האם היו ריקולים ל${name}?`,
-              acceptedAnswer: { '@type': 'Answer', text: isEn ? `Yes, ${m.recallCount} recall${m.recallCount !== 1 ? 's were' : ' was'} recorded for the ${name}.` : `כן, תועד ${m.recallCount === 1 ? 'ריקול אחד' : `${m.recallCount} ריקולים`} ל${name}.` },
+              name: isEn ? tr`Were there recalls for the ${name}?` : `האם היו ריקולים ל${name}?`,
+              acceptedAnswer: { '@type': 'Answer', text: isEn ? tr`Yes, ${m.recallCount} recall${m.recallCount !== 1 ? tr('s were') : tr(' was')} recorded for the ${name}.` : `כן, תועד ${m.recallCount === 1 ? 'ריקול אחד' : `${m.recallCount} ריקולים`} ל${name}.` },
             });
           }
           return items;
@@ -142,7 +145,7 @@ export default async function MakeProblemsPage({ params }: Props) {
           <span>›</span>
           <Link href={`/cars/${make.slug}`} style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>{makeName}</Link>
           <span>›</span>
-          <span>{isEn ? 'Problems & Recalls' : 'בעיות ריקולים'}</span>
+          <span>{isEn ? tr('Problems & Recalls') : 'בעיות ריקולים'}</span>
         </nav>
 
         {/* Header */}
@@ -150,11 +153,11 @@ export default async function MakeProblemsPage({ params }: Props) {
           <MakeLogo logoUrl={make.logoUrl} nameEn={make.nameEn} size={44} />
           <div>
             <h1 style={{ fontSize: '1.5rem', fontWeight: 800, margin: 0, lineHeight: 1.2 }}>
-              {isEn ? `${make.nameEn} - Common Problems & Recalls` : `${make.nameHe} - בעיות נפוצות וריקולים`}
+              {isEn ? tr`${make.nameEn} - Common Problems & Recalls` : `${make.nameHe} - בעיות נפוצות וריקולים`}
             </h1>
             <p style={{ margin: '4px 0 0', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
               {isEn
-                ? `${make.models.length} models · ${totalRecalls} total recall${totalRecalls !== 1 ? 's' : ''} · Based on official recall data (Israel and US) & owner reviews`
+                ? tr`${make.models.length} models · ${totalRecalls} total recall${totalRecalls !== 1 ? 's' : ''} · Based on official recall data (Israel and US) & owner reviews`
                 : `${make.models.length} דגמים · ${totalRecalls === 1 ? 'ריקול אחד' : `${totalRecalls} ריקולים`} סה"כ · מבוסס על נתוני ריקולים רשמיים (ישראל וארה"ב) וביקורות בעלים`}
             </p>
           </div>
@@ -165,11 +168,11 @@ export default async function MakeProblemsPage({ params }: Props) {
           <div style={{ display: 'flex', gap: 12, marginBottom: 32, flexWrap: 'wrap' }}>
             <div style={{ background: 'rgba(230,57,70,0.06)', border: '1px solid rgba(230,57,70,0.2)', borderRadius: 10, padding: '12px 20px', minWidth: 140, textAlign: 'center' }}>
               <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#e63946' }}>{totalRecalls}</div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600 }}>{isEn ? 'Total Recalls' : 'סה"כ ריקולים'}</div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600 }}>{isEn ? tr('Total Recalls') : 'סה"כ ריקולים'}</div>
             </div>
             <div style={{ background: 'rgba(234,179,8,0.06)', border: '1px solid rgba(234,179,8,0.25)', borderRadius: 10, padding: '12px 20px', minWidth: 140, textAlign: 'center' }}>
               <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#ca8a04' }}>{modelsWithIssues.length}</div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600 }}>{isEn ? 'Models with Issues' : 'דגמים עם בעיות'}</div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600 }}>{isEn ? tr('Models with Issues') : 'דגמים עם בעיות'}</div>
             </div>
           </div>
         )}
@@ -178,7 +181,7 @@ export default async function MakeProblemsPage({ params }: Props) {
         {modelsWithIssues.length > 0 ? (
           <section style={{ marginBottom: 40 }}>
             <h2 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: 16 }}>
-              {isEn ? 'Issues by Model' : 'בעיות לפי דגם'}
+              {isEn ? tr('Issues by Model') : 'בעיות לפי דגם'}
             </h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {modelsWithIssues.map((m) => {
@@ -197,12 +200,12 @@ export default async function MakeProblemsPage({ params }: Props) {
                         <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
                           {m.recallCount > 0 && (
                             <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '2px 10px', borderRadius: 99, background: 'rgba(230,57,70,0.08)', border: '1px solid rgba(230,57,70,0.25)', color: '#e63946' }}>
-                              {m.recallCount} {isEn ? (m.recallCount === 1 ? 'recall' : 'recalls') : (m.recallCount === 1 ? 'ריקול' : 'ריקולים')}
+                              {isEn ? tr`${m.recallCount} recall${m.recallCount === 1 ? '' : 's'}` : `${m.recallCount} ${m.recallCount === 1 ? 'ריקול' : 'ריקולים'}`}
                             </span>
                           )}
                           {m.cons.length > 0 && (
                             <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '2px 10px', borderRadius: 99, background: 'rgba(234,179,8,0.08)', border: '1px solid rgba(234,179,8,0.25)', color: '#ca8a04' }}>
-                              {m.cons.length} {isEn ? 'known issues' : 'בעיות מוכרות'}
+                              {isEn ? tr`${m.cons.length} known issues` : `${m.cons.length} בעיות מוכרות`}
                             </span>
                           )}
                         </div>
@@ -212,7 +215,7 @@ export default async function MakeProblemsPage({ params }: Props) {
                         background: 'var(--accent)', color: '#fff', textDecoration: 'none',
                         flexShrink: 0, whiteSpace: 'nowrap',
                       }}>
-                        {isEn ? 'View Issues' : 'לבעיות'}
+                        {isEn ? tr('View Issues') : 'לבעיות'}
                       </Link>
                     </div>
                     {m.cons.length > 0 && (
@@ -225,7 +228,7 @@ export default async function MakeProblemsPage({ params }: Props) {
                         ))}
                         {m.cons.length > 3 && (
                           <li style={{ fontSize: '0.78rem', color: 'var(--text-muted)', paddingInlineStart: 20 }}>
-                            +{m.cons.length - 3} {isEn ? 'more' : 'נוספות'}
+                            +{m.cons.length - 3} {isEn ? tr('more') : 'נוספות'}
                           </li>
                         )}
                       </ul>
@@ -237,7 +240,7 @@ export default async function MakeProblemsPage({ params }: Props) {
           </section>
         ) : (
           <p style={{ color: 'var(--text-muted)', marginBottom: 32 }}>
-            {isEn ? 'No recorded issues found for this brand yet.' : 'לא נמצאו בעיות מתועדות עדיין עבור מותג זה.'}
+            {isEn ? tr('No recorded issues found for this brand yet.') : 'לא נמצאו בעיות מתועדות עדיין עבור מותג זה.'}
           </p>
         )}
 
@@ -245,7 +248,7 @@ export default async function MakeProblemsPage({ params }: Props) {
         {modelsNoData.length > 0 && (
           <section style={{ marginBottom: 40 }}>
             <h3 style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: 10 }}>
-              {isEn ? `${modelsNoData.length} models with no recorded issues` : `${modelsNoData.length} דגמים ללא בעיות מתועדות`}
+              {isEn ? tr`${modelsNoData.length} models with no recorded issues` : `${modelsNoData.length} דגמים ללא בעיות מתועדות`}
             </h3>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {modelsNoData.map((m) => (
@@ -261,15 +264,15 @@ export default async function MakeProblemsPage({ params }: Props) {
           </section>
         )}
 
-        <MakeServiceBox makeSlug={make.slug} isEn={isEn} />
+        <MakeServiceBox makeSlug={make.slug} locale={locale} />
 
         {/* CTAs */}
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', paddingTop: 8, borderTop: '1px solid var(--border)' }}>
           <Link href={`/cars/${make.slug}`} className="btn btn-outline" style={{ fontSize: '0.875rem' }}>
-            {isEn ? `← All ${make.nameEn} Models` : `← כל דגמי ${make.nameHe}`}
+            {isEn ? tr`← All ${make.nameEn} Models` : `← כל דגמי ${make.nameHe}`}
           </Link>
           <Link href="/repairs" className="btn btn-outline" style={{ fontSize: '0.875rem' }}>
-            {isEn ? 'Repair Costs' : 'עלויות תיקון'}
+            {isEn ? tr('Repair Costs') : 'עלויות תיקון'}
           </Link>
         </div>
       </div>

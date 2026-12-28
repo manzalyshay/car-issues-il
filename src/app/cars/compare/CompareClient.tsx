@@ -1,9 +1,10 @@
 'use client';
 
+import { localHref } from '@/lib/i18n';
 import { blendWithTestScore } from '@/lib/proReviewScoreLabels';
 import { useState, useEffect, useCallback, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import StarRating from '@/components/StarRating';
 import Car3DViewer from '@/components/Car3DViewer';
 import type { CarMake } from '@/data/cars';
@@ -27,7 +28,7 @@ function CarSelector({ value, onChange, options, label, error }: {
   label: string;
   error?: string;
 }) {
-  const { locale, t } = useLocale();
+  const { tr, locale, t } = useLocale();
   const cmp = t.comparePage;
   const [make, setMake] = useState(value?.makeSlug ?? '');
   const [model, setModel] = useState(value?.modelSlug ?? '');
@@ -54,7 +55,7 @@ function CarSelector({ value, onChange, options, label, error }: {
     <div className="card cmp-selector-card" style={{ padding: 24, flex: '1 1 0', minWidth: 0 }}>
       <div style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--text-muted)', marginBottom: 16, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{label}</div>
       <select
-        aria-label={`${label} - ${locale === 'en' ? 'make' : 'יצרן'}`}
+        aria-label={`${label} - ${locale !== 'he' ? tr('make') : 'יצרן'}`}
         value={make}
         onChange={e => { setMake(e.target.value); setModel(''); onChange(null); }}
         style={{ width: '100%', height: 42, padding: '0 12px', border: '1.5px solid var(--border)', borderRadius: 10, background: 'var(--bg)', color: 'var(--text)', fontSize: '0.9375rem', marginBottom: 12, cursor: 'pointer' }}
@@ -62,25 +63,25 @@ function CarSelector({ value, onChange, options, label, error }: {
         <option value="">{ cmp.selectMake }</option>
         {makes.map(s => {
           const o = options.find(x => x.makeSlug === s)!;
-          return <option key={s} value={s}>{locale === 'en' ? o.makeEn : `${o.makeHe} (${o.makeEn})`}</option>;
+          return <option key={s} value={s}>{locale !== 'he' ? o.makeEn : `${o.makeHe} (${o.makeEn})`}</option>;
         })}
       </select>
       <select
-        aria-label={`${label} - ${locale === 'en' ? 'model' : 'דגם'}`}
+        aria-label={`${label} - ${locale !== 'he' ? tr('model') : 'דגם'}`}
         value={model}
         onChange={e => setModel(e.target.value)}
         disabled={!make}
         style={{ width: '100%', height: 42, padding: '0 12px', border: '1.5px solid var(--border)', borderRadius: 10, background: 'var(--bg)', color: 'var(--text)', fontSize: '0.9375rem', cursor: make ? 'pointer' : 'default', opacity: make ? 1 : 0.5 }}
       >
         <option value="">{cmp.selectModel}</option>
-        {models.map(o => <option key={o.modelSlug} value={o.modelSlug}>{locale === 'en' ? o.modelEn : `${o.modelHe} (${o.modelEn})`}</option>)}
+        {models.map(o => <option key={o.modelSlug} value={o.modelSlug}>{locale !== 'he' ? o.modelEn : `${o.modelHe} (${o.modelEn})`}</option>)}
       </select>
       {error && (
         <div role="alert" style={{ marginTop: 12, fontSize: '0.8125rem', fontWeight: 600, color: '#dc2626' }}>{error}</div>
       )}
       {value && !error && (
         <div style={{ marginTop: 12, padding: '8px 12px', background: 'var(--bg-muted)', borderRadius: 8, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-          ✓ {locale === 'en' ? `${value.makeEn} ${value.modelEn}` : `${value.makeHe} ${value.modelHe}`}
+          ✓ {locale !== 'he' ? `${value.makeEn} ${value.modelEn}` : `${value.makeHe} ${value.modelHe}`}
         </div>
       )}
     </div>
@@ -113,9 +114,9 @@ function ScoreBar({ label, value, max = 10, estimatedLabel }: { label: string; v
 function ComparePageInner({ showHeader = true }: { showHeader?: boolean }) {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { locale, t } = useLocale();
+  const { tr, locale, t } = useLocale();
   const cmp = t.comparePage;
-  const carName = (d: CarData) => locale === 'en' ? `${d.makeEn} ${d.modelEn}` : `${d.makeHe} ${d.modelHe}`;
+  const carName = (d: CarData) => locale !== 'he' ? `${d.makeEn} ${d.modelEn}` : `${d.makeHe} ${d.modelHe}`;
   const [options, setOptions]   = useState<CarOption[]>([]);
   const [car1, setCar1]         = useState<CarOption | null>(null);
   const [car2, setCar2]         = useState<CarOption | null>(null);
@@ -135,11 +136,11 @@ function ComparePageInner({ showHeader = true }: { showHeader?: boolean }) {
     const car2Param = searchParams.get('car2');
     if (car1Param && car2Param) {
       const [s1, s2] = [car1Param, car2Param].sort();
-      router.replace(`/cars/compare/${s1}/${s2}`);
+      router.replace(localHref(locale, `/cars/compare/${s1}/${s2}`));
       return;
     }
 
-    fetch(`/api/cars?locale=${locale}`)
+    fetch(`/api/cars?locale=${locale === 'he' ? 'he' : 'en'}`)
       .then(r => r.json())
       .then((makes: CarMake[]) => {
         const opts: CarOption[] = makes.flatMap(m =>
@@ -160,8 +161,8 @@ function ComparePageInner({ showHeader = true }: { showHeader?: boolean }) {
     setData(null);
     try {
       const [reviewsRes, expertRes, modelRes, aiScoreRes] = await Promise.all([
-        fetch(`/api/reviews?makeSlug=${opt.makeSlug}&modelSlug=${opt.modelSlug}`),
-        fetch(`/api/expert-reviews?make=${opt.makeSlug}&model=${opt.modelSlug}`),
+        fetch(`/api/reviews?makeSlug=${opt.makeSlug}&modelSlug=${opt.modelSlug}${locale === 'ru' ? '&lang=ru' : ''}`),
+        fetch(`/api/expert-reviews?make=${opt.makeSlug}&model=${opt.modelSlug}${locale === 'ru' ? '&lang=ru' : ''}`),
         fetch(`/api/car-3d?make=${opt.makeSlug}&model=${opt.modelSlug}`),
         fetch(`/api/ai-score?make=${opt.makeSlug}&model=${opt.modelSlug}`),
       ]);
@@ -189,7 +190,7 @@ function ComparePageInner({ showHeader = true }: { showHeader?: boolean }) {
       let pros: string[] = exp?.pros ?? [];
       let cons: string[] = exp?.cons ?? [];
 
-      if (locale === 'en') {
+      if (locale !== 'he') {
         // Prefer pre-translated EN fields from DB
         if (exp?.prosEn?.some(Boolean))  pros         = exp.prosEn;
         if (exp?.consEn?.some(Boolean))  cons         = exp.consEn;
@@ -219,9 +220,9 @@ function ComparePageInner({ showHeader = true }: { showHeader?: boolean }) {
   useEffect(() => {
     if (car1 && car2 && !sameModel) {
       const [s1, s2] = [`${car1.makeSlug}/${car1.modelSlug}`, `${car2.makeSlug}/${car2.modelSlug}`].sort();
-      router.push(`/cars/compare/${s1}/${s2}`);
+      router.push(localHref(locale, `/cars/compare/${s1}/${s2}`));
     }
-  }, [car1, car2, sameModel, router]);
+  }, [car1, car2, sameModel, router, locale]);
 
   const showComparison = data1 && data2 && !sameModel;
 
@@ -283,7 +284,7 @@ function ComparePageInner({ showHeader = true }: { showHeader?: boolean }) {
                       {carName(data1)}
                     </Link>
                   </div>
-                  <ScoreBar label={cmp.aiScore} value={data1.score} estimatedLabel={data1.scoreConfidence === 'low' ? (locale === 'en' ? 'Estimated score' : 'ציון משוער') : undefined} />
+                  <ScoreBar label={cmp.aiScore} value={data1.score} estimatedLabel={data1.scoreConfidence === 'low' ? (locale !== 'he' ? tr('Estimated score') : 'ציון משוער') : undefined} />
                   <ScoreBar label={cmp.userRating} value={data1.avgRating ? data1.avgRating * 2 : null} />
                   <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: 8 }}>{data1.reviewCount} {cmp.reviews}</div>
                 </div>
@@ -298,14 +299,14 @@ function ComparePageInner({ showHeader = true }: { showHeader?: boolean }) {
                       {carName(data2)}
                     </Link>
                   </div>
-                  <ScoreBar label={cmp.aiScore} value={data2.score} estimatedLabel={data2.scoreConfidence === 'low' ? (locale === 'en' ? 'Estimated score' : 'ציון משוער') : undefined} />
+                  <ScoreBar label={cmp.aiScore} value={data2.score} estimatedLabel={data2.scoreConfidence === 'low' ? (locale !== 'he' ? tr('Estimated score') : 'ציון משוער') : undefined} />
                   <ScoreBar label={cmp.userRating} value={data2.avgRating ? data2.avgRating * 2 : null} />
                   <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: 8 }}>{data2.reviewCount} {cmp.reviews}</div>
                 </div>
               </div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 16, lineHeight: 1.5 }}>
-                {locale === 'en'
-                  ? "The score reflects the model's reputation: reliability, common issues, recalls and owner reviews"
+                {locale !== 'he'
+                  ? tr("The score reflects the model's reputation: reliability, common issues, recalls and owner reviews")
                   : 'הציון מבוסס על המוניטין של הדגם: אמינות, בעיות נפוצות, ריקולים וחוות דעת בעלים'}
               </div>
             </div>
@@ -313,18 +314,18 @@ function ComparePageInner({ showHeader = true }: { showHeader?: boolean }) {
             {/* 3D Models */}
             {(data1.modelUid || data2.modelUid) && (
               <div className="card" style={{ padding: 20 }}>
-                <h2 style={{ fontWeight: 800, fontSize: '1rem', marginBottom: 16 }}>{locale === 'en' ? '3D Models' : 'מודל תלת-ממד'}</h2>
+                <h2 style={{ fontWeight: 800, fontSize: '1rem', marginBottom: 16 }}>{locale !== 'he' ? tr('3D Models') : 'מודל תלת-ממד'}</h2>
                 <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
                   <div style={{ flex: 1, minWidth: 260 }}>
                     {data1.modelUid
                       ? <Car3DViewer uid={data1.modelUid} modelName={carName(data1)} makeSlug={data1.makeSlug} modelSlug={data1.modelSlug} />
-                      : <div style={{ height: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-muted)', borderRadius: 10, color: 'var(--text-muted)', fontSize: '0.875rem' }}>{locale === 'en' ? 'No 3D model' : 'אין מודל 3D'}</div>
+                      : <div style={{ height: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-muted)', borderRadius: 10, color: 'var(--text-muted)', fontSize: '0.875rem' }}>{locale !== 'he' ? tr('No 3D model') : 'אין מודל 3D'}</div>
                     }
                   </div>
                   <div style={{ flex: 1, minWidth: 260 }}>
                     {data2.modelUid
                       ? <Car3DViewer uid={data2.modelUid} modelName={carName(data2)} makeSlug={data2.makeSlug} modelSlug={data2.modelSlug} />
-                      : <div style={{ height: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-muted)', borderRadius: 10, color: 'var(--text-muted)', fontSize: '0.875rem' }}>{locale === 'en' ? 'No 3D model' : 'אין מודל 3D'}</div>
+                      : <div style={{ height: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-muted)', borderRadius: 10, color: 'var(--text-muted)', fontSize: '0.875rem' }}>{locale !== 'he' ? tr('No 3D model') : 'אין מודל 3D'}</div>
                     }
                   </div>
                 </div>

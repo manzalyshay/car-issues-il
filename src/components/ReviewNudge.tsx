@@ -18,7 +18,7 @@ const STAR_LABELS_HE: Record<number, string> = { 1: 'גרוע', 2: 'לא מרו�
 const STAR_LABELS_EN: Record<number, string> = { 1: 'Poor', 2: 'Fair', 3: 'Okay', 4: 'Good', 5: 'Excellent' };
 
 export default function ReviewNudge({ makeSlug, modelSlug, makeNameHe, modelNameHe, makeNameEn, modelNameEn }: Props) {
-  const { locale } = useLocale();
+  const { tr, locale } = useLocale();
   const isHe = locale === 'he';
   const [visible, setVisible] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -91,7 +91,7 @@ export default function ReviewNudge({ makeSlug, modelSlug, makeNameHe, modelName
   return (
     <div
       role="dialog"
-      aria-label={isHe ? 'כתיבת ביקורת' : 'Write a review'}
+      aria-label={isHe ? 'כתיבת ביקורת' : tr('Write a review')}
       style={{
         position: 'fixed',
         bottom: 20,
@@ -113,17 +113,17 @@ export default function ReviewNudge({ makeSlug, modelSlug, makeNameHe, modelName
         <div style={{ fontSize: 24, lineHeight: 1, flexShrink: 0, marginTop: 1 }}>⭐</div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#0d1b2f', lineHeight: 1.3 }}>
-            {isHe ? `יש לכם ${carName}?` : `Do you own the ${carName}?`}
+            {isHe ? `יש לכם ${carName}?` : tr`Do you own the ${carName}?`}
           </div>
           {!showStars && (
             <div style={{ fontSize: '0.8rem', color: '#5b6a86', marginTop: 3 }}>
-              {isHe ? 'דרגו אותו ועזרו לקונים אחרים' : 'Rate it and help other buyers'}
+              {isHe ? 'דרגו אותו ועזרו לקונים אחרים' : tr('Rate it and help other buyers')}
             </div>
           )}
         </div>
         <button
           onClick={dismiss}
-          aria-label={isHe ? 'סגור' : 'Dismiss'}
+          aria-label={isHe ? 'סגור' : tr('Dismiss')}
           style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#8a9ab8', fontSize: 20, lineHeight: 1, padding: '0 2px', flexShrink: 0 }}
         >
           ×
@@ -147,12 +147,12 @@ export default function ReviewNudge({ makeSlug, modelSlug, makeNameHe, modelName
             cursor: 'pointer',
           }}
         >
-          {isHe ? 'דרגו את הרכב ←' : 'Rate this car →'}
+          {isHe ? 'דרגו את הרכב ←' : tr('Rate this car →')}
         </button>
       ) : (
         <div style={{ textAlign: 'center' }}>
           <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#5b6a86', marginBottom: 10 }}>
-            {isHe ? 'כמה כוכבים תתנו?' : 'How many stars?'}
+            {isHe ? 'כמה כוכבים תתנו?' : tr('How many stars?')}
           </div>
           {/* Stars */}
           <div style={{ display: 'flex', justifyContent: 'center', gap: 4, marginBottom: 8 }}>
@@ -170,7 +170,7 @@ export default function ReviewNudge({ makeSlug, modelSlug, makeNameHe, modelName
                   transition: 'color 0.1s, transform 0.1s',
                   transform: star <= displayRating ? 'scale(1.15)' : 'scale(1)',
                 }}
-                aria-label={`${star} ${isHe ? 'כוכבים' : 'stars'}`}
+                aria-label={`${star} ${isHe ? 'כוכבים' : tr('stars')}`}
               >
                 ★
               </button>
@@ -179,11 +179,11 @@ export default function ReviewNudge({ makeSlug, modelSlug, makeNameHe, modelName
           {/* Label under stars */}
           <div style={{ fontSize: '0.78rem', fontWeight: 700, color: displayRating > 0 ? '#f59e0b' : 'var(--text-muted)', minHeight: 18 }}>
             {displayRating > 0
-              ? (isHe ? STAR_LABELS_HE[displayRating] : STAR_LABELS_EN[displayRating])
-              : (isHe ? 'העבירו את העכבר לדירוג' : 'Hover to rate')}
+              ? (isHe ? STAR_LABELS_HE[displayRating] : tr(STAR_LABELS_EN[displayRating]))
+              : (isHe ? 'העבירו את העכבר לדירוג' : tr('Hover to rate'))}
           </div>
           <div style={{ fontSize: '0.73rem', color: '#8a9ab8', marginTop: 6 }}>
-            {isHe ? 'לחיצה תפתח את טופס הביקורת' : 'Clicking opens the full review form'}
+            {isHe ? 'לחיצה תפתח את טופס הביקורת' : tr('Clicking opens the full review form')}
           </div>
         </div>
       )}

@@ -3,6 +3,9 @@
  * owner reviews, AI scores (labelled), NHTSA recalls and CarComplaints - and dropped when
  * the data behind it is missing.
  */
+import { getRuMap } from './textTranslations';
+import { trFor } from './tr';
+import type { Locale } from './translations';
 import { VERIFIED_PRICE_SQL } from '@/lib/trimSpecsDb';
 import { dbAll } from './db';
 import { staticHebrewTitle } from './translateCache';
@@ -22,7 +25,7 @@ export interface MakeStats {
   recallComponents: string[];
   /** Same, from the English (NHTSA) component names: what English pages show. */
   recallComponentsEn: string[];
-  knownIssues: { slug: string; title: string }[];
+  knownIssues: { slug: string; title: string; titleRu?: string }[];
   hpRange: [number, number] | null;
   bestFuel: { slug: string; lPer100: number } | null;
   biggestCargo: { slug: string; liters: number } | null;
@@ -96,6 +99,7 @@ export async function getMakeStats(make: CarMake): Promise<MakeStats> {
   const fuel = specs.filter((x) => x.s.fuelBest).sort((a, b) => a.s.fuelBest! - b.s.fuelBest!)[0];
   const cargo = specs.filter((x) => x.s.cargoMax).sort((a, b) => b.s.cargoMax! - a.s.cargoMax!)[0];
 
+  const ru = await getRuMap(() => knownIssues.slice(0, 3).map((k) => k.title));
   return {
     hpRange: hps.length && allHpMins.length ? [Math.min(...allHpMins), Math.max(...hps)] : null,
     bestFuel: fuel ? { slug: fuel.slug, lPer100: fuel.s.fuelBest! } : null,
@@ -115,13 +119,14 @@ export async function getMakeStats(make: CarMake): Promise<MakeStats> {
     recallTopModels: [...recallByModel.entries()].map(([slug, count]) => ({ slug, count })).sort((a, b) => b.count - a.count).slice(0, 3),
     recallComponents: [...compCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c]) => c),
     recallComponentsEn: [...compCountEn.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c]) => c),
-    knownIssues: knownIssues.slice(0, 3),
+    knownIssues: knownIssues.slice(0, 3).map((k) => ({ ...k, titleRu: ru?.get(k.title) })),
   };
 }
 
 /** Plain-text paragraphs (no markup) - rendered by the make page. */
-export function buildMakeIntro(make: CarMake, st: MakeStats, locale: 'he' | 'en'): string[] {
-  const en = locale === 'en';
+export function buildMakeIntro(make: CarMake, st: MakeStats, locale: Locale): string[] {
+  const tr = trFor(locale);
+  const en = locale !== 'he';
   const name = (slug: string) => {
     const m = make.models.find((x) => x.slug === slug);
     return m ? (en ? `${make.nameEn} ${m.nameEn}` : `${make.nameHe} ${m.nameHe}`) : slug;
@@ -129,16 +134,16 @@ export function buildMakeIntro(make: CarMake, st: MakeStats, locale: 'he' | 'en'
   // Hebrew one-letter prefix: attached to Hebrew words, hyphenated before Latin text or digits
   const hp = (prefix: string, s: string) => (/^[\u0590-\u05FF]/.test(s) ? `${prefix}${s}` : `${prefix}-${s}`);
   const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : en
-    ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`
+    ? tr`${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`
     : `${xs.slice(0, -1).join(', ')} ${hp('ו', xs[xs.length - 1])}`);
   const mk = en ? make.nameEn : make.nameHe;
   const out: string[] = [];
 
   // 1. Coverage
   const cats = st.categories.map((c) => `${c.count} ${getCategoryLabel(c.cat as never, locale)}`);
-  const years = st.yearMin && st.yearMax ? (en ? `, model years ${st.yearMin}–${st.yearMax}` : `, משנתון ${st.yearMin} ועד ${st.yearMax}`) : '';
+  const years = st.yearMin && st.yearMax ? (en ? tr`, model years ${st.yearMin}–${st.yearMax}` : `, משנתון ${st.yearMin} ועד ${st.yearMax}`) : '';
   out.push(en
-    ? `CarIssues covers ${make.models.length} ${make.nameEn} models (${list(cats)})${years}. Each model page brings together owner reviews, common problems, safety recalls and specifications.`
+    ? tr`CarIssues covers ${make.models.length} ${make.nameEn} models (${list(cats)})${years}. Each model page brings together owner reviews, common problems, safety recalls and specifications.`
     : `ב-CarIssues יש מידע על ${make.models.length} דגמים של ${make.nameHe} (${make.nameEn}) - ${list(cats)}${years}. בכל דף דגם מרוכזים ביקורות בעלים, בעיות נפוצות, ריקולים ומפרט.`);
 
   // 1b. Models by body type
@@ -146,29 +151,29 @@ export function buildMakeIntro(make: CarMake, st: MakeStats, locale: 'he' | 'en'
     const names = make.models.filter((m) => m.category === c.cat).map((m) => (en ? m.nameEn : m.nameHe));
     return `${getCategoryLabel(c.cat as never, locale)}: ${names.join(', ')}`;
   });
-  if (byCat.length) out.push(en ? `Models by body type - ${byCat.join('; ')}.` : `הדגמים לפי סוג מרכב - ${byCat.join('; ')}.`);
+  if (byCat.length) out.push(en ? tr`Models by body type - ${byCat.join('; ')}.` : `הדגמים לפי סוג מרכב - ${byCat.join('; ')}.`);
 
   // Specs across the range
   const specParts: string[] = [];
-  if (st.hpRange && st.hpRange[0] !== st.hpRange[1]) specParts.push(en ? `power ranges from ${st.hpRange[0]} to ${st.hpRange[1]} hp` : `ההספק נע בין ${st.hpRange[0]} ל-${st.hpRange[1]} כ"ס`);
-  if (st.bestFuel) specParts.push(en ? `the most fuel-efficient is the ${name(st.bestFuel.slug)} (up to ${kmPerL(st.bestFuel.lPer100)} km/L, manufacturer figure)` : `הדגם החסכוני ביותר בדלק הוא ${name(st.bestFuel.slug)} (עד ${kmPerL(st.bestFuel.lPer100)} ק"מ לליטר לפי נתון היצרן)`);
-  if (st.biggestCargo) specParts.push(en ? `the biggest boot is in the ${name(st.biggestCargo.slug)} (${st.biggestCargo.liters} L)` : `תא המטען הגדול ביותר הוא של ${name(st.biggestCargo.slug)} (${st.biggestCargo.liters} ליטר)`);
-  if (specParts.length) out.push(en ? `In the trim specs on file, ${list(specParts)}.` : `לפי נתוני המפרט באתר, ${list(specParts)}.`);
+  if (st.hpRange && st.hpRange[0] !== st.hpRange[1]) specParts.push(en ? tr`power ranges from ${st.hpRange[0]} to ${st.hpRange[1]} hp` : `ההספק נע בין ${st.hpRange[0]} ל-${st.hpRange[1]} כ"ס`);
+  if (st.bestFuel) specParts.push(en ? tr`the most fuel-efficient is the ${name(st.bestFuel.slug)} (up to ${kmPerL(st.bestFuel.lPer100)} km/L, manufacturer figure)` : `הדגם החסכוני ביותר בדלק הוא ${name(st.bestFuel.slug)} (עד ${kmPerL(st.bestFuel.lPer100)} ק"מ לליטר לפי נתון היצרן)`);
+  if (st.biggestCargo) specParts.push(en ? tr`the biggest boot is in the ${name(st.biggestCargo.slug)} (${st.biggestCargo.liters} L)` : `תא המטען הגדול ביותר הוא של ${name(st.biggestCargo.slug)} (${st.biggestCargo.liters} ליטר)`);
+  if (specParts.length) out.push(en ? tr`In the trim specs on file, ${list(specParts)}.` : `לפי נתוני המפרט באתר, ${list(specParts)}.`);
 
   // 3. Owner reviews (best / worst) - only real reviews
   if (st.rated.length >= 2) {
     const best = st.rated[0], worst = st.rated[st.rated.length - 1];
     out.push(en
-      ? `Across ${st.reviewTotal} owner reviews on CarIssues, the best-rated ${make.nameEn} is the ${name(best.slug)} (${best.avg.toFixed(1)}/5 from ${best.count}) and the lowest-rated the ${name(worst.slug)} (${worst.avg.toFixed(1)}/5 from ${worst.count}).`
+      ? tr`Across ${st.reviewTotal} owner reviews on CarIssues, the best-rated ${make.nameEn} is the ${name(best.slug)} (${best.avg.toFixed(1)}/5 from ${best.count}) and the lowest-rated the ${name(worst.slug)} (${worst.avg.toFixed(1)}/5 from ${worst.count}).`
       : `מתוך ${st.reviewTotal} ביקורות בעלים באתר, הדגם עם הדירוג הגבוה ביותר הוא ${name(best.slug)} (${best.avg.toFixed(1)} מתוך 5, ${best.count === 1 ? 'ביקורת אחת' : `${best.count} ביקורות`}) והנמוך ביותר ${name(worst.slug)} (${worst.avg.toFixed(1)} מתוך 5, ${worst.count === 1 ? 'ביקורת אחת' : `${worst.count} ביקורות`}).`);
   } else if (st.rated.length === 1) {
     const r = st.rated[0];
     out.push(en
-      ? `So far owners have reviewed only the ${name(r.slug)} on CarIssues (${r.avg.toFixed(1)}/5 from ${r.count}). Own a ${make.nameEn}? Your review helps other buyers.`
+      ? tr`So far owners have reviewed only the ${name(r.slug)} on CarIssues (${r.avg.toFixed(1)}/5 from ${r.count}). Own a ${make.nameEn}? Your review helps other buyers.`
       : `בינתיים יש באתר ביקורות בעלים רק על ${name(r.slug)} (${r.avg.toFixed(1)} מתוך 5). יש לכם ${make.nameHe}? ביקורת שלכם תעזור לקונים אחרים.`);
   } else {
     out.push(en
-      ? `There are no owner reviews for ${make.nameEn} models on CarIssues yet - own one? Be the first to review it.`
+      ? tr`There are no owner reviews for ${make.nameEn} models on CarIssues yet - own one? Be the first to review it.`
       : `עדיין אין באתר ביקורות בעלים על דגמי ${make.nameHe} - יש לכם אחד? היו הראשונים לכתוב ביקורת.`);
   }
 
@@ -176,7 +181,7 @@ export function buildMakeIntro(make: CarMake, st: MakeStats, locale: 'he' | 'en'
   if (st.aiScores.length >= 2) {
     const best = st.aiScores[0], worst = st.aiScores[st.aiScores.length - 1];
     out.push(en
-      ? `In our AI summaries (not owner ratings), the highest-scoring ${make.nameEn} is the ${name(best.slug)} (${best.score.toFixed(1)}/10) and the lowest the ${name(worst.slug)} (${worst.score.toFixed(1)}/10).`
+      ? tr`In our AI summaries (not owner ratings), the highest-scoring ${make.nameEn} is the ${name(best.slug)} (${best.score.toFixed(1)}/10) and the lowest the ${name(worst.slug)} (${worst.score.toFixed(1)}/10).`
       : `בסיכומי ה-AI שלנו (לא דירוג בעלים), הציון הגבוה ביותר שייך ${hp('ל', name(best.slug))} (${best.score.toFixed(1)} מתוך 10) והנמוך ביותר ${hp('ל', name(worst.slug))} (${worst.score.toFixed(1)} מתוך 10).`);
   }
 
@@ -184,19 +189,19 @@ export function buildMakeIntro(make: CarMake, st: MakeStats, locale: 'he' | 'en'
   if (st.recallTotal > 0) {
     const top = st.recallTopModels.map((m) => (en ? `${name(m.slug)} (${m.count})` : `${name(m.slug)} (${m.count})`));
     const comps = en
-      ? (st.recallComponentsEn.length ? ` The components recalled most often: ${list(st.recallComponentsEn)}.` : '')
+      ? (st.recallComponentsEn.length ? tr` The components recalled most often: ${list(st.recallComponentsEn)}.` : '')
       : (st.recallComponents.length ? ` הרכיבים שחוזרים הכי הרבה בקריאות: ${list(st.recallComponents)}.` : '');
     out.push(en
-      ? `US recall records show ${st.recallTotal} recalls for the ${make.nameEn} models covered here; the most recalled are ${list(top)}.${comps}`
+      ? tr`US recall records show ${st.recallTotal} recalls for the ${make.nameEn} models covered here; the most recalled are ${list(top)}.${comps}`
       : `במאגר הריקולים בארה"ב מתועדות ${st.recallTotal} קריאות ריקול לדגמי ${make.nameHe} שבאתר; הכי הרבה קריאות היו ${hp('ל', list(top))}.${comps}`);
   }
   if (st.knownIssues.length > 0) {
     // Hebrew site: use the reviewed translations; mark "(באנגלית)" only if some title has none
     const heTitles = st.knownIssues.map((k) => staticHebrewTitle(k.title));
     const allTranslated = heTitles.every(Boolean);
-    const items = st.knownIssues.map((k, i) => `${name(k.slug)}: ${en ? k.title : (heTitles[i] ?? k.title)}`);
+    const items = st.knownIssues.map((k, i) => `${name(k.slug)}: ${en ? (k.titleRu ?? k.title) : (heTitles[i] ?? k.title)}`);
     out.push(en
-      ? `Most-reported owner complaints on CarComplaints.com include ${list(items)}.`
+      ? tr`Most-reported owner complaints on CarComplaints.com include ${list(items)}.`
       : `בין התלונות הנפוצות של בעלי ${mk} באתר CarComplaints.com${allTranslated ? '' : ' (חלקן באנגלית)'}: ${list(items)}.`);
   }
   return out;

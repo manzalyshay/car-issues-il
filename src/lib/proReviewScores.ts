@@ -3,6 +3,7 @@
  * each normalised to a score out of 10.
  */
 import { dbAll } from './db';
+import { getRuMap } from './textTranslations';
 import type { ProReviewScoreSet } from './proReviewScoreLabels';
 import { scoreSetsForPageYear, headlineTestScoreAvg } from './proReviewScoreLabels';
 
@@ -39,9 +40,10 @@ export async function getExternalScores(makeSlug: string, modelSlug: string, isE
     makeSlug, modelSlug,
   ).catch(() => []);
 
+  const ru = await getRuMap(() => rows.map(r => r.generation_en));
   return rows.map(r => ({
     score: r.score,
-    generation: (isEn ? r.generation_en : r.generation) ?? r.generation,
+    generation: (isEn ? (ru?.get(r.generation_en ?? '') ?? r.generation_en) : r.generation) ?? r.generation,
     years: r.years,
     sources: parseJson<Record<string, unknown>[]>(r.sources, []).map(s => ({
       site: String(s.site ?? ''),
@@ -115,7 +117,7 @@ export async function getProReviewScoreSets(makeSlug: string, modelSlug: string)
     makeSlug, modelSlug,
   ).catch(() => []);
 
-  return rows.map(r => ({
+  const sets = rows.map(r => ({
     scoreKey: r.score_key,
     setIndex: r.set_index,
     score: r.score,
@@ -145,4 +147,20 @@ export async function getProReviewScoreSets(makeSlug: string, modelSlug: string)
       evidence: typeof s.evidence === 'string' ? s.evidence : undefined,
     })).filter(s => s.site),
   })).filter(r => r.sources.length > 0);
+
+  // On Russian pages the English fields carry the Russian text (English where untranslated).
+  const ru = await getRuMap(() => sets.flatMap(s => [
+    s.generationEn, ...s.powertrainsEn, ...s.caveatsEn, ...s.testedVariantsEn, ...s.notApplicableEn, ...s.sources.map(x => x.noteEn),
+  ]));
+  if (!ru) return sets;
+  const t = <T extends string | null | undefined>(x: T): T => ((x && ru.get(x)) || x) as T;
+  return sets.map(s => ({
+    ...s,
+    generationEn: t(s.generationEn),
+    powertrainsEn: s.powertrainsEn.map(t),
+    caveatsEn: s.caveatsEn.map(t),
+    testedVariantsEn: s.testedVariantsEn.map(t),
+    notApplicableEn: s.notApplicableEn.map(t),
+    sources: s.sources.map(x => ({ ...x, noteEn: t(x.noteEn) })),
+  }));
 }

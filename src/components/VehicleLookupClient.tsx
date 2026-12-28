@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import type { ModelInfo } from '@/lib/modelInfo';
 import { plateClickEvent, trackEvent } from '@/lib/analytics';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import type { Vehicle } from '@/lib/vehicleLookup';
 import { detectCountry, westernDigits } from '@/lib/vehicleLookup';
 import { COLOR_EN, FUEL_EN, ORIGIN_EN, translateValue, normalizeOwnership } from '@/lib/vehicleLookupLabels';
@@ -135,16 +135,16 @@ const RU_LABELS = {
   wasCommercial: 'Ранее использовался в коммерческих целях', currentOwnership: 'Сейчас',
   detailsFree: 'Израиль • бесплатная проверка',
   recallsChip: 'Проверьте отзывные кампании модели', modelImageCaption: 'Фото для иллюстрации',
-  fullModelPage: 'Полная страница модели (на иврите) →', fuelHybridSuffix: 'гибрид',
+  fullModelPage: 'Полная страница модели →', fuelHybridSuffix: 'гибрид',
   whatToKnow: 'Что нужно знать об этой модели', whatToKnowSub: 'Перед покупкой: что сообщают владельцы и сервисы (часть данных на английском)',
-  commonProblems: 'Типичные проблемы', mostReported: 'Чаще всего', allProblems: 'Все проблемы (на иврите) →',
-  recallsForModel: 'Отзывные кампании модели', recallsCount: 'кампаний', noRecalls: 'Отзывных кампаний для этой модели нет', recallsDetails: 'Подробнее (на иврите) →',
-  repairCosts: 'Стоимость ремонта', repairCostsSub: 'Ежегодное ТО и типичный ремонт', repairCostsLink: 'Цены на ремонт (на иврите) →',
-  recentReviews: 'Свежие отзывы владельцев', allReviewsLink: 'Все отзывы (на иврите) →', writeReview: 'У вас такая машина? Напишите отзыв (на иврите)',
+  commonProblems: 'Типичные проблемы', mostReported: 'Чаще всего', allProblems: 'Все проблемы →',
+  recallsForModel: 'Отзывные кампании модели', recallsCount: 'кампаний', noRecalls: 'Отзывных кампаний для этой модели нет', recallsDetails: 'Подробнее →',
+  repairCosts: 'Стоимость ремонта', repairCostsSub: 'Ежегодное ТО и типичный ремонт', repairCostsLink: 'Цены на ремонт →',
+  recentReviews: 'Свежие отзывы владельцев', allReviewsLink: 'Все отзывы →', writeReview: 'У вас такая машина? Напишите отзыв',
   fullRegistry: 'Все регистрационные данные', manufacturer: 'Производитель', model: 'Модель', year: 'Год выпуска', frame: 'Шасси',
   reliabilityScore: 'Оценка модели', notEnoughData: 'Мало данных', noSources: 'Нет подходящих тестов для этого года/модели', ownersReportMostly: 'Владельцы чаще всего сообщают:',
   compareSimilar: 'Сравнить с похожими моделями', comparison: 'Сравнение',
-  consideringBuying: 'Думаете купить этот автомобиль?', consideringBuyingDesc: 'Список проверок при покупке подержанного авто: что проверить в гараже до сделки.', checklistLink: 'Список проверок (на иврите) →',
+  consideringBuying: 'Думаете купить этот автомобиль?', consideringBuyingDesc: 'Список проверок при покупке подержанного авто: что проверить в гараже до сделки.', checklistLink: 'Список проверок →',
 };
 
 // ── Main component ─────────────────────────────────────────────────────────
@@ -632,7 +632,7 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                             <span style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--accent-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>🏷️</span>
                             <span style={{ fontSize: 17, fontWeight: 700 }}>Цена нового автомобиля</span>
                             <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>{`от ₪${modelInfo.priceMin.toLocaleString('ru-RU')} по прайс-листу импортёра`}</span>
-                            <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)', marginTop: 'auto' }}>Прайс-лист комплектаций (на иврите) →</span>
+                            <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)', marginTop: 'auto' }}>Прайс-лист комплектаций →</span>
                           </Link>
                         )}
                         {isHe && modelInfo.priceMin != null && (

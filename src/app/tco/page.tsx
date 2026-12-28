@@ -1,3 +1,4 @@
+import { getTr } from '@/lib/tr';
 import type { Metadata } from 'next';
 import TcoCalculator from './TcoCalculator';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
@@ -5,16 +6,17 @@ import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 export const revalidate = 3600; // cache 1 hour
 
 export async function generateMetadata(): Promise<Metadata> {
+  const tr = await getTr();
   const locale = await getHostLocale();
   const base = getBaseUrl(locale);
-  return locale === 'en' ? {
-    title: 'Car Ownership Cost Calculator',
-    description: 'Calculate your real annual car ownership cost: fuel, insurance, maintenance, depreciation and registration.',
-    alternates: { canonical: `${base}/tco`, languages: { he: 'https://carissues.co.il/tco', en: 'https://en.carissues.co.il/tco', 'x-default': 'https://en.carissues.co.il/tco' } },
+  return locale !== 'he' ? {
+    title: tr('Car Ownership Cost Calculator'),
+    description: tr('Calculate your real annual car ownership cost: fuel, insurance, maintenance, depreciation and registration.'),
+    alternates: { canonical: `${base}/tco`, languages: { he: 'https://carissues.co.il/tco', 'ru-IL': 'https://carissues.co.il/ru/tco', en: 'https://en.carissues.co.il/tco', 'x-default': 'https://en.carissues.co.il/tco' } },
   } : {
     title: 'מחשבון עלות בעלות על רכב',
     description: 'כמה עולה להחזיק רכב בישראל לשנה? חשב דלק, ביטוח, טיפולים, פחת ורישוי - עלות החזקה מלאה לכל דגם.',
-    alternates: { canonical: `${base}/tco`, languages: { he: 'https://carissues.co.il/tco', en: 'https://en.carissues.co.il/tco', 'x-default': 'https://en.carissues.co.il/tco' } },
+    alternates: { canonical: `${base}/tco`, languages: { he: 'https://carissues.co.il/tco', 'ru-IL': 'https://carissues.co.il/ru/tco', en: 'https://en.carissues.co.il/tco', 'x-default': 'https://en.carissues.co.il/tco' } },
   };
 }
 

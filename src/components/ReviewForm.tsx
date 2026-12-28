@@ -54,7 +54,7 @@ function newSubmitKey(): string {
 
 export default function ReviewForm({ makeSlug, modelSlug, year: yearProp, years, trims, trimsByYear, initialRating, onSuccess }: Props) {
   const { user } = useAuth();
-  const { t, locale } = useLocale();
+  const { tr, t, locale } = useLocale();
   const rf = t.reviewForm;
 
   const [authorName, setAuthorName] = useState('');
@@ -173,7 +173,7 @@ export default function ReviewForm({ makeSlug, modelSlug, year: yearProp, years,
         }),
       });
 
-      if (!resp.ok) throw new Error(locale === 'en' ? 'Error saving review' : 'שגיאה בשמירת הביקורת');
+      if (!resp.ok) throw new Error(locale !== 'he' ? tr('Error saving review') : 'שגיאה בשמירת הביקורת');
       const data = await resp.json();
       submitKey.current = ''; // the next review from this form is a new submission
       setSuccess(true);
@@ -183,7 +183,7 @@ export default function ReviewForm({ makeSlug, modelSlug, year: yearProp, years,
       setRating(5); setCategory('general'); setImages([]);
       if (!yearProp) setSelectedYear('');
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : (locale === 'en' ? 'Unknown error' : 'שגיאה לא ידועה'));
+      setError(err instanceof Error ? err.message : (locale !== 'he' ? tr('Unknown error') : 'שגיאה לא ידועה'));
       // Turnstile tokens are single-use: get a fresh one so the retry isn't rejected.
       if (captchaWidgetId.current && window.turnstile) {
         captchaToken.current = '';

@@ -1,4 +1,5 @@
 'use client';
+import { useLocale } from '@/lib/localeContext';
 import { useState, useEffect } from 'react';
 
 interface FuelEntry {
@@ -18,6 +19,7 @@ interface Props {
 const PAGE_SIZE = 5; // cars on each side of current
 
 export default function FuelComparisonChart({ makeSlug, modelSlug, isEn }: Props) {
+  const { tr } = useLocale();
   const [data, setData] = useState<FuelEntry[]>([]);
   const [electric, setElectric] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -32,7 +34,7 @@ export default function FuelComparisonChart({ makeSlug, modelSlug, isEn }: Props
 
   if (loading) return (
     <div style={{ background: '#fff', border: '1px solid #e3e8ee', borderRadius: 14, padding: '20px', minHeight: 120, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <span style={{ color: '#aaa', fontSize: 13 }}>{isEn ? 'Loading…' : 'טוען…'}</span>
+      <span style={{ color: '#aaa', fontSize: 13 }}>{isEn ? tr('Loading…') : 'טוען…'}</span>
     </div>
   );
   if (!data.length) return null;
@@ -53,8 +55,8 @@ export default function FuelComparisonChart({ makeSlug, modelSlug, isEn }: Props
   const display = (v: number) => (electric ? v : 100 / v);
   const maxVal = Math.max(...data.map(d => display(d.fuel)));
   const unit = electric
-    ? (isEn ? 'kWh/100km' : 'קוט״ש/100 ק"מ')
-    : (isEn ? 'km/L' : 'ק"מ לליטר');
+    ? (isEn ? tr('kWh/100km') : 'קוט״ש/100 ק"מ')
+    : (isEn ? tr('km/L') : 'ק"מ לליטר');
 
   const canUp = start > 0;
   const canDown = end < total;
@@ -79,11 +81,11 @@ export default function FuelComparisonChart({ makeSlug, modelSlug, isEn }: Props
       <div style={{ padding: '12px 16px 10px', background: '#f8fafc', borderBottom: '1px solid #e3e8ee', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <span style={{ fontSize: 13, fontWeight: 700, color: '#1c2733' }}>
           {electric
-            ? (isEn ? 'Energy use vs. Category' : 'צריכת חשמל לעומת קטגוריה')
-            : (isEn ? 'Fuel economy vs. Category' : 'צריכת דלק לעומת קטגוריה')}
+            ? (isEn ? tr('Energy use vs. Category') : 'צריכת חשמל לעומת קטגוריה')
+            : (isEn ? tr('Fuel economy vs. Category') : 'צריכת דלק לעומת קטגוריה')}
         </span>
         <span style={{ fontSize: 11, color: '#8595a6' }}>
-          {isEn ? `#${rank} of ${total} · ${unit}` : `דירוג ${rank} מתוך ${total} · ${unit}`}
+          {isEn ? tr`#${rank} of ${total} · ${unit}` : `דירוג ${rank} מתוך ${total} · ${unit}`}
         </span>
       </div>
 
@@ -119,11 +121,11 @@ export default function FuelComparisonChart({ makeSlug, modelSlug, isEn }: Props
 
       {/* Navigation arrows */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '6px 16px 12px' }}>
-        {btn(() => setOffset(o => o - PAGE_SIZE), !canUp, isEn ? '↑ Better' : '↑ חסכוניים יותר')}
+        {btn(() => setOffset(o => o - PAGE_SIZE), !canUp, isEn ? tr('↑ Better') : '↑ חסכוניים יותר')}
         <span style={{ fontSize: 11, color: '#8595a6' }}>
           {start + 1}–{end} / {total}
         </span>
-        {btn(() => setOffset(o => o + PAGE_SIZE), !canDown, isEn ? '↓ Worse' : '↓ פחות חסכוניים')}
+        {btn(() => setOffset(o => o + PAGE_SIZE), !canDown, isEn ? tr('↓ Worse') : '↓ פחות חסכוניים')}
       </div>
     </div>
   );

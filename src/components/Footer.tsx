@@ -1,9 +1,10 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
+import PlainLink from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLocale } from '@/lib/localeContext';
-import { pick } from '@/lib/i18n';
+import { pick, localHref } from '@/lib/i18n';
 import { rememberLanguageOnClick } from '@/lib/languageSwitch';
 
 
@@ -65,30 +66,40 @@ export default function Footer() {
   const isEn = locale === 'en';
   const isRu = locale === 'ru';
 
-  // The Russian site links its own pages (/ru URLs) and labels the Hebrew-only ones.
+  // The page's path without the /ru prefix: the language links point to the same page.
+  const pathname = usePathname().replace(/^\/ru(?=\/|$)/, '') || '/';
+
   const ruCols = [
     {
-      head: 'На русском',
+      head: 'Каталог',
       links: [
-        { href: '/ru', label: 'Главная' },
-        { href: '/ru/vehicle-lookup', label: 'Проверка авто по номеру' },
-        { href: '/ru#compare', label: 'Сравнение автомобилей' },
+        { href: '/cars',             label: 'Все марки' },
+        { href: '/rankings',         label: 'Рейтинги моделей' },
+        { href: '/cars/compare',     label: 'Сравнения' },
+        { href: '/israel-car-stats', label: 'Статистика автопарка Израиля' },
       ],
     },
     {
-      head: 'На иврите',
+      head: 'Инструменты',
       links: [
-        { href: '/cars', label: 'Все марки и модели' },
-        { href: '/rankings', label: 'Рейтинги моделей' },
-        { href: '/repairs', label: 'Стоимость ремонта' },
+        { href: '/vehicle-lookup',     label: 'Проверка авто по номеру' },
+        { href: '/recall-check',       label: 'Проверка отзывных кампаний по номеру' },
+        { href: '/tco',                label: 'Калькулятор стоимости владения' },
+        { href: '/checklist',          label: 'Чек-лист покупки' },
+        { href: '/repairs',            label: 'Стоимость ремонта' },
+        { href: '/motorcycles',        label: 'Мотоциклы и скутеры' },
+        { href: '/motorcycle-check',   label: 'Проверка мотоцикла по номеру' },
+        { href: '/disabled-tag-check', label: 'Проверка знака инвалида' },
       ],
     },
     {
       head: 'Информация',
       links: [
-        { href: '/privacy', label: `${t.footer.links.find((l) => l.href === '/privacy')?.label ?? 'Конфиденциальность'} (на иврите)` },
-        { href: '/terms', label: `${t.footer.links.find((l) => l.href === '/terms')?.label ?? 'Условия'} (на иврите)` },
-        { href: '/contact', label: `${t.footer.links.find((l) => l.href === '/contact')?.label ?? 'Контакты'} (на иврите)` },
+        { href: '/about',         label: 'О сайте' },
+        { href: '/privacy',       label: 'Политика конфиденциальности' },
+        { href: '/accessibility', label: 'Доступность' },
+        { href: '/news',          label: 'Новости' },
+        { href: '/contact',       label: 'Контакты' },
       ],
     },
   ];
@@ -151,16 +162,16 @@ export default function Footer() {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {isRu ? (
               <>
-                <Link href="/" lang="he" hrefLang="he" className="lang-switch-dark" style={pillStyle}>עברית</Link>
-                <a href="https://en.carissues.co.il" lang="en" hrefLang="en" className="lang-switch-dark" style={pillStyle}>🌐 EN</a>
+                <PlainLink href={pathname} lang="he" hrefLang="he" className="lang-switch-dark" style={pillStyle}>עברית</PlainLink>
+                <a href={`https://en.carissues.co.il${pathname}`} lang="en" hrefLang="en" className="lang-switch-dark" style={pillStyle}>🌐 EN</a>
               </>
             ) : <LangSwitch isEn={isEn} />}
-            {/* Russian pilot pages exist on the Hebrew site only */}
+            {/* The Russian site lives under /ru on this domain; the link opens the same page */}
             {locale === 'he' && (
-              <Link href="/ru" lang="ru" hrefLang="ru" className="lang-switch-dark" style={{
+              <PlainLink href={localHref('ru', pathname)} rel={/^\/vehicle-lookup\/./.test(pathname) ? 'nofollow' : undefined} lang="ru" hrefLang="ru" className="lang-switch-dark" style={{
                 display: 'inline-flex', alignItems: 'center', fontSize: '0.75rem', fontWeight: 700, color: '#93a5c0',
                 textDecoration: 'none', border: '1.5px solid rgba(255,255,255,.2)', borderRadius: 8, padding: '5px 12px',
-              }}>Русский</Link>
+              }}>Русский</PlainLink>
             )}
           </div>
         </div>
@@ -172,7 +183,7 @@ export default function Footer() {
               <div style={{ color: '#fff', fontWeight: 700, fontSize: 13.5, marginBottom: 10 }}>{col.head}</div>
               <div style={{ display: 'grid', gap: 7, fontSize: 13.5 }}>
                 {col.links.map(l => (
-                  <Link key={l.href} href={l.href} hrefLang={isRu && !l.href.startsWith('/ru') ? 'he' : undefined} className="footer-link" style={{ color: '#93a5c0', textDecoration: 'none' }}>
+                  <Link key={l.href} href={l.href} className="footer-link" style={{ color: '#93a5c0', textDecoration: 'none' }}>
                     {l.label}
                   </Link>
                 ))}

@@ -1,21 +1,14 @@
 'use client';
+import type { Review } from '@/data/reviews';
+import type { Locale } from '@/lib/translations';
+import { useLocale } from '@/lib/localeContext';
 import { useState, useEffect } from 'react';
 
-interface Review {
-  id: string;
-  rating: number;
-  title: string | null;
-  body: string | null;
-  title_en?: string | null;
-  body_en?: string | null;
-  owner_years?: number | null;
-  created_at?: string | null;
-}
 
 interface Props {
   make1: string; model1: string; name1: string;
   make2: string; model2: string; name2: string;
-  locale: 'he' | 'en';
+  locale: Locale;
 }
 
 function Stars({ rating }: { rating: number }) {
@@ -26,11 +19,12 @@ function Stars({ rating }: { rating: number }) {
   );
 }
 
-function ReviewCard({ review, locale }: { review: Review; locale: 'he' | 'en' }) {
-  const isEn = locale === 'en';
+function ReviewCard({ review, locale }: { review: Review; locale: Locale }) {
+  const { tr } = useLocale();
+  const isEn = locale !== 'he';
   // Never show Hebrew text on English site - only show review if translated
-  const title = isEn ? (review.title_en || null) : review.title;
-  const body  = isEn ? (review.body_en  || null) : review.body;
+  const title = isEn ? (review.titleEn || null) : review.title;
+  const body  = isEn ? (review.bodyEn  || null) : review.body;
   if (!body) return null;
   return (
     <div style={{
@@ -48,19 +42,25 @@ function ReviewCard({ review, locale }: { review: Review; locale: 'he' | 'en' })
       }}>
         {body}
       </p>
+      {review.translatedFrom && (
+        <span style={{ display: 'inline-block', marginTop: 6, fontSize: '0.68rem', fontWeight: 700, color: '#b45309' }}>
+          🌐 {isEn ? tr('Translated') : 'תורגם מרוסית'}
+        </span>
+      )}
     </div>
   );
 }
 
 export default function ReviewsCompare({ make1, model1, name1, make2, model2, name2, locale }: Props) {
+  const { tr } = useLocale();
   const [reviews1, setReviews1] = useState<Review[]>([]);
   const [reviews2, setReviews2] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     Promise.all([
-      fetch(`/api/reviews?makeSlug=${make1}&modelSlug=${model1}`).then(r => r.json()).then((d: { reviews?: Review[] }) => (d.reviews ?? []).slice(0, 2)).catch(() => []),
-      fetch(`/api/reviews?makeSlug=${make2}&modelSlug=${model2}`).then(r => r.json()).then((d: { reviews?: Review[] }) => (d.reviews ?? []).slice(0, 2)).catch(() => []),
+      fetch(`/api/reviews?makeSlug=${make1}&modelSlug=${model1}${locale === 'ru' ? '&lang=ru' : ''}`).then(r => r.json()).then((d: { reviews?: Review[] }) => (d.reviews ?? []).slice(0, 2)).catch(() => []),
+      fetch(`/api/reviews?makeSlug=${make2}&modelSlug=${model2}${locale === 'ru' ? '&lang=ru' : ''}`).then(r => r.json()).then((d: { reviews?: Review[] }) => (d.reviews ?? []).slice(0, 2)).catch(() => []),
     ]).then(([r1, r2]) => {
       setReviews1(r1);
       setReviews2(r2);
@@ -78,7 +78,7 @@ export default function ReviewsCompare({ make1, model1, name1, make2, model2, na
       <div style={{ padding: '14px 20px', background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)', display: 'flex', alignItems: 'center', gap: 10 }}>
         <span style={{ fontSize: '1.1rem' }}>💬</span>
         <h2 style={{ margin: 0, color: '#f1f5f9', fontWeight: 800, fontSize: '1rem' }}>
-          {isHe ? 'ביקורות בעלי רכב' : 'Owner Reviews'}
+          {isHe ? 'ביקורות בעלי רכב' : tr('Owner Reviews')}
         </h2>
       </div>
 
@@ -92,7 +92,7 @@ export default function ReviewsCompare({ make1, model1, name1, make2, model2, na
               <div style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--text)', marginBottom: 10 }}>{name}</div>
               {reviews.length === 0 ? (
                 <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
-                  {isHe ? 'אין ביקורות עדיין' : 'No reviews yet'}
+                  {isHe ? 'אין ביקורות עדיין' : tr('No reviews yet')}
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

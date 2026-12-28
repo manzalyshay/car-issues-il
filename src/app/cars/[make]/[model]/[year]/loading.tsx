@@ -1,7 +1,9 @@
+import { getTr } from '@/lib/tr';
 import CarRepairLoader from '@/components/CarRepairLoader';
 import { getHostLocale } from '@/lib/hostLocale';
 
 export default async function Loading() {
+  const tr = await getTr();
   const locale = await getHostLocale();
   return (
     <div style={{ padding: '48px 0 80px' }}>
@@ -14,7 +16,7 @@ export default async function Loading() {
         </div>
 
         {/* Car repair animation - main focus for year pages */}
-        <CarRepairLoader text={locale === 'en' ? 'Loading reviews and data' : 'טוען ביקורות ונתונים'} />
+        <CarRepairLoader text={locale !== 'he' ? tr('Loading reviews and data') : 'טוען ביקורות ונתונים'} />
 
         {/* Score skeleton */}
         <div style={{ display: 'flex', gap: 16, justifyContent: 'center', marginTop: 24, marginBottom: 24 }}>

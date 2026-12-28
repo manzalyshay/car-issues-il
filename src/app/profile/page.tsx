@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { useAuth, displayName } from '@/lib/authContext';
 import { supabase } from '@/lib/supabase';
 import { CATEGORY_LABELS } from '@/data/reviews';
@@ -190,7 +190,7 @@ export default function ProfilePage() {
               const make = carsMap.get(review.makeSlug);
               const model = make?.models.find(m => m.slug === review.modelSlug);
               const carLabel = make && model
-                ? `${locale === 'en' ? make.nameEn : make.nameHe} ${locale === 'en' ? model.nameEn : model.nameHe} ${review.year}`
+                ? `${locale !== 'he' ? make.nameEn : make.nameHe} ${locale !== 'he' ? model.nameEn : model.nameHe} ${review.year}`
                 : `${review.makeSlug} ${review.modelSlug} ${review.year}`;
               const carHref = isMotoKey(review.makeSlug)
                 ? vehiclePath(review.makeSlug, review.modelSlug)

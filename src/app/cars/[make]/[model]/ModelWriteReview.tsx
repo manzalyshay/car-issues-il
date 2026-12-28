@@ -15,7 +15,7 @@ const STAR_LABELS_HE: Record<number, string> = { 1: 'גרוע', 2: 'לא מרו�
 const STAR_LABELS_EN: Record<number, string> = { 1: 'Poor', 2: 'Fair', 3: 'Okay', 4: 'Good', 5: 'Excellent' };
 
 export default function ModelWriteReview({ makeSlug, modelSlug, years }: Props) {
-  const { t, locale } = useLocale();
+  const { tr, t, locale } = useLocale();
   const wr = t.writeReview;
   const isHe = locale === 'he';
   const [hovered, setHovered] = useState(0);
@@ -48,7 +48,7 @@ export default function ModelWriteReview({ makeSlug, modelSlug, years }: Props) 
   }
 
   const displayRating = hovered || selectedRating || 0;
-  const starLabel = displayRating > 0 ? (isHe ? STAR_LABELS_HE[displayRating] : STAR_LABELS_EN[displayRating]) : (isHe ? 'דרגו את הרכב' : 'Rate this car');
+  const starLabel = displayRating > 0 ? (isHe ? STAR_LABELS_HE[displayRating] : tr(STAR_LABELS_EN[displayRating])) : (isHe ? 'דרגו את הרכב' : tr('Rate this car'));
 
   return (
     <div style={{ marginBottom: 32 }} id="write-review">

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import type { TrimSpec } from '@/data/cars';
 import { TRIM_FEATURES } from '@/data/cars';
 import { useLocale } from '@/lib/localeContext';
@@ -66,7 +66,8 @@ function fmtPrice(priceIls: number, locale: string, usdRate: number) {
 }
 
 export default function TrimSpecsTab({ makeSlug, modelSlug, makeNameHe, modelNameHe, makeNameEn, modelNameEn, defaultYear, safetyHe, techComfortHe, mode = 'specs' }: Props) {
-  const { t, locale } = useLocale();
+  const { tr, t, locale } = useLocale();
+  const isEn = locale !== 'he';
   const usdRate = useUsdRate();
   const ts = t.trimSpecs;
   const [allTrims, setAllTrims] = useState<TrimWithYear[] | null>(null);
@@ -94,8 +95,8 @@ export default function TrimSpecsTab({ makeSlug, modelSlug, makeNameHe, modelNam
     <div style={{ textAlign: 'center', padding: '56px 0', color: 'var(--text-muted)', fontSize: '0.9rem' }}>{ts.loading}</div>
   );
 
-  const displayMakeName = locale === 'en' ? (makeNameEn ?? makeNameHe) : makeNameHe;
-  const displayModelName = locale === 'en' ? (modelNameEn ?? modelNameHe) : modelNameHe;
+  const displayMakeName = isEn ? (makeNameEn ?? makeNameHe) : makeNameHe;
+  const displayModelName = isEn ? (modelNameEn ?? modelNameHe) : modelNameHe;
 
   const noTrims = !allTrims || allTrims.length === 0;
 
@@ -130,7 +131,7 @@ export default function TrimSpecsTab({ makeSlug, modelSlug, makeNameHe, modelNam
 
   const featureRow = (labelHe: string, key: string) => {
     const feat = TRIM_FEATURES[key as keyof typeof TRIM_FEATURES];
-    const label = locale === 'en' && feat?.labelEn ? feat.labelEn : labelHe;
+    const label = isEn && feat?.labelEn ? tr(feat.labelEn) : labelHe;
     const has = Array.isArray(trim?.features) ? trim!.features.includes(key) : false;
     return (
     <div key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
@@ -157,10 +158,10 @@ export default function TrimSpecsTab({ makeSlug, modelSlug, makeNameHe, modelNam
 
   // Tech highlight stats (from the selected trim)
   const techStats: { value: string; label: string }[] = [];
-  if (trim?.screenSize) techStats.push({ value: `${trim.screenSize}"`, label: locale === 'en' ? 'Multimedia Screen' : 'מסך מולטימדיה' });
-  if (trim?.cargoLiters) techStats.push({ value: locale === 'en' ? `${trim.cargoLiters}L` : `${trim.cargoLiters} ל׳`, label: locale === 'en' ? 'Cargo Volume' : 'נפח תא מטען' });
-  if (trim?.seatCount && trim.seatCount !== 5) techStats.push({ value: `${trim.seatCount}`, label: locale === 'en' ? 'Seats' : 'מושבים' });
-  if (trim?.engineHp) techStats.push({ value: `${trim.engineHp}`, label: locale === 'en' ? 'Horsepower' : 'כ"ס' });
+  if (trim?.screenSize) techStats.push({ value: `${trim.screenSize}"`, label: isEn ? tr('Multimedia Screen') : 'מסך מולטימדיה' });
+  if (trim?.cargoLiters) techStats.push({ value: isEn ? tr`${trim.cargoLiters}L` : `${trim.cargoLiters} ל׳`, label: isEn ? tr('Cargo Volume') : 'נפח תא מטען' });
+  if (trim?.seatCount && trim.seatCount !== 5) techStats.push({ value: `${trim.seatCount}`, label: isEn ? tr('Seats') : 'מושבים' });
+  if (trim?.engineHp) techStats.push({ value: `${trim.engineHp}`, label: isEn ? tr('Horsepower') : 'כ"ס' });
 
   const hasSafetyCard = ncap != null || (locale !== 'en' && !!safetyHe);
   const hasTechCard = techStats.length > 0 || techChecklist.length > 0 || (locale !== 'en' && !!techComfortHe);
@@ -251,10 +252,10 @@ export default function TrimSpecsTab({ makeSlug, modelSlug, makeNameHe, modelNam
                 <div style={{ width: 44, height: 44, borderRadius: 12, background: '#EAF0FD', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1F4FD1' }}>
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" /><path d="M9 12l2 2 4-4" /></svg>
                 </div>
-                <h3 style={{ margin: 0, fontSize: 22, fontWeight: 600 }}>{locale === 'en' ? 'Safety' : 'בטיחות'}</h3>
+                <h3 style={{ margin: 0, fontSize: 22, fontWeight: 600 }}>{isEn ? tr('Safety') : 'בטיחות'}</h3>
                 {ncap && (
                   <span style={{ marginInlineStart: 'auto', fontSize: 13, color: '#565D68', border: '1px solid #E3E6EB', borderRadius: 999, padding: '4px 10px' }}>
-                    {locale === 'en' ? `Crash test ${ncap.test_year}` : `מבחן התנגשות ${ncap.test_year}`}
+                    {isEn ? tr`Crash test ${ncap.test_year}` : `מבחן התנגשות ${ncap.test_year}`}
                   </span>
                 )}
               </div>
@@ -262,7 +263,7 @@ export default function TrimSpecsTab({ makeSlug, modelSlug, makeNameHe, modelNam
               {ncap && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '14px 16px', borderRadius: 12, background: '#F7F8FA' }}>
-                    <span style={{ fontSize: 16, fontWeight: 600 }}>{locale === 'en' ? 'Overall Rating' : 'דירוג כולל'}</span>
+                    <span style={{ fontSize: 16, fontWeight: 600 }}>{isEn ? tr('Overall Rating') : 'דירוג כולל'}</span>
                     <span style={{ display: 'flex', gap: 4, color: '#15181D' }}>
                       {[1,2,3,4,5].map(s => <StarIcon key={s} filled={s <= ncap.overall_stars} />)}
                     </span>
@@ -273,10 +274,10 @@ export default function TrimSpecsTab({ makeSlug, modelSlug, makeNameHe, modelNam
               {ncap && (
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 16px' }}>
                   {[
-                    { label: locale === 'en' ? 'Adult Occupant' : 'מבוגרים', val: ncap.adult_occupant_pct },
-                    { label: locale === 'en' ? 'Child Occupant' : 'ילדים', val: ncap.child_occupant_pct },
-                    { label: locale === 'en' ? 'Vulnerable Users' : 'הולכי רגל', val: ncap.vulnerable_road_users_pct },
-                    { label: locale === 'en' ? 'Safety Assist' : 'עזרי בטיחות', val: ncap.safety_assist_pct },
+                    { label: isEn ? tr('Adult Occupant') : 'מבוגרים', val: ncap.adult_occupant_pct },
+                    { label: isEn ? tr('Child Occupant') : 'ילדים', val: ncap.child_occupant_pct },
+                    { label: isEn ? tr('Vulnerable Users') : 'הולכי רגל', val: ncap.vulnerable_road_users_pct },
+                    { label: isEn ? tr('Safety Assist') : 'עזרי בטיחות', val: ncap.safety_assist_pct },
                   ].map(({ label, val }) => (
                     <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 14, padding: '6px 0' }}>
                       <span style={{ color: '#565D68' }}>{label}</span>
@@ -290,7 +291,7 @@ export default function TrimSpecsTab({ makeSlug, modelSlug, makeNameHe, modelNam
                 <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {safetyKeys.filter(k => anyHas(allTrims!, k)).map(k => {
                     const feat = TRIM_FEATURES[k];
-                    const label = locale === 'en' && feat?.labelEn ? feat.labelEn : feat.labelHe;
+                    const label = isEn && feat?.labelEn ? tr(feat.labelEn) : feat.labelHe;
                     const has = trimHasFeat(k);
                     return (
                       <li key={k} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 15, lineHeight: 1.5 }}>
@@ -319,7 +320,7 @@ export default function TrimSpecsTab({ makeSlug, modelSlug, makeNameHe, modelNam
                 <div style={{ width: 44, height: 44, borderRadius: 12, background: '#EAF0FD', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1F4FD1' }}>
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2" /><path d="M8 21h8" /><path d="M12 17v4" /></svg>
                 </div>
-                <h3 style={{ margin: 0, fontSize: 22, fontWeight: 600 }}>{locale === 'en' ? 'Tech & Comfort' : 'טכנולוגיה ונוחות'}</h3>
+                <h3 style={{ margin: 0, fontSize: 22, fontWeight: 600 }}>{isEn ? tr('Tech & Comfort') : 'טכנולוגיה ונוחות'}</h3>
               </div>
               {/* 2x2 stats grid */}
               {techStats.length > 0 && (
@@ -337,7 +338,7 @@ export default function TrimSpecsTab({ makeSlug, modelSlug, makeNameHe, modelNam
                 <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {techChecklist.slice(0, 8).map(k => {
                     const feat = TRIM_FEATURES[k];
-                    const label = locale === 'en' && feat?.labelEn ? feat.labelEn : feat.labelHe;
+                    const label = isEn && feat?.labelEn ? tr(feat.labelEn) : feat.labelHe;
                     const has = trimHasFeat(k);
                     return (
                       <li key={k} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 15, lineHeight: 1.5 }}>

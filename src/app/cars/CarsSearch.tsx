@@ -1,6 +1,7 @@
 'use client';
+import { useLocale } from '@/lib/localeContext';
 import { useState, useMemo } from 'react';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import MakeLogo from '@/components/MakeLogo';
 import type { CarMake } from '@/lib/carsDb';
 import { searchCars } from '@/lib/carSearch';
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export default function CarsSearch({ makes, isEn, modelsLabel, initialQuery = '' }: Props) {
+  const { tr } = useLocale();
   const [query, setQuery] = useState(initialQuery);
   // Bikes (Hebrew site only) are searched with the cars and link to /motorcycles
   const motoIndex = useMotoSearchIndex(isEn ? 'en' : 'he');
@@ -57,7 +59,7 @@ export default function CarsSearch({ makes, isEn, modelsLabel, initialQuery = ''
         <input
           value={query}
           onChange={e => setQuery(e.target.value)}
-          placeholder={isEn ? 'Search make or model…' : 'חיפוש יצרן או דגם…'}
+          placeholder={isEn ? tr('Search make or model…') : 'חיפוש יצרן או דגם…'}
           style={{
             flex: 1, border: 'none', background: 'transparent', outline: 'none',
             fontSize: '0.9rem', color: 'var(--text)', fontFamily: 'inherit',
@@ -75,7 +77,7 @@ export default function CarsSearch({ makes, isEn, modelsLabel, initialQuery = ''
         <div style={{ marginTop: 12 }}>
           {filtered.length === 0 ? (
             <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-              {isEn ? 'No results found.' : 'לא נמצאו תוצאות.'}
+              {isEn ? tr('No results found.') : 'לא נמצאו תוצאות.'}
             </p>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>

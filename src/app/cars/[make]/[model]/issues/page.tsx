@@ -1,3 +1,4 @@
+import { getTr } from '@/lib/tr';
 import type { Metadata } from 'next';
 import { getMakeBySlug, getModelBySlug } from '@/lib/carsDb';
 import { getExpertReviews } from '@/lib/expertReviews';
@@ -21,6 +22,7 @@ interface Props { params: Promise<{ make: string; model: string }> }
  * recall list rendered on the server.
  */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const tr = await getTr();
   const { make: makeSlug, model: modelSlug } = await params;
   const [locale, make, model] = await Promise.all([
     getHostLocale(),
@@ -28,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     getModelBySlug(makeSlug, modelSlug),
   ]);
   if (!make || !model) return {};
-  const isEn = locale === 'en';
+  const isEn = locale !== 'he';
   const base = getBaseUrl(locale);
   const url = `${base}/cars/${make.slug}/${model.slug}/issues`;
 
@@ -59,37 +61,37 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const useHeadline = headline && hasReportedFaults;
   const dataDescription = useHeadline
     ? buildHeadlineDescription(facts, headline.problems)
-    : buildIssuesDescription(facts, locale);
+    : buildIssuesDescription(facts, locale, tr);
 
   return {
     ...(thinEn ? { robots: { index: false, follow: true } } : {}),
     title: isEn
-      ? `${make.nameEn} ${model.nameEn} - Common Problems & Issues`
+      ? tr`${make.nameEn} ${model.nameEn} - Common Problems & Issues`
       : useHeadline
         ? `${make.nameHe} ${model.nameHe} - תקלות נפוצות: ${headline.title}`
       : il.total > 0
         ? `${make.nameHe} ${model.nameHe} - תקלות נפוצות, ריקולים ובעיות`
         : `${make.nameHe} ${model.nameHe} - בעיות נפוצות ותקלות`,
     description: dataDescription ?? (isEn
-      ? `What are the common problems with the ${make.nameEn} ${model.nameEn}? Recalls, reported weaknesses and owner reviews.`
+      ? tr`What are the common problems with the ${make.nameEn} ${model.nameEn}? Recalls, reported weaknesses and owner reviews.`
       : `אילו בעיות נפוצות יש ל${make.nameHe} ${model.nameHe}? ריקולים, חסרונות מדווחים וחוות דעת בעלים בישראל.`),
     alternates: {
       canonical: url,
       languages: {
-        he: `https://carissues.co.il/cars/${make.slug}/${model.slug}/issues`,
+        he: `https://carissues.co.il/cars/${make.slug}/${model.slug}/issues`, 'ru-IL': `https://carissues.co.il/ru/cars/${make.slug}/${model.slug}/issues`,
         en: `https://en.carissues.co.il/cars/${make.slug}/${model.slug}/issues`,
         'x-default': `https://en.carissues.co.il/cars/${make.slug}/${model.slug}/issues`,
       },
     },
     openGraph: {
       title: isEn
-        ? `${make.nameEn} ${model.nameEn} - Common Problems`
+        ? tr`${make.nameEn} ${model.nameEn} - Common Problems`
         : `${make.nameHe} ${model.nameHe} - בעיות נפוצות`,
       description: isEn
-        ? `Recalls and common issues - ${make.nameEn} ${model.nameEn}`
+        ? tr`Recalls and common issues - ${make.nameEn} ${model.nameEn}`
         : `תקלות, ריקולים וחסרונות - ${make.nameHe} ${model.nameHe}`,
       url,
-      images: await carShareImages({ makeSlug, modelSlug }, isEn ? 'en' : 'he', `${make.nameEn} ${model.nameEn}`),
+      images: await carShareImages({ makeSlug, modelSlug }, locale, `${make.nameEn} ${model.nameEn}`),
     },
   };
 }

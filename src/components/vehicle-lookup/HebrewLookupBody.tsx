@@ -7,7 +7,7 @@
  * (infocar.co.il). The 12 ₪ online pledge search was confirmed by the site owner. The registry has no
  * accident or lien data, so say so plainly - never imply the check shows it.
  */
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import {
   ArrowUp, BadgeCheck, Ban, Bike, CalendarCheck, CarFront, ChevronDown, FileSearch, Gauge, Globe,
   IdCard, Landmark, Megaphone, PaintBucket, Star, UserRoundX, Zap, type LucideIcon,

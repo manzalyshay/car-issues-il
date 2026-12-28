@@ -10,8 +10,8 @@ export const revalidate = 3600;
 const BASE = 'https://carissues.co.il';
 
 export const metadata: Metadata = {
-  title: { absolute: 'CarIssues на русском: проверка авто по номеру и сравнение автомобилей в Израиле' },
-  description: 'Бесплатная проверка автомобиля по израильскому номеру и сравнения популярных моделей: цены в Израиле, расход, багажник, отзывы владельцев и отзывные кампании.',
+  title: { absolute: 'CarIssues на русском: проблемы, отзывы и проверка авто по номеру в Израиле' },
+  description: 'Типичные проблемы, отзывы владельцев, отзывные кампании и цены по каждой модели в Израиле. Бесплатная проверка автомобиля по номеру и сравнение моделей.',
   alternates: {
     canonical: `${BASE}/ru`,
     languages: { 'he': BASE, 'ru-IL': `${BASE}/ru`, en: 'https://en.carissues.co.il', 'x-default': 'https://en.carissues.co.il' },

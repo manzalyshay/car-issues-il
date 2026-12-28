@@ -1,4 +1,5 @@
 import { bannerImages } from '@/lib/ogShare';
+import dynamic from 'next/dynamic';
 import type { Metadata } from 'next';
 import { headers, cookies } from 'next/headers';
 import Script from 'next/script';
@@ -19,6 +20,9 @@ import PageViewTracker from '@/components/PageViewTracker';
 import CollapsibleCards from '@/components/CollapsibleCards';
 import { getUsdRate } from '@/lib/usdRate';
 import { UsdRateProvider } from '@/lib/usdRateContext';
+
+// Loaded on its own so the Russian dictionary is not part of the Hebrew and English pages.
+const RuStringsProvider = dynamic(() => import('@/components/ru/RuStringsProvider'));
 
 const heebo = Heebo({
   subsets: ['latin', 'hebrew'],
@@ -114,10 +118,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     const pref = cookieStore.get('clang')?.value;
     if (pref === 'en') isEn = true;
   }
-  const baseUrl = isEn ? EN_URL : HE_URL;
+  const siteUrl = isEn ? EN_URL : HE_URL;
   const isEmbed = (await headers()).get('x-is-embed') === '1';
   // Set by the middleware for /ru paths on carissues.co.il (Russian pilot)
   const isRu = !isEn && (await headers()).get('x-locale') === 'ru';
+  const baseUrl = isRu ? `${HE_URL}/ru` : siteUrl;
   // Same for /ar (Arabic pilot: the plate check only)
   const isAr = !isEn && (await headers()).get('x-locale') === 'ar';
   // Only fire GA4 on real production hosts - keeps localhost/dev traffic out of Analytics
@@ -128,10 +133,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     '@graph': [
       {
         '@type': 'Organization',
-        '@id': `${baseUrl}/#organization`,
+        '@id': `${siteUrl}/#organization`,
         name: 'CarIssues',
         url: baseUrl,
-        logo: { '@type': 'ImageObject', url: `${baseUrl}/favicon.svg` },
+        logo: { '@type': 'ImageObject', url: `${siteUrl}/favicon.svg` },
         description: isEn
           ? 'Real car owner reviews, common problems, recalls and reliability data - by make, model and year.'
           : isRu
@@ -143,7 +148,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         '@id': `${baseUrl}/#website`,
         url: baseUrl,
         name: 'CarIssues',
-        publisher: { '@id': `${baseUrl}/#organization` },
+        publisher: { '@id': `${siteUrl}/#organization` },
         inLanguage: isEn ? 'en' : isRu ? 'ru' : isAr ? 'ar' : 'he',
         potentialAction: {
           '@type': 'SearchAction',
@@ -153,6 +158,23 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       },
     ],
   };
+
+  const page = (
+      <UsdRateProvider rate={usdRate}>
+      <AuthProvider>
+        {!isEmbed && !isEn && <LangBoundary serverLang={isRu ? 'ru' : isAr ? 'ar' : null} />}
+        {!isEmbed && <NavigationProgress />}
+        {!isEmbed && <PageViewTracker />}
+        {!isEmbed && (
+          <a href="#main-content" className="skip-link">{isEn ? 'Skip to main content' : isRu ? 'Перейти к содержанию' : isAr ? AR_CHROME.skip : 'דלגו לתוכן הראשי'}</a>
+        )}
+        {!isEmbed && (isAr ? <ArHeader /> : <Header />)}
+        <main id="main-content" tabIndex={-1} className={isEmbed ? '' : 'flex-1'}>{children}</main>
+        {!isEmbed && <CollapsibleCards />}
+        {!isEmbed && (isAr ? <ArFooter /> : <Footer />)}
+      </AuthProvider>
+      </UsdRateProvider>
+  );
 
   return (
     <html lang={isEn ? 'en' : isRu ? 'ru' : isAr ? 'ar' : 'he'} dir={isEn || isRu ? 'ltr' : 'rtl'} className={`${heebo.variable} ${rubik.variable} ${assistant.variable}`}>
@@ -176,20 +198,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </>
         )}
         <LocaleProvider arabic={isAr} initialLocale={isEn || isAr ? 'en' : isRu ? 'ru' : 'he'}>
-          <UsdRateProvider rate={usdRate}>
-          <AuthProvider>
-            {!isEmbed && !isEn && <LangBoundary serverLang={isRu ? 'ru' : isAr ? 'ar' : null} />}
-            {!isEmbed && <NavigationProgress />}
-            {!isEmbed && <PageViewTracker />}
-            {!isEmbed && (
-              <a href="#main-content" className="skip-link">{isEn ? 'Skip to main content' : isRu ? 'Перейти к содержанию' : isAr ? AR_CHROME.skip : 'דלגו לתוכן הראשי'}</a>
-            )}
-            {!isEmbed && (isAr ? <ArHeader /> : <Header />)}
-            <main id="main-content" tabIndex={-1} className={isEmbed ? '' : 'flex-1'}>{children}</main>
-            {!isEmbed && <CollapsibleCards />}
-            {!isEmbed && (isAr ? <ArFooter /> : <Footer />)}
-          </AuthProvider>
-          </UsdRateProvider>
+          {isRu ? <RuStringsProvider>{page}</RuStringsProvider> : page}
         </LocaleProvider>
       </body>
     </html>

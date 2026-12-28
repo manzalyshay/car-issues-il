@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { ccLabel, motoCategoryLabel, type MotoMake, type MotoModel } from '@/lib/motoDb';
 import { sizedImageUrl } from '@/lib/imageSizing';
 
@@ -10,11 +10,13 @@ interface Props {
   stats?: { n: number; avg: number };
   /** Show the brand name before the model (lists mixing brands). */
   showMake?: boolean;
+  locale?: string;
 }
 
 /** Card linking to a motorcycle model page, used on /motorcycles and brand pages. */
-export default function MotoModelCard({ make, model, stats, showMake }: Props) {
-  const cc = ccLabel(model);
+export default function MotoModelCard({ make, model, stats, showMake, locale = 'he' }: Props) {
+  const ru = locale === 'ru';
+  const cc = ccLabel(model, locale);
   const years = model.years.length ? `${model.years[model.years.length - 1]}–${model.years[0]}` : '';
   return (
     <Link
@@ -46,15 +48,15 @@ export default function MotoModelCard({ make, model, stats, showMake }: Props) {
         </div>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, fontSize: '0.75rem', padding: '0 16px' }}>
-        <span style={{ background: 'var(--bg-muted)', borderRadius: 999, padding: '2px 9px', fontWeight: 700 }}>{motoCategoryLabel(model.category)}</span>
+        <span style={{ background: 'var(--bg-muted)', borderRadius: 999, padding: '2px 9px', fontWeight: 700 }}>{motoCategoryLabel(model.category, locale)}</span>
         {cc && <span style={{ color: 'var(--text-muted)' }}>{cc}</span>}
         {years && <span dir="ltr" style={{ color: 'var(--text-muted)' }}>{years}</span>}
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: 'auto', padding: '0 16px' }}>
-        <span>{model.activeVehiclesIl ? `${model.activeVehiclesIl.toLocaleString('he-IL')} על הכביש` : ''}</span>
+        <span>{model.activeVehiclesIl ? ru ? `${model.activeVehiclesIl.toLocaleString('ru-RU')} на дорогах` : `${model.activeVehiclesIl.toLocaleString('he-IL')} על הכביש` : ''}</span>
         {stats
           ? <span style={{ color: '#e8a33d', fontWeight: 700 }}>★ {stats.avg.toFixed(1)} <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>({stats.n})</span></span>
-          : <span>אין ביקורות עדיין</span>}
+          : <span>{ru ? 'Отзывов пока нет' : 'אין ביקורות עדיין'}</span>}
       </div>
     </Link>
   );

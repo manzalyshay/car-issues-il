@@ -9,6 +9,7 @@
  * Shown with a "*" and a tooltip that says it is an estimate and how it was made. It is
  * never used as a list price: no "cheaper" verdicts, no price facts, no AI comparison input.
  */
+import type { Tr } from './ru/makeTr';
 import { dbAll } from './db';
 
 export type EstimatePowertrain = 'petrol' | 'diesel' | 'hybrid' | 'phev' | 'electric';
@@ -101,27 +102,27 @@ const PT_EN: Record<EstimatePowertrain, string> = { petrol: 'petrol', diesel: 'd
 const CUR: Record<string, string> = { EUR: '€', USD: '$', GBP: '£', CNY: '¥' };
 
 /** Shown price and tooltip text for an estimate. */
-export function importEstimateText(e: ImportEstimate, isHe: boolean, short = false) {
+export function importEstimateText(e: ImportEstimate, isHe: boolean, tr: Tr, short = false) {
   const k = Math.round(e.ils / 1000);
   const label = short
     ? `₪${k.toLocaleString()}K` // same format as the list prices in the compare table; the "*" marks it
-    : (isHe ? `כ-${e.ils.toLocaleString('he-IL')} ₪` : `~₪${e.ils.toLocaleString('en-US')}`);
+    : (isHe ? `כ-${e.ils.toLocaleString('he-IL')} ₪` : `~₪${e.ils.toLocaleString(tr('en-US'))}`);
   const foreign = `${CUR[e.currency] ?? ''}${e.foreignPrice.toLocaleString('en-US')}${CUR[e.currency] ? '' : ` ${e.currency}`}`;
-  const tax = e.powertrain === 'electric' ? (isHe ? 'מס קנייה 48% (חשמלי, עד הטבה של ₪22,000)' : '48% purchase tax (electric, reduction capped at ₪22,000)') : (isHe ? 'מס קנייה 83%' : '83% purchase tax');
-  const customs = e.customs > 0 ? (isHe ? `מכס ${Math.round(e.customs * 100)}%, ` : `${Math.round(e.customs * 100)}% customs, `) : '';
-  const version = e.version ? ` (${e.version}${isHe ? ', ' + PT_HE[e.powertrain] : ', ' + PT_EN[e.powertrain]})` : ` (${isHe ? PT_HE[e.powertrain] : PT_EN[e.powertrain]})`;
+  const tax = e.powertrain === 'electric' ? (isHe ? 'מס קנייה 48% (חשמלי, עד הטבה של ₪22,000)' : tr('48% purchase tax (electric, reduction capped at ₪22,000)')) : (isHe ? 'מס קנייה 83%' : tr('83% purchase tax'));
+  const customs = e.customs > 0 ? (isHe ? `מכס ${Math.round(e.customs * 100)}%, ` : tr`${Math.round(e.customs * 100)}% customs, `) : '';
+  const version = e.version ? ` (${e.version}${isHe ? ', ' + PT_HE[e.powertrain] : ', ' + tr(PT_EN[e.powertrain])})` : ` (${isHe ? PT_HE[e.powertrain] : tr(PT_EN[e.powertrain])})`;
   return {
     label,
-    title: isHe ? 'הערכה ליבוא אישי, לא מחיר מחירון' : 'Personal-import estimate, not a list price',
+    title: isHe ? 'הערכה ליבוא אישי, לא מחיר מחירון' : tr('Personal-import estimate, not a list price'),
     lines: isHe ? [
       `הדגם אינו נמכר בישראל עם מחיר מחירון. ההערכה מחושבת ממחיר המכירה ב${e.market.he}: ${foreign}${version}.`,
       `החישוב: המחיר בלי המע"מ המקומי, הובלה וביטוח, ${customs}${tax}, מע"מ 18% וכ-₪10,000 עמלות יבוא, תקינה ורישוי.`,
       'לא כולל הטבת מס ירוק ומס יוקרה. המחיר בפועל עשוי להיות שונה.',
     ] : [
-      `This model has no Israeli list price. The estimate starts from its retail price in ${e.market.en}: ${foreign}${version}.`,
-      `Method: that price without local VAT, plus shipping and insurance, ${customs}${tax}, 18% VAT and about ₪10,000 in import, standards and licensing fees.`,
-      'Excludes the green-tax credit and luxury tax. The real cost may differ.',
+      tr`This model has no Israeli list price. The estimate starts from its retail price in ${tr(e.market.en)}: ${foreign}${version}.`,
+      tr`Method: that price without local VAT, plus shipping and insurance, ${customs}${tax}, 18% VAT and about ₪10,000 in import, standards and licensing fees.`,
+      tr('Excludes the green-tax credit and luxury tax. The real cost may differ.'),
     ],
-    source: e.sourceUrl ? { name: isHe ? 'מקור המחיר' : 'Price source', url: e.sourceUrl } : null,
+    source: e.sourceUrl ? { name: isHe ? 'מקור המחיר' : tr('Price source'), url: e.sourceUrl } : null,
   };
 }

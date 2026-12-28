@@ -1,27 +1,29 @@
+import { getTr } from '@/lib/tr';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { dbAll } from '@/lib/db';
 import { getAllMakes } from '@/lib/carsDb';
 import { getAllAiScores, blendWithOwnerRating } from '@/lib/aiScore';
 import { getAllHeadlineTestAverages } from '@/lib/proReviewScores';
 import { blendWithTestScore } from '@/lib/proReviewScoreLabels';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
-import { translations } from '@/lib/translations';
+import { uiStrings } from '@/lib/translationsAll';
 import StarRating from '@/components/StarRating';
 import MakeLogo from '@/components/MakeLogo';
 
 export const revalidate = 3600; // cache 1 hour
 
 export async function generateMetadata(): Promise<Metadata> {
+  const tr = await getTr();
   const locale = await getHostLocale();
-  const rp = translations[locale].rankingsPage;
+  const rp = uiStrings(locale).rankingsPage;
   const base = getBaseUrl(locale);
   return {
-    title: locale === 'en'
-      ? 'Car Reliability Rankings 2026 - Best & Worst Cars'
+    title: locale !== 'he'
+      ? tr('Car Reliability Rankings 2026 - Best & Worst Cars')
       : 'דירוג רכבים בישראל 2026 - אמינות, חוות דעת ובעיות נפוצות',
     description: rp.subtitle,
-    alternates: { canonical: `${base}/rankings`, languages: { he: 'https://carissues.co.il/rankings', en: 'https://en.carissues.co.il/rankings', 'x-default': 'https://en.carissues.co.il/rankings' } },
+    alternates: { canonical: `${base}/rankings`, languages: { he: 'https://carissues.co.il/rankings', 'ru-IL': 'https://carissues.co.il/ru/rankings', en: 'https://en.carissues.co.il/rankings', 'x-default': 'https://en.carissues.co.il/rankings' } },
   };
 }
 
@@ -41,11 +43,12 @@ interface RankedModel {
 }
 
 export default async function RankingsPage({ searchParams }: { searchParams: Promise<{ cat?: string }> }) {
+  const tr = await getTr();
   const { cat = 'all' } = await searchParams;
   const locale = await getHostLocale();
-  const rp = translations[locale].rankingsPage;
-  const cp = translations[locale].carsPage;
-  const isEn = locale === 'en';
+  const rp = uiStrings(locale).rankingsPage;
+  const cp = uiStrings(locale).carsPage;
+  const isEn = locale !== 'he';
 
   const makes = await getAllMakes().catch(() => []);
 
@@ -183,7 +186,7 @@ export default async function RankingsPage({ searchParams }: { searchParams: Pro
                   </div>
                   {car.aiConfidence === 'low' && (
                     <span style={{ fontSize: '0.65rem', fontWeight: 700, color: '#92620a', background: '#fef3cd', padding: '2px 7px', borderRadius: 999, whiteSpace: 'nowrap' }}>
-                      {isEn ? 'Estimated' : 'משוער'}
+                      {isEn ? tr('Estimated') : 'משוער'}
                     </span>
                   )}
                 </div>
@@ -213,7 +216,7 @@ export default async function RankingsPage({ searchParams }: { searchParams: Pro
         </p>
 
         <p style={{ marginTop: 8, fontSize: '0.8125rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-          {cp.home} · {isEn ? 'en.carissues.co.il' : 'carissues.co.il'}
+          {cp.home} · {isEn ? tr('en.carissues.co.il') : 'carissues.co.il'}
         </p>
       </div>
     </div>

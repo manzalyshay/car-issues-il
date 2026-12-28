@@ -1,17 +1,19 @@
+import { getTr } from '@/lib/tr';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { getAllMakes } from '@/lib/carsDb';
 import MakeLogo from '@/components/MakeLogo';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
-import { translations } from '@/lib/translations';
+import { uiStrings } from '@/lib/translationsAll';
 import CarsSearch from './CarsSearch';
 
 export async function generateMetadata(): Promise<Metadata> {
+  const tr = await getTr();
   const locale = await getHostLocale();
   const base = getBaseUrl(locale);
-  const langs = { he: 'https://carissues.co.il/cars', en: 'https://en.carissues.co.il/cars', 'x-default': 'https://en.carissues.co.il/cars' };
-  return locale === 'en'
-    ? { title: 'All Car Makes', description: 'Browse all car manufacturers. Select a make to see models, common issues and owner reviews.', alternates: { canonical: `${base}/cars`, languages: langs } }
+  const langs = { he: 'https://carissues.co.il/cars', 'ru-IL': 'https://carissues.co.il/ru/cars', en: 'https://en.carissues.co.il/cars', 'x-default': 'https://en.carissues.co.il/cars' };
+  return locale !== 'he'
+    ? { title: tr('All Car Makes'), description: tr('Browse all car manufacturers. Select a make to see models, common issues and owner reviews.'), alternates: { canonical: `${base}/cars`, languages: langs } }
     : { title: 'כל יצרני הרכב', description: 'רשימת כל יצרני הרכב הנמכרים בישראל.', alternates: { canonical: `${base}/cars`, languages: langs } };
 }
 
@@ -37,8 +39,8 @@ export default async function CarsPage({ searchParams }: Props) {
     getHostLocale(),
     getAllMakes().catch(() => []),
   ]);
-  const cp = translations[locale].carsPage;
-  const isEn = locale === 'en';
+  const cp = uiStrings(locale).carsPage;
+  const isEn = locale !== 'he';
 
   // Filter by category type if provided
   const filterCats = type && TYPE_CATEGORIES[type] ? TYPE_CATEGORIES[type] : null;

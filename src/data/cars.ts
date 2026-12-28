@@ -94,7 +94,7 @@ export interface CarMake {
   models: CarModel[];
 }
 
-export function getCategoryLabel(cat: CarModel['category'], locale: 'he' | 'en' = 'he'): string {
+export function getCategoryLabel(cat: CarModel['category'], locale: 'he' | 'en' | 'ru' = 'he'): string {
   const MAP_HE: Record<CarModel['category'], string> = {
     sedan: 'סדאן', suv: 'SUV', hatchback: "האצ'בק", pickup: 'פיקאפ',
     van: 'ואן', coupe: 'קופה', electric: 'חשמלי',
@@ -103,7 +103,11 @@ export function getCategoryLabel(cat: CarModel['category'], locale: 'he' | 'en' 
     sedan: 'Sedan', suv: 'SUV', hatchback: 'Hatchback', pickup: 'Pickup',
     van: 'Van', coupe: 'Coupe', electric: 'Electric',
   };
+  const MAP_RU: Record<CarModel['category'], string> = {
+    sedan: 'Седан', suv: 'Кроссовер', hatchback: 'Хэтчбек', pickup: 'Пикап',
+    van: 'Минивэн', coupe: 'Купе', electric: 'Электромобиль',
+  };
   // DB also uses categories outside the type (e.g. 'sports')
-  const EXTRA: Record<string, { he: string; en: string }> = { sports: { he: 'ספורט', en: 'Sports' } };
-  return (locale === 'en' ? MAP_EN : MAP_HE)[cat] ?? EXTRA[cat as string]?.[locale] ?? cat;
+  const EXTRA: Record<string, { he: string; en: string; ru: string }> = { sports: { he: 'ספורט', en: 'Sports', ru: 'Спорткар' } };
+  return ({ he: MAP_HE, en: MAP_EN, ru: MAP_RU }[locale])[cat] ?? EXTRA[cat as string]?.[locale] ?? cat;
 }

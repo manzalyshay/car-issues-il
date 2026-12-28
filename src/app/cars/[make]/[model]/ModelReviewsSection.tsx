@@ -21,7 +21,7 @@ interface Props {
 }
 
 export default function ModelReviewsSection({ makeSlug, modelSlug, years, trims, trimsByYear, initialReviews, initialYear }: Props) {
-  const { t, locale } = useLocale();
+  const { tr, t, locale } = useLocale();
   const cp = t.carPage;
   const [reviews, setReviews] = useState<Review[]>(initialReviews);
   const [selectedYear, setSelectedYear] = useState<number | null>(initialYear ?? null);
@@ -112,11 +112,11 @@ export default function ModelReviewsSection({ makeSlug, modelSlug, years, trims,
       >
         <div style={{ fontSize: '0.95rem', fontWeight: 800, marginBottom: 2 }}>
           {reviews.length === 0
-            ? (locale === 'en' ? 'No owner reviews yet - be the first!' : locale === 'ru' ? 'Отзывов пока нет - будьте первым!' : 'אין עדיין ביקורות בעלים - היו הראשונים!')
-            : (locale === 'en' ? 'Own this car? Share your experience' : locale === 'ru' ? 'Есть эта машина? Поделитесь опытом' : 'יש לכם את הרכב? שתפו את החוויה שלכם')}
+            ? (locale !== 'he' ? tr('No owner reviews yet - be the first!') : 'אין עדיין ביקורות בעלים - היו הראשונים!')
+            : (locale !== 'he' ? tr('Own this car? Share your experience') : 'יש לכם את הרכב? שתפו את החוויה שלכם')}
         </div>
         <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: 8 }}>
-          {locale === 'en' ? 'No sign-up needed · takes 2 minutes' : locale === 'ru' ? 'Без регистрации · 2 минуты' : 'בלי הרשמה · לוקח 2 דקות'}
+          {locale !== 'he' ? tr('No sign-up needed · takes 2 minutes') : 'בלי הרשמה · לוקח 2 דקות'}
         </div>
         <div style={{ display: 'flex', justifyContent: 'center', gap: 2 }}>
           {[1, 2, 3, 4, 5].map(star => (
@@ -143,7 +143,7 @@ export default function ModelReviewsSection({ makeSlug, modelSlug, years, trims,
             onClick={() => setShowForm(true)}
             style={{ marginTop: 10, height: 40, padding: '0 22px', fontWeight: 700 }}
           >
-            ✍️ {locale === 'en' ? 'Write a review' : locale === 'ru' ? 'Написать отзыв' : 'כתבו ביקורת'}
+            ✍️ {locale !== 'he' ? tr('Write a review') : 'כתבו ביקורת'}
           </button>
         )}
       </div>
@@ -153,7 +153,7 @@ export default function ModelReviewsSection({ makeSlug, modelSlug, years, trims,
         <div style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)', marginBottom: 16, overflow: 'hidden' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderBottom: '1px solid var(--border)', background: 'var(--bg)' }}>
             <span style={{ fontWeight: 700, fontSize: '0.85rem' }}>
-              {locale === 'en' ? 'Write a review' : 'כתבו ביקורת'}
+              {locale !== 'he' ? tr('Write a review') : 'כתבו ביקורת'}
             </span>
             <button
               onClick={() => { setShowForm(false); setStarRating(null); }}
@@ -176,7 +176,7 @@ export default function ModelReviewsSection({ makeSlug, modelSlug, years, trims,
       {reviews.length > 0 && yearsWithReviews.length > 1 && (
         <div style={{ marginBottom: 16 }}>
           <select
-            aria-label={locale === 'en' ? 'Filter reviews by year' : 'סינון ביקורות לפי שנה'}
+            aria-label={locale !== 'he' ? tr('Filter reviews by year') : 'סינון ביקורות לפי שנה'}
             value={selectedYear ?? ''}
             onChange={(e) => { setSelectedYear(e.target.value ? Number(e.target.value) : null); setPage(1); }}
             style={{
@@ -212,7 +212,7 @@ export default function ModelReviewsSection({ makeSlug, modelSlug, years, trims,
                 onClick={() => setExpanded(true)}
                 style={{ height: 40, padding: '0 28px' }}
               >
-                {locale === 'en' ? `Show all ${filtered.length} reviews` : `הצג עוד ביקורות (${filtered.length - visibleCount})`}
+                {locale !== 'he' ? tr`Show all ${filtered.length} reviews` : `הצג עוד ביקורות (${filtered.length - visibleCount})`}
               </button>
             </div>
           )}
@@ -233,7 +233,7 @@ export default function ModelReviewsSection({ makeSlug, modelSlug, years, trims,
                 style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '0.8rem', cursor: 'pointer', padding: '4px 12px', fontFamily: 'inherit', textDecoration: 'underline' }}
                 onClick={() => { setExpanded(false); setPage(1); }}
               >
-                {locale === 'en' ? 'Show less' : 'הצג פחות'}
+                {locale !== 'he' ? tr('Show less') : 'הצג פחות'}
               </button>
             </div>
           )}

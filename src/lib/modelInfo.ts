@@ -3,6 +3,8 @@
  * price, common problems (CarComplaints + AI summary, both source-labelled) and the
  * model's top compare pages. Everything is optional - absent data is simply omitted.
  */
+import type { Locale } from './translations';
+import { getTr } from '@/lib/tr';
 import { getAllMakes } from './carsDb';
 import { dbFirst } from './db';
 import { getModelPriceMins, getTrimSpecs } from './trimSpecsDb';
@@ -29,7 +31,7 @@ export interface ModelInfo {
   avgRating: number | null;
   reviewCount: number;
   priceMin: number | null;
-  problems: { items: string[]; source: string; sourceUrl: string | null; lang: 'he' | 'en' }[];
+  problems: { items: string[]; source: string; sourceUrl: string | null; lang: Locale }[];
   compares: { path: string; label: string }[];
   aiScore: number | null;
   aiConfidence: AiConfidence | null;
@@ -55,9 +57,10 @@ const DIESEL_ONLY_ISSUE: RegExp[] = [
 ];
 
 export async function getModelInfo(
-  makeSlug: string, modelSlug: string, locale: 'he' | 'en', vehicleYear?: number | null, vehicleFuel?: string | null,
+  makeSlug: string, modelSlug: string, locale: Locale, vehicleYear?: number | null, vehicleFuel?: string | null,
 ): Promise<ModelInfo | null> {
-  const isEn = locale === 'en';
+  const tr = await getTr();
+  const isEn = locale !== 'he';
   const makes = await getAllMakes().catch(() => []);
   const make = makes.find((m) => m.slug === makeSlug);
   const model = make?.models.find((m) => m.slug === modelSlug);
@@ -110,7 +113,7 @@ export async function getModelInfo(
   const knownTitlesHe = !isEn && known.length
     ? await translateTitlesToHebrew(known.map((k) => k.title)).catch(() => known.map((k) => k.title))
     : null;
-  const knownTitle = (i: number) => knownTitlesHe?.[i] ?? known[i].title;
+  const knownTitle = (i: number) => knownTitlesHe?.[i] ?? known[i].titleRu ?? known[i].title;
 
   const problems: ModelInfo['problems'] = [];
   if (known.length) {
@@ -118,12 +121,12 @@ export async function getModelInfo(
   }
   const er = expert[0];
   const cons = (isEn ? er?.consEn : er?.cons)?.filter((c) => c && (!isEn || !/[֐-׿]/.test(c))).slice(0, 3) ?? [];
-  if (er && cons.length) problems.push({ items: cons, source: aiSourceLabel(er, isEn), sourceUrl: null, lang: locale });
+  if (er && cons.length) problems.push({ items: cons, source: aiSourceLabel(er, isEn, tr), sourceUrl: null, lang: locale });
 
   const self = `${makeSlug}/${modelSlug}`;
   const compares = comparePairsForModel(makes, makeSlug, modelSlug, 3).map((p) => {
     const other = p.a.key === self ? p.b : p.a;
-    return { path: p.path, label: isEn ? `vs ${other.make.nameEn} ${other.model.nameEn}` : `מול ${other.make.nameHe} ${other.model.nameHe}` };
+    return { path: p.path, label: isEn ? tr`vs ${other.make.nameEn} ${other.model.nameEn}` : `מול ${other.make.nameHe} ${other.model.nameHe}` };
   });
 
   // Professional-review sets can span several generations of the same nameplate

@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import type { NHTSAComplaint } from '@/app/api/complaints/route';
 import { useLocale } from '@/lib/localeContext';
+import type { Tr } from '@/lib/ru/makeTr';
 
 interface Props {
   makeEn: string;
@@ -32,10 +33,10 @@ const COMPONENT_MAP: Record<string, { he: string; en: string; emoji: string }> =
   'UNKNOWN OR OTHER':            { he: 'אחר',               en: 'Other',             emoji: '❓' },
 };
 
-function getComponentLabel(raw: string, locale: 'he' | 'en') {
+function getComponentLabel(raw: string, locale: string, tr: Tr) {
   const key = raw.trim().toUpperCase();
   const entry = COMPONENT_MAP[key];
-  if (entry) return { label: locale === 'he' ? entry.he : entry.en, emoji: entry.emoji };
+  if (entry) return { label: locale === 'he' ? entry.he : tr(entry.en), emoji: entry.emoji };
   // Fallback: title-case the raw string
   const label = raw.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
   return { label, emoji: '⚠️' };
@@ -49,7 +50,7 @@ function formatDate(dateStr: string) {
 }
 
 export default function ComplaintsSection({ makeEn, modelEn, years }: Props) {
-  const { t, locale } = useLocale();
+  const { tr, t, locale } = useLocale();
   const cc = t.complaints;
   const requestKey = `${makeEn}|${modelEn}|${years?.slice(0, 6).join(',') ?? ''}`;
   const [result, setResult] = useState<{
@@ -131,7 +132,7 @@ export default function ComplaintsSection({ makeEn, modelEn, years }: Props) {
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {sortedComponents.map(([comp, count]) => {
-                const { label, emoji } = getComponentLabel(comp, locale as 'he' | 'en');
+                const { label, emoji } = getComponentLabel(comp, locale, tr);
                 return (
                   <span key={comp} style={{
                     display: 'inline-flex', alignItems: 'center', gap: 4,
@@ -175,7 +176,7 @@ export default function ComplaintsSection({ makeEn, modelEn, years }: Props) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {visibleComplaints.map(c => {
               const compLabels = c.components.split(',')
-                .map(raw => getComponentLabel(raw.trim().toUpperCase(), locale as 'he' | 'en'));
+                .map(raw => getComponentLabel(raw.trim().toUpperCase(), locale, tr));
               const year = c.products[0]?.productYear ?? '';
               const isOpen = expanded === c.odiNumber;
               return (
@@ -244,7 +245,7 @@ export default function ComplaintsSection({ makeEn, modelEn, years }: Props) {
                 color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer',
               }}
             >
-              + {complaints.length - 5} {locale === 'he' ? 'תלונות נוספות' : 'more complaints'}
+              + {complaints.length - 5} {locale === 'he' ? 'תלונות נוספות' : tr('more complaints')}
             </button>
           )}
         </>

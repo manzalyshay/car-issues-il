@@ -1,9 +1,10 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect, useRef, useMemo, useId } from 'react';
 import { useLocale } from '@/lib/localeContext';
+import type { Tr } from '@/lib/ru/makeTr';
 import { searchCars } from '@/lib/carSearch';
 import { useMotoSearchIndex, toSearchable, searchHitHref } from '@/lib/motoSearch';
 import { newsPath } from '@/lib/newsSlug';
@@ -27,16 +28,16 @@ interface Props { allMakes: Make[]; topRanked: TopCar[]; recentReviews: Review[]
 
 /* ── Helpers ─────────────────────────────────────────────── */
 // `now` is passed in (not Date.now()) so the first browser render matches the server HTML.
-function timeAgo(dateStr: string, isHe: boolean, now: number) {
+function timeAgo(dateStr: string, isHe: boolean, now: number, tr: Tr) {
   const diff = now - new Date(dateStr).getTime();
   const h = Math.floor(diff / 3600000);
-  if (h < 1) return isHe ? 'לפני פחות משעה' : 'less than an hour ago';
-  if (h < 24) return isHe ? `לפני ${h} שעות` : `${h}h ago`;
+  if (h < 1) return isHe ? 'לפני פחות משעה' : tr('less than an hour ago');
+  if (h < 24) return isHe ? `לפני ${h} שעות` : tr`${h}h ago`;
   const d = Math.floor(h / 24);
-  if (d === 1) return isHe ? 'אתמול' : 'yesterday';
-  if (d < 7) return isHe ? `לפני ${d} ימים` : `${d}d ago`;
-  if (d < 30) return isHe ? `לפני ${Math.floor(d/7)} שבועות` : `${Math.floor(d/7)}w ago`;
-  return isHe ? `לפני ${Math.floor(d/30)} חודשים` : `${Math.floor(d/30)}mo ago`;
+  if (d === 1) return isHe ? 'אתמול' : tr('yesterday');
+  if (d < 7) return isHe ? `לפני ${d} ימים` : tr`${d}d ago`;
+  if (d < 30) return isHe ? `לפני ${Math.floor(d/7)} שבועות` : tr`${Math.floor(d/7)}w ago`;
+  return isHe ? `לפני ${Math.floor(d/30)} חודשים` : tr`${Math.floor(d/30)}mo ago`;
 }
 
 function initials(name: string) {
@@ -119,14 +120,12 @@ function useCountUp(ref: React.RefObject<HTMLElement | null>, to: number, decima
    Main component
    ═══════════════════════════════════════════════════════════ */
 export default function HomeClient({ allMakes, topRanked, recentReviews, tickerItems: tickerProp, initialNews, topPairs = [], reviewTotal, recallTotal, homeIssues = [], renderedAt }: Props) {
-  const { locale } = useLocale();
+  const { locale, tr } = useLocale();
   // isHe = Hebrew data + RTL. UI text goes through tr() so each language has its own string.
-  // The Russian page (/ru) gets no news, model, review or ticker data (none exists in
-  // Russian), so those sections render only for he/en.
   const isHe = locale === 'he';
   const isRu = locale === 'ru';
   const isEn = locale === 'en';
-  const tr = (v: { he: string; en: string; ru: string }) => pick(locale, v);
+  const tx = (v: { he: string; en: string; ru: string }) => pick(locale, v);
   const totalModels = allMakes.reduce((s, m) => s + m.models.length, 0);
 
   const tickerItems = tickerProp ?? [];
@@ -161,16 +160,16 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
     const searchable: { slug: string; nameHe: string; nameEn: string; motoSlug?: string; models: { slug: string; nameHe: string; nameEn: string }[] }[] =
       [...allMakes, ...motoMakes];
     return searchCars(searchable, q, 8).map(({ make, model }) => {
-      const bike = make.motoSlug ? (isRu ? ' · мотоцикл' : isHe ? ' · אופנוע' : '') : '';
+      const bike = make.motoSlug ? (isRu ? 'мотоцикл' : isHe ? ' · אופנוע' : tr('')) : '';
       return model
         ? {
             label: isHe ? `${make.nameHe} ${model.nameHe}` : `${make.nameEn} ${model.nameEn}`,
-            sub:   (isRu ? 'страница на иврите' : isHe ? `${make.nameEn} ${model.nameEn}` : `${make.nameHe} ${model.nameHe}`) + bike,
+            sub:   (isRu ? '' : isHe ? `${make.nameEn} ${model.nameEn}` : `${make.nameHe} ${model.nameHe}`) + bike,
             href:  searchHitHref(make, model.slug),
           }
         : {
             label: isHe ? make.nameHe : make.nameEn,
-            sub:   (isRu ? 'страница на иврите' : isHe ? make.nameEn : make.nameHe) + bike,
+            sub:   (isRu ? '' : isHe ? make.nameEn : make.nameHe) + bike,
             href:  searchHitHref(make),
           };
     });
@@ -188,7 +187,7 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
   function handleSearch(href?: string) {
     // Start the top progress bar right away - router.push doesn't trigger it on its own
     if (href || searchQ.trim()) window.dispatchEvent(new Event('carissues:nav-start'));
-    if (href) { router.push(href); setAcOpen(false); setAcIdx(-1); return; }
+    if (href) { router.push(localHref(locale, href)); setAcOpen(false); setAcIdx(-1); return; }
     const q = searchQ.trim();
     if (!q) return;
     const digits = (q.match(/\d/g) || []).length;
@@ -196,9 +195,9 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
       router.push(localHref(locale, `/vehicle-lookup/${q.replace(/\D/g, '')}`));
     } else if (suggestions.length > 0) {
       // Enter / "Search" with a car name goes straight to the best match
-      router.push(suggestions[0].href);
+      router.push(localHref(locale, suggestions[0].href));
     } else {
-      router.push(`/cars?q=${encodeURIComponent(q)}`);
+      router.push(localHref(locale, `/cars?q=${encodeURIComponent(q)}`));
     }
     setAcOpen(false);
     setAcIdx(-1);
@@ -219,15 +218,15 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
 
   const acExpanded = acOpen && suggestions.length > 0;
   const acActiveId = acExpanded && acIdx >= 0 && acIdx < suggestions.length ? acOptionId(suggestions[acIdx].href) : undefined;
-  const searchLabel = tr({ he: 'חיפוש לפי מספר רישוי או שם דגם', en: 'Search by car model', ru: 'Поиск по номеру авто или модели' });
+  const searchLabel = tx({ he: 'חיפוש לפי מספר רישוי או שם דגם', en: 'Search by car model', ru: 'Поиск по номеру авто или модели' });
 
   const searchBadge = (() => {
     const q = searchQ.trim();
-    if (!q) return tr({ he: 'זיהוי אוטומטי', en: 'Auto-detect', ru: 'Автоопределение' });
+    if (!q) return tx({ he: 'זיהוי אוטומטי', en: 'Auto-detect', ru: 'Автоопределение' });
     const digits = (q.match(/\d/g) || []).length;
-    if (digits >= 5 && /^[\d\-\s]+$/.test(q)) return tr({ he: 'זוהה מספר רכב', en: 'Plate detected', ru: 'Распознан номер авто' });
-    if (digits >= 4) return tr({ he: 'זוהה דגם ושנה', en: 'Model & year detected', ru: 'Распознаны модель и год' });
-    return tr({ he: 'זוהה יצרן או דגם', en: 'Make or model detected', ru: 'Распознана марка или модель' });
+    if (digits >= 5 && /^[\d\-\s]+$/.test(q)) return tx({ he: 'זוהה מספר רכב', en: 'Plate detected', ru: 'Распознан номер авто' });
+    if (digits >= 4) return tx({ he: 'זוהה דגם ושנה', en: 'Model & year detected', ru: 'Распознаны модель и год' });
+    return tx({ he: 'זוהה יצרן או דגם', en: 'Make or model detected', ru: 'Распознана марка или модель' });
   })();
 
   /* Refs for count-up */
@@ -283,10 +282,10 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
           {/* Search column */}
           <div data-ci-group="90" style={{ flex: '999 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
             <span style={{ fontSize: 14, color: '#7a9cc8', letterSpacing: '0.04em', fontWeight: 600 }}>
-              {tr({ he: 'בעיות · ריקולים · עלויות תיקון', en: 'Problems · Recalls · Repair costs', ru: 'Проверка по номеру · Сравнения · Отзывные кампании' })}
+              {tx({ he: 'בעיות · ריקולים · עלויות תיקון', en: 'Problems · Recalls · Repair costs', ru: 'Проблемы · Отзывные кампании · Стоимость ремонта' })}
             </span>
             <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: 'clamp(26px,3vw,42px)', lineHeight: 1.1, letterSpacing: '-.03em', margin: '10px 0 0', color: '#fff' }}>
-              {tr({ he: 'איזה רכב אתם בודקים?', en: 'Which car are you checking?', ru: 'Проверка авто и сравнение автомобилей в Израиле' })}
+              {tx({ he: 'איזה רכב אתם בודקים?', en: 'Which car are you checking?', ru: 'Проверка авто и сравнение автомобилей в Израиле' })}
             </h1>
 
             {/* Search pill */}
@@ -305,11 +304,11 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
                   onChange={e => { setSearchQ(e.target.value); setAcOpen(true); setAcIdx(-1); }}
                   onKeyDown={handleKeyDown}
                   onFocus={() => setAcOpen(true)}
-                  placeholder={tr({ he: 'מספר רישוי או שם דגם', en: 'Enter a make or model', ru: 'Номер авто или модель' })}
+                  placeholder={tx({ he: 'מספר רישוי או שם דגם', en: 'Enter a make or model', ru: 'Номер авто или модель' })}
                   style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', padding: '10px 14px', fontSize: 16, outline: 'none', color: '#0d1b2f', direction: isHe ? 'rtl' : 'ltr' }}
                 />
                 <button type="button" onClick={() => handleSearch()} style={{ border: 0, background: 'var(--accent)', color: '#fff', fontWeight: 700, fontSize: 16, padding: '0 26px', height: 48, borderRadius: 11, cursor: 'pointer', whiteSpace: 'nowrap' }}>
-                  {tr({ he: 'חפש', en: 'Search', ru: 'Найти' })}
+                  {tx({ he: 'חפש', en: 'Search', ru: 'Найти' })}
                 </button>
               </div>
               {/* Listbox stays in the DOM (hidden when closed) so aria-controls always resolves */}
@@ -339,11 +338,11 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
               {!isEn && (
                 <>
                   <span aria-hidden="true" style={{ color: '#3b4a6b' }}>·</span>
-                  <span style={{ fontSize: 12, color: '#aab6cf' }}>{tr({ he: 'מספר רישוי = בדיקת פרטי רכב מלאה', en: '', ru: 'Номер авто = полная проверка автомобиля' })}</span>
+                  <span style={{ fontSize: 12, color: '#aab6cf' }}>{tx({ he: 'מספר רישוי = בדיקת פרטי רכב מלאה', en: '', ru: 'Номер авто = полная проверка автомобиля' })}</span>
                 </>
               )}
             </div>
-            {!isRu && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10, alignItems: 'center' }}>
+            {<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10, alignItems: 'center' }}>
               {(isHe
                 ? [['סובארו XV', '/cars/subaru/xv'], ['טויוטה RAV4', '/cars/toyota/rav4'], ['יונדאי טוסון', '/cars/hyundai/tucson'], ['קיה ספורטאז׳', '/cars/kia/sportage']]
                 : [['Subaru XV', '/cars/subaru/xv'], ['Toyota RAV4', '/cars/toyota/rav4'], ['Hyundai Tucson', '/cars/hyundai/tucson'], ['Kia Sportage', '/cars/kia/sportage']]
@@ -356,7 +355,7 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
           </div>
 
           {/* Russian site: the most compared pairs (Russian pages), in place of the model ranking */}
-          {isRu && topPairs.length > 0 && (
+          {isRu && topRanked.length === 0 && topPairs.length > 0 && (
             <aside aria-label="Чаще всего сравнивают" style={{ flex: '1 1 380px', minWidth: 0, background: '#1b2b4d', border: '1px solid #2a3c63', borderRadius: 'var(--r)', padding: 24, display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                 <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Чаще всего сравнивают</h2>
@@ -375,11 +374,11 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
 
           {/* נבדקים השבוע aside */}
           {topRanked.length > 0 && (
-            <aside aria-label={isHe ? 'דגמים במגמה' : 'Trending models'} style={{ flex: '1 1 380px', minWidth: 0, background: '#1b2b4d', border: '1px solid #2a3c63', borderRadius: 'var(--r)', padding: 24, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <aside aria-label={isHe ? 'דגמים במגמה' : tr('Trending models')} style={{ flex: '1 1 380px', minWidth: 0, background: '#1b2b4d', border: '1px solid #2a3c63', borderRadius: 'var(--r)', padding: 24, display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{isHe ? 'נבדקים השבוע' : 'Checked this week'}</h2>
+                <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{isHe ? 'נבדקים השבוע' : tr('Checked this week')}</h2>
                 <Link href="/rankings" style={{ fontSize: 14, color: '#8fb3ff', textDecoration: 'none' }}>
-                  {isHe ? 'לכל הדירוגים ←' : 'All rankings →'}
+                  {isHe ? 'לכל הדירוגים ←' : tr('All rankings →')}
                 </Link>
               </div>
               {topRanked.slice(0, 3).map((car, i) => {
@@ -399,7 +398,7 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
                 );
               })}
               <p style={{ margin: '8px 0 0', fontSize: 13, color: '#aab6cf' }}>
-                {isHe ? 'ציון מתוך 10, לפי מבחני דרכים מקצועיים והמוניטין של הדגם' : 'Score out of 10, from professional road tests and the model\'s reputation'}
+                {isHe ? 'ציון מתוך 10, לפי מבחני דרכים מקצועיים והמוניטין של הדגם' : tr('Score out of 10, from professional road tests and the model\'s reputation')}
               </p>
             </aside>
           )}
@@ -408,13 +407,13 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
         {/* Stats row - inside the dark band, no overlap */}
         <div data-ci-group="70" style={{ maxWidth: MAXW, margin: 'clamp(32px,3.4vw,48px) auto 0', borderTop: '1px solid rgba(255,255,255,.12)', display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))' }}>
           {[
-            { ref: refMakes,   value: allMakes.length, label: tr({ he: 'יצרנים', en: 'Makes', ru: 'марок' }) },
-            { ref: refModels,  value: totalModels,     label: tr({ he: 'דגמים', en: 'Models', ru: 'моделей' }) },
-            { ref: null,       value: recallTotal,      label: tr({ he: 'ריקולים', en: 'Recalls', ru: 'отзывных кампаний' }) },
+            { ref: refMakes,   value: allMakes.length, label: tx({ he: 'יצרנים', en: 'Makes', ru: 'марок' }) },
+            { ref: refModels,  value: totalModels,     label: tx({ he: 'דגמים', en: 'Models', ru: 'моделей' }) },
+            { ref: null,       value: recallTotal,      label: tx({ he: 'ריקולים', en: 'Recalls', ru: 'отзывных кампаний' }) },
           ].map((s, i, arr) => (
             <div key={i} style={{ padding: '20px 12px', textAlign: 'center', borderInlineEnd: i < arr.length - 1 ? '1px solid rgba(255,255,255,.12)' : 'none' }}>
               <div style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: 'clamp(22px,3vw,30px)', letterSpacing: '-.04em' }}>
-                <span ref={s.ref as React.RefObject<HTMLSpanElement>}>{Number(s.value ?? 0).toLocaleString(isHe ? 'he-IL' : 'en-US')}</span>
+                <span ref={s.ref as React.RefObject<HTMLSpanElement>}>{Number(s.value ?? 0).toLocaleString(isHe ? 'he-IL' : tr('en-US'))}</span>
               </div>
               <div style={{ fontSize: 13, color: '#aab6cf', fontWeight: 600, marginTop: 2 }}>{s.label}</div>
             </div>
@@ -425,7 +424,7 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
       {/* ── Sections wrapper ─────────────────────────────── */}
       <div style={{ maxWidth: MAXW, margin: '0 auto' }}>
 
-        {!isRu && homeIssues.length > 0 && <HomeIssues issues={homeIssues} isHe={isHe} gutter={GUTTER} />}
+        {homeIssues.length > 0 && <HomeIssues issues={homeIssues} isHe={isHe} gutter={GUTTER} />}
 
         {/* ── News ─────────────────────────────────────── */}
         {news.length > 0 && (
@@ -433,14 +432,14 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
             <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap', marginBottom: 18 }}>
               <div data-ci-reveal>
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 700, letterSpacing: '.1em', color: '#17408f', background: '#eaf0fb', border: '1px solid #d3e0f6', padding: '5px 12px', borderRadius: 999 }}>
-                  {isHe ? 'חדשות רכב' : 'Car News'}
+                  {isHe ? 'חדשות רכב' : tr('Car News')}
                 </div>
                 <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: 'clamp(24px,2.6vw,34px)', letterSpacing: '-.035em', margin: '14px 0 0' }}>
-                  {isHe ? 'מה חדש בשוק' : "What's new"}
+                  {isHe ? 'מה חדש בשוק' : tr("What's new")}
                 </h2>
               </div>
               <Link href="/news" style={{ fontWeight: 700, fontSize: 15, color: '#17408f', whiteSpace: 'nowrap' }}>
-                {isHe ? 'לכל החדשות ←' : 'All news →'}
+                {isHe ? 'לכל החדשות ←' : tr('All news →')}
               </Link>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', gap: 20 }}>
@@ -452,7 +451,7 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
                     <NewsImage src={sizedImageUrl(news[0].image_url, 960)} isHe={isHe} style={{ width: '100%', aspectRatio: '16/9' }} />
                     <div style={{ padding: 18 }}>
                       <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 12.5, color: '#5b6a86', fontWeight: 600 }}>
-                        <span>{news[0].published_at ? timeAgo(news[0].published_at, isHe, now) : ''}</span>
+                        <span>{news[0].published_at ? timeAgo(news[0].published_at, isHe, now, tr) : ''}</span>
                       </div>
                       <h3 style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: 'clamp(18px,2vw,24px)', lineHeight: 1.25, letterSpacing: '-.03em', margin: '10px 0 10px', direction: isHe ? 'rtl' : 'ltr' }}>
                         {isHe ? (news[0].title_he ?? news[0].title_en) : (news[0].title_en ?? news[0].title_he)}
@@ -486,7 +485,7 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
                         {isHe ? (item.title_he ?? item.title_en) : (item.title_en ?? item.title_he)}
                       </span>
                       <span style={{ display: 'block', fontSize: 12.5, color: '#5b6a86', marginTop: 6 }}>
-                        {item.published_at ? timeAgo(item.published_at, isHe, now) : ''}
+                        {item.published_at ? timeAgo(item.published_at, isHe, now, tr) : ''}
                       </span>
                     </span>
                   </Link>
@@ -502,11 +501,11 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
             <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap', marginBottom: 18 }}>
               <div data-ci-reveal>
                 <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: 'clamp(24px,2.6vw,34px)', letterSpacing: '-.035em', margin: '0 0 6px' }}>
-                  {isHe ? 'גלו דגמים' : 'Explore Models'}
+                  {isHe ? 'גלו דגמים' : tr('Explore Models')}
                 </h2>
-                <p style={{ color: '#5b6a86', fontSize: 16, margin: 0 }}>{isHe ? 'הדגמים הפופולריים באתר השבוע' : 'Popular models on the site this week'}</p>
+                <p style={{ color: '#5b6a86', fontSize: 16, margin: 0 }}>{isHe ? 'הדגמים הפופולריים באתר השבוע' : tr('Popular models on the site this week')}</p>
               </div>
-              <Link href="/rankings" style={{ fontWeight: 700, fontSize: 15, color: '#17408f', whiteSpace: 'nowrap' }}>{isHe ? 'לכל הדירוגים ←' : 'All rankings →'}</Link>
+              <Link href="/rankings" style={{ fontWeight: 700, fontSize: 15, color: '#17408f', whiteSpace: 'nowrap' }}>{isHe ? 'לכל הדירוגים ←' : tr('All rankings →')}</Link>
             </div>
             <div data-ci-group="80" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(195px,1fr))', gap: 18 }}>
               {topRanked.slice(0, 4).map(car => {
@@ -525,7 +524,7 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
                       <span style={{ display: 'block', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 18, color: '#0d1b2f' }}>{name}</span>
                       {car.reviewCount > 0 && (
                         <span style={{ display: 'block', fontSize: 13.5, color: '#5b6a86', marginTop: 4 }}>
-                          {isHe ? `${car.reviewCount} ${car.reviewCount === 1 ? 'ביקורת בעלים' : 'ביקורות בעלים'}` : `${car.reviewCount} owner review${car.reviewCount === 1 ? '' : 's'}`}
+                          {isHe ? `${car.reviewCount} ${car.reviewCount === 1 ? 'ביקורת בעלים' : 'ביקורות בעלים'}` : tr`${car.reviewCount} owner review${car.reviewCount === 1 ? '' : 's'}`}
                         </span>
                       )}
                     </span>
@@ -534,7 +533,7 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
               })}
             </div>
             <p style={{ fontSize: 12, color: '#8b98ab', marginTop: 14 }}>
-              {isHe ? 'הציון מבוסס על המוניטין של הדגם: אמינות, בעיות נפוצות, ריקולים וחוות דעת בעלים' : "The score reflects the model's reputation: reliability, common issues, recalls and owner reviews"}
+              {isHe ? 'הציון מבוסס על המוניטין של הדגם: אמינות, בעיות נפוצות, ריקולים וחוות דעת בעלים' : tr("The score reflects the model's reputation: reliability, common issues, recalls and owner reviews")}
             </p>
           </section>
         )}
@@ -544,9 +543,9 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
           <section style={{ padding: `clamp(34px,3.6vw,52px) ${GUTTER} 0` }}>
             <div data-ci-reveal style={{ marginBottom: 18 }}>
               <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: 'clamp(22px,2.4vw,32px)', letterSpacing: '-.035em', margin: '0 0 6px' }}>
-                {isHe ? 'ביקורות אחרונות' : 'Recent Reviews'}
+                {isHe ? 'ביקורות אחרונות' : tr('Recent Reviews')}
               </h2>
-              <p style={{ color: '#5b6a86', fontSize: 15, margin: 0 }}>{isHe ? 'מה בעלי רכב כותבים לאחרונה' : 'What owners are saying lately'}</p>
+              <p style={{ color: '#5b6a86', fontSize: 15, margin: 0 }}>{isHe ? 'מה בעלי רכב כותבים לאחרונה' : tr('What owners are saying lately')}</p>
             </div>
             <div data-ci-group="60" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {recentReviews.slice(0, 5).map(rv => {
@@ -574,7 +573,7 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
                         <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14, color: '#0d1b2f' }}>{carName}</span>
                         {rv.year && <span style={{ fontSize: 12, color: '#8595a6' }}>{rv.year}</span>}
                         <span style={{ fontSize: 13, color: '#f59e0b', letterSpacing: 1 }}>{'★'.repeat(stars)}{'☆'.repeat(5 - stars)}</span>
-                        <span style={{ fontSize: 11.5, color: '#a0adb8', marginInlineStart: 'auto' }}>{timeAgo(rv.created_at, isHe, now)}</span>
+                        <span style={{ fontSize: 11.5, color: '#a0adb8', marginInlineStart: 'auto' }}>{timeAgo(rv.created_at, isHe, now, tr)}</span>
                       </span>
                       {title && <span style={{ display: 'block', fontWeight: 700, fontSize: 14, color: '#1c2733', marginBottom: 3 }}>{title}</span>}
                       <span style={{ display: 'block', fontSize: 13, color: '#5b6a86', lineHeight: 1.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -592,9 +591,9 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
         <section id={isRu ? 'compare' : 'head'} style={{ padding: `clamp(34px,3.6vw,52px) ${GUTTER} 0`, scrollMarginTop: 80 }}>
           <div data-ci-reveal style={{ marginBottom: 18 }}>
             <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: 'clamp(24px,2.6vw,34px)', letterSpacing: '-.035em', margin: '0 0 6px' }}>
-              {tr({ he: 'ראש בראש', en: 'Head to Head', ru: 'Сравнение автомобилей' })}
+              {tx({ he: 'ראש בראש', en: 'Head to Head', ru: 'Сравнение автомобилей' })}
             </h2>
-            <p style={{ color: '#5b6a86', fontSize: 16, margin: 0 }}>{tr({ he: 'ההשוואות שנבדקות הכי הרבה', en: 'The comparisons people run most', ru: 'Цены по израильскому прайс-листу, расход, багажник, оценки владельцев и отзывные кампании' })}</p>
+            <p style={{ color: '#5b6a86', fontSize: 16, margin: 0 }}>{tx({ he: 'ההשוואות שנבדקות הכי הרבה', en: 'The comparisons people run most', ru: 'Цены по израильскому прайс-листу, расход, багажник, оценки владельцев и отзывные кампании' })}</p>
           </div>
           <div data-ci-group="70" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 16 }}>
             {topPairs.map((vs, i) => {
@@ -606,7 +605,7 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
                     <span style={{ minWidth: 0, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', lineHeight: 1.25, textAlign: 'end' }} title={isHe ? vs.bHe : vs.bEn}>{isHe ? vs.bHe : vs.bEn}</span>
                   </span>
                   <span style={{ display: 'block', fontSize: 12.5, color: '#5b6a86', marginTop: 12 }}>
-                    {tr({ he: 'להשוואת דגמים', en: 'Compare these models', ru: 'Сравнить →' })}
+                    {tx({ he: 'להשוואת דגמים', en: 'Compare these models', ru: 'Сравнить →' })}
                   </span>
                 </Link>
               );
@@ -621,20 +620,14 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
         <section style={{ background: '#0d1b2f', color: '#fff', padding: 'clamp(40px,4.5vw,64px) clamp(16px,3vw,32px)', marginTop: 'clamp(34px,3.6vw,52px)' }}>
           <div data-ci-group="90" style={{ maxWidth: 820, margin: '0 auto', textAlign: 'center' }}>
             <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: 'clamp(24px,2.8vw,38px)', lineHeight: 1.12, letterSpacing: '-.04em', margin: 0, color: '#fff' }}>
-              {tr({ he: 'בדיקת פרטי רכב לפי מספר רישוי', en: '', ru: 'Покупаете подержанный автомобиль?' })}
+              {tx({ he: 'בדיקת פרטי רכב לפי מספר רישוי', en: '', ru: 'Покупаете подержанный автомобиль?' })}
             </h2>
             <p style={{ color: '#b8c8e4', fontSize: 'clamp(15px,1.2vw,17px)', margin: '12px 0 20px' }}>
-              {tr({ he: 'בעלות, ריקולים פתוחים, נסועה, בטיחות וצבע מקורי - הכל במקום אחד.', en: '', ru: 'Техосмотр, история владения, пробег и повреждения по номеру — бесплатно, за несколько секунд.' })}
+              {tx({ he: 'בעלות, ריקולים פתוחים, נסועה, בטיחות וצבע מקורי - הכל במקום אחד.', en: '', ru: 'Техосмотр, история владения, пробег и повреждения по номеру - бесплатно, за несколько секунд.' })}
             </p>
             <Link href={localHref(locale, '/vehicle-lookup')} style={{ display: 'inline-block', background: '#fff', color: '#0d1b2f', fontWeight: 800, fontSize: 16, padding: '13px 30px', borderRadius: 13 }}>
-              {tr({ he: 'בדיקת רכב ←', en: '', ru: 'Проверить авто по номеру →' })}
+              {tx({ he: 'בדיקת רכב ←', en: '', ru: 'Проверить авто по номеру →' })}
             </Link>
-            {isRu && (
-              <p style={{ color: '#93a5c0', fontSize: 14, margin: '22px 0 0' }}>
-                Отзывы владельцев, страницы моделей и стоимость ремонта пока доступны только на иврите.{' '}
-                <Link href="/" hrefLang="he" style={{ color: '#8fb3ff', fontWeight: 700, textDecoration: 'none' }}>Сайт на иврите →</Link>
-              </p>
-            )}
           </div>
         </section>
       )}
@@ -703,6 +696,7 @@ function mixIssues(all: HomeIssue[]): HomeIssue[] {
 function HomeIssues({ issues, isHe, gutter }: { issues: HomeIssue[]; isHe: boolean; gutter: string }) {
   // First render uses the server's order (already mixed) so it matches the HTML; the
   // button reshuffles in the browser.
+  const { tr } = useLocale();
   const [list, setList] = useState(issues);
   const hasRecalls = issues.some(i => i.kind === 'recall');
   return (
@@ -710,10 +704,10 @@ function HomeIssues({ issues, isHe, gutter }: { issues: HomeIssue[]; isHe: boole
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
         <div>
           <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: 'clamp(22px,2.4vw,30px)', letterSpacing: '-.03em', margin: 0 }}>
-            {isHe ? (hasRecalls ? 'בעיות וריקולים' : 'בעיות שעלו במבחנים') : 'Problems found in road tests'}
+            {isHe ? (hasRecalls ? 'בעיות וריקולים' : 'בעיות שעלו במבחנים') : hasRecalls ? tr('Problems and recalls') : tr('Problems found in road tests')}
           </h2>
           <div style={{ fontSize: 14, color: '#55647d', marginTop: 2 }}>
-            {isHe ? (hasRecalls ? 'מדגם אקראי מריקולים רשמיים וממבחני דרכים' : 'מדגם אקראי ממבחני דרכים מקצועיים') : 'A random sample from professional road tests'}
+            {isHe ? (hasRecalls ? 'מדגם אקראי מריקולים רשמיים וממבחני דרכים' : 'מדגם אקראי ממבחני דרכים מקצועיים') : hasRecalls ? tr('A random sample of official recalls and road tests') : tr('A random sample from professional road tests')}
           </div>
         </div>
         <button
@@ -721,7 +715,7 @@ function HomeIssues({ issues, isHe, gutter }: { issues: HomeIssue[]; isHe: boole
           onClick={() => setList(mixIssues(issues))}
           style={{ flex: 'none', background: '#e6ecf7', color: '#17408f', border: '1px solid #cfdaf0', borderRadius: 999, fontWeight: 700, fontSize: 14, padding: '8px 14px', cursor: 'pointer' }}
         >
-          {isHe ? '↻ ערבב' : '↻ Shuffle'}
+          {isHe ? '↻ ערבב' : tr('↻ Shuffle')}
         </button>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 14 }}>
@@ -736,7 +730,7 @@ function HomeIssues({ issues, isHe, gutter }: { issues: HomeIssue[]; isHe: boole
                   {it.years && <div style={{ fontSize: 13, color: '#55647d' }}>{it.years}</div>}
                 </div>
                 <span style={{ flex: 'none', fontSize: 12, fontWeight: 700, padding: '3px 10px', borderRadius: 999, background: recall ? '#e6ecf7' : '#eef1f6', color: recall ? '#1b3f94' : '#3b4a63' }}>
-                  {recall ? 'ריקול' : (isHe ? 'מבחן דרכים' : 'Road test')}
+                  {recall ? (isHe ? 'ריקול' : tr('Recall')) : (isHe ? 'מבחן דרכים' : tr('Road test'))}
                 </span>
               </div>
               <div style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.35, textWrap: 'pretty', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' } as React.CSSProperties}>
@@ -745,11 +739,11 @@ function HomeIssues({ issues, isHe, gutter }: { issues: HomeIssue[]; isHe: boole
               <div style={{ display: 'flex', gap: 12, fontSize: 13, color: '#55647d', borderTop: '1px solid #eef2f8', paddingTop: 10, marginTop: 'auto', flexWrap: 'wrap' }}>
                 {recall ? (
                   <>
-                    <span>משרד התחבורה · <strong style={{ color: '#0f1b33' }}>הודעה {it.noticeYear}</strong></span>
-                    <span style={{ marginInlineStart: 'auto' }}>התיקון ללא עלות אצל היבואן</span>
+                    <span>{isHe ? 'משרד התחבורה' : tr('Ministry of Transport')} · <strong style={{ color: '#0f1b33' }}>{isHe ? `הודעה ${it.noticeYear}` : tr`${it.noticeYear} notice`}</strong></span>
+                    <span style={{ marginInlineStart: 'auto' }}>{isHe ? 'התיקון ללא עלות אצל היבואן' : tr('Free repair at the importer')}</span>
                   </>
                 ) : (
-                  <span>{isHe ? 'מקור:' : 'Source:'} <strong style={{ color: '#0f1b33' }}>{it.source}</strong></span>
+                  <span>{isHe ? 'מקור:' : tr('Source:')} <strong style={{ color: '#0f1b33' }}>{it.source}</strong></span>
                 )}
               </div>
             </Link>

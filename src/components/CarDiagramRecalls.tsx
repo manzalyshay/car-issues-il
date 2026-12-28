@@ -86,8 +86,8 @@ interface Props {
 }
 
 export default function CarDiagramRecalls({ recalls }: Props) {
-  const { locale } = useLocale();
-  const isEn = locale === 'en';
+  const { tr, locale } = useLocale();
+  const isEn = locale !== 'he';
   const [activeZone, setActiveZone] = useState<ZoneId | null>(null);
 
   // Group recalls by zone
@@ -116,7 +116,7 @@ export default function CarDiagramRecalls({ recalls }: Props) {
       {/* Header */}
       <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 12 }}>
         {isEn
-          ? `${recalls.length} recall${recalls.length !== 1 ? 's' : ''} across ${totalZonesWithRecalls} system${totalZonesWithRecalls !== 1 ? 's' : ''} - hover to explore`
+          ? tr`${recalls.length} recall${recalls.length !== 1 ? 's' : ''} across ${totalZonesWithRecalls} system${totalZonesWithRecalls !== 1 ? 's' : ''} - hover to explore`
           : `${recalls.length} ${recalls.length === 1 ? 'ריקול' : 'ריקולים'} ב-${totalZonesWithRecalls} ${totalZonesWithRecalls === 1 ? 'מערכת' : 'מערכות'} - רחף לפרטים`}
       </div>
 
@@ -124,7 +124,7 @@ export default function CarDiagramRecalls({ recalls }: Props) {
       <svg
         viewBox="0 0 540 200"
         style={{ width: '100%', maxWidth: 540, display: 'block', overflow: 'visible', margin: '0 auto' }}
-        aria-label={isEn ? 'Car recall zones diagram' : 'תרשים אזורי ריקול ברכב'}
+        aria-label={isEn ? tr('Car recall zones diagram') : 'תרשים אזורי ריקול ברכב'}
       >
         {/* ── ZONE FILLS (drawn first, behind car outline) ── */}
 
@@ -290,7 +290,7 @@ export default function CarDiagramRecalls({ recalls }: Props) {
                 background: zoneColors(activeRecalls.length, false).badge ?? 'var(--accent)',
                 color: '#fff', borderRadius: 999, padding: '1px 8px',
               }}>
-                {activeRecalls.length} {isEn ? (activeRecalls.length === 1 ? 'recall' : 'recalls') : (activeRecalls.length === 1 ? 'ריקול' : 'ריקולים')}
+                {isEn ? tr`${activeRecalls.length} recall${activeRecalls.length === 1 ? '' : 's'}` : `${activeRecalls.length} ${activeRecalls.length === 1 ? 'ריקול' : 'ריקולים'}`}
               </span>
             </div>
             <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -302,14 +302,14 @@ export default function CarDiagramRecalls({ recalls }: Props) {
               ))}
               {activeRecalls.length > 5 && (
                 <li style={{ fontSize: '0.75rem', color: 'var(--text-muted)', paddingInlineStart: 14 }}>
-                  {isEn ? `+${activeRecalls.length - 5} more` : `+${activeRecalls.length - 5} נוספים`}
+                  {isEn ? tr`+${activeRecalls.length - 5} more` : `+${activeRecalls.length - 5} נוספים`}
                 </li>
               )}
             </ul>
           </div>
         ) : (
           <div style={{ color: 'var(--text-muted)', fontSize: '0.82rem', textAlign: 'center', paddingTop: 8 }}>
-            {isEn ? 'Hover or tap a zone to see which systems have recalls'
+            {isEn ? tr('Hover or tap a zone to see which systems have recalls')
                    : 'רחף מעל אזור ברכב לפרטי הריקולים לפי מערכת'}
           </div>
         )}

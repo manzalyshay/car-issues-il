@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { usePathname } from 'next/navigation';
 import CarVideosTab from '@/components/CarVideosTab';
 import CarImagesTab from '@/components/CarImagesTab';
@@ -58,7 +58,7 @@ function resolveTab(raw?: string): Tab {
 
 export default function CarSidebarLayout({ makeSlug, modelSlug, makeNameHe, modelNameHe, makeNameEn, modelNameEn, makeEn, modelEn, modelYears, defaultYear, hasSpecs = true, hasTrimEquipment = false, hasImages = true, hasVideos = true, sketchfabModel, initialTab, year, safetyHe, techComfortHe, initialRecalls, recallsIntro, articleFindings, children, issuesTop }: Props) {
   const hasSafety = hasTrimEquipment || !!(safetyHe || techComfortHe);
-  const { t, locale } = useLocale();
+  const { tr, t, locale } = useLocale();
   const s = t.sidebar;
   const pathname = usePathname();
   const [tab, setTab] = useState<Tab>(resolveTab(initialTab));
@@ -176,7 +176,7 @@ export default function CarSidebarLayout({ makeSlug, modelSlug, makeNameHe, mode
     // Common problems right after reviews: it is what most visitors come for.
     { id: 'recalls', label: s.issues, icon: '⚠️', isTab: 'recalls' as Tab },
     ...(hasSpecs ? [{ id: 'specs', label: s.specs, icon: '📋', isTab: 'specs' as Tab }] : []),
-    ...(hasSafety ? [{ id: 'safety', label: locale === 'en' ? 'Safety' : 'בטיחות ואבזור', icon: '🛡️', isTab: 'safety' as Tab }] : []),
+    ...(hasSafety ? [{ id: 'safety', label: locale !== 'he' ? tr('Safety') : 'בטיחות ואבזור', icon: '🛡️', isTab: 'safety' as Tab }] : []),
     // No "TCO" item: it only scrolled to the repair-costs block further down the reviews page.
     ...(hasVideos ? [{ id: 'videos', label: s.videos, icon: '🎬', isTab: 'videos' as Tab }] : []),
     ...(hasImages ? [{ id: 'images', label: s.images, icon: '📷', isTab: 'images' as Tab }] : []),

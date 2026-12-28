@@ -1,3 +1,6 @@
+import { isRuTr } from '@/lib/ru/makeTr';
+import { getTr } from '@/lib/tr';
+import type { Tr } from '@/lib/ru/makeTr';
 import type { TrimSpecWithYear } from '@/lib/trimSpecsDb';
 import type { ExpertReview } from '@/lib/expertReviews';
 import { currentIsraeliTrims, realItems, within, PLAUSIBLE } from '@/lib/faqData';
@@ -30,7 +33,7 @@ function range(vals: number[], toFixed = 0): string {
   return `${toFixed > 0 ? mn.toFixed(toFixed) : mn}-${toFixed > 0 ? mx.toFixed(toFixed) : mx}`;
 }
 
-export function buildFaqs(props: Props): FaqItem[] {
+export function buildFaqs(props: Props, tr: Tr): FaqItem[] {
   const {
     trimSpecs, expertReview, avgRating, reviewCount, recallCount,
     makeNameHe, modelNameHe, makeNameEn, modelNameEn, category, isEn,
@@ -54,7 +57,7 @@ export function buildFaqs(props: Props): FaqItem[] {
   if (hpVals.length) {
     const val = range(hpVals);
     faqs.push(isEn
-      ? { q: `How much horsepower does the ${carEn} have?`, a: `The ${carEn} is available with ${val} HP depending on trim level.` }
+      ? { q: tr`How much horsepower does the ${carEn} have?`, a: tr`The ${carEn} is available with ${val} HP depending on trim level.` }
       : { q: `כמה כוחות סוס יש ל${carHe}?`, a: `ל${carHe} יש ${val} כ"ס בהתאם לגרסה.` }
     );
   }
@@ -64,7 +67,7 @@ export function buildFaqs(props: Props): FaqItem[] {
   if (accVals.length) {
     const val = range(accVals, 1);
     faqs.push(isEn
-      ? { q: `What is the 0-100 km/h acceleration of the ${carEn}?`, a: `The ${carEn} accelerates from 0 to 100 km/h in ${val} seconds.` }
+      ? { q: tr`What is the 0-100 km/h acceleration of the ${carEn}?`, a: tr`The ${carEn} accelerates from 0 to 100 km/h in ${val} seconds.` }
       : { q: `כמה שניות לוקח ל${carHe} מ-0 ל-100 קמ"ש?`, a: `ה${carHe} מאיץ מ-0 ל-100 קמ"ש ב-${val} שניות.` }
     );
   }
@@ -85,8 +88,8 @@ export function buildFaqs(props: Props): FaqItem[] {
     const battStr = batt.length ? range(batt, 1) : null;
     faqs.push(isEn
       ? {
-          q: `What is the range of the ${mixed ? `electric ${carEn}` : carEn}?`,
-          a: `The ${mixed ? `electric ${carEn}` : carEn} sold in Israel has a WLTP range of ${rangeStr} km depending on version${battStr ? `, with a ${battStr} kWh battery` : ''}. Real-world range is usually lower at highway speeds and in hot weather with the air conditioning on.`,
+          q: tr`What is the range of the ${mixed ? tr`electric ${carEn}` : carEn}?`,
+          a: tr`The ${mixed ? tr`electric ${carEn}` : carEn} sold in Israel has a WLTP range of ${rangeStr} km depending on version${battStr ? tr`, with a ${battStr} kWh battery` : ''}. Real-world range is usually lower at highway speeds and in hot weather with the air conditioning on.`,
         }
       : {
           q: mixed ? `מה טווח הנסיעה של גרסת החשמל של ${pre('ה', carHe)}?` : `מה טווח הנסיעה של ${pre('ה', carHe)}?`,
@@ -99,7 +102,7 @@ export function buildFaqs(props: Props): FaqItem[] {
     const vals = electricTrims.map(t => t.fuelConsumption!);
     const val = range(vals, 1);
     faqs.push(isEn
-      ? { q: `What is the energy consumption of the ${carEn}?`, a: `The ${carEn} consumes ${val} kWh/100km on average.` }
+      ? { q: tr`What is the energy consumption of the ${carEn}?`, a: tr`The ${carEn} consumes ${val} kWh/100km on average.` }
       : { q: `מה צריכת החשמל של ה${carHe}?`, a: `צריכת החשמל של ה${carHe} היא ${val} קוט״ש/100 ק"מ בממוצע.` }
     );
   }
@@ -108,7 +111,7 @@ export function buildFaqs(props: Props): FaqItem[] {
     const kmLVals = l100Vals.map(v => parseFloat((100 / v).toFixed(1)));
     const val = range(kmLVals, 1);
     faqs.push(isEn
-      ? { q: `What is the fuel consumption of the ${carEn}?`, a: `The ${carEn} averages ${val} km/L.` }
+      ? { q: tr`What is the fuel consumption of the ${carEn}?`, a: tr`The ${carEn} averages ${val} km/L.` }
       : { q: `מה צריכת הדלק של ה${carHe}?`, a: `צריכת הדלק של ה${carHe} היא ${val} ק"מ/ל׳ בממוצע.` }
     );
   }
@@ -129,20 +132,30 @@ export function buildFaqs(props: Props): FaqItem[] {
     const groups = [...bySeats.entries()].sort((x, y) => (y[0] ?? 0) - (x[0] ?? 0));
     const part = ([seats, vals]: [number | null, number[]]) => {
       const val = range(vals);
-      if (seats == null) return isEn ? `${val} liters` : `${val} ליטר`;
-      if (vals.every(v => isAllSeatsUp(seats, v))) return isEn ? `${val} liters with all ${seats} seats in use` : `${val} ליטר כשכל ${seats} המושבים בשימוש`;
-      return isEn ? `${val} liters in the ${seats}-seat versions` : `${val} ליטר בגרסאות ${seats} המושבים`;
+      if (seats == null) return isEn ? tr`${val} liters` : `${val} ליטר`;
+      if (vals.every(v => isAllSeatsUp(seats, v))) return isEn ? tr`${val} liters with all ${seats} seats in use` : `${val} ליטר כשכל ${seats} המושבים בשימוש`;
+      return isEn ? tr`${val} liters in the ${seats}-seat versions` : `${val} ליטר בגרסאות ${seats} המושבים`;
     };
     const parts = groups.map(part);
-    const joined = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')}${isEn ? ' and ' : ' ו-'}${parts[parts.length - 1]}`;
+    const joined = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')}${isEn ? tr(' and ') : ' ו-'}${parts[parts.length - 1]}`;
     faqs.push(isEn
-      ? { q: `What is the trunk/cargo size of the ${carEn}?`, a: `The ${carEn} has a cargo capacity of ${joined}.` }
+      ? { q: tr`What is the trunk/cargo size of the ${carEn}?`, a: tr`The ${carEn} has a cargo capacity of ${joined}.` }
       : { q: `מה גודל תא המטען של ה${carHe}?`, a: `נפח תא המטען של ה${carHe} הוא ${joined}.` }
     );
   }
 
   // ── Price (Israeli shekel pricing - Hebrew site only) ─────────────────────────
   const priceVals = cur.map(t => t.priceIls).filter((v): v is number => v != null && v >= 50000);
+  if (priceVals.length && isRuTr(tr)) {
+    const mn = Math.min(...priceVals);
+    const mx = Math.max(...priceVals);
+    faqs.push({
+      q: tr`How much does the ${carEn} cost in Israel?`,
+      a: mn === mx
+        ? tr`The list price of the ${carEn} in Israel is ₪${mn.toLocaleString(tr('en-US'))}.`
+        : tr`List prices of the ${carEn} in Israel run from ₪${mn.toLocaleString(tr('en-US'))} to ₪${mx.toLocaleString(tr('en-US'))}.`,
+    });
+  }
   if (priceVals.length && !isEn) {
     const mn = Math.min(...priceVals);
     const mx = Math.max(...priceVals);
@@ -159,10 +172,10 @@ export function buildFaqs(props: Props): FaqItem[] {
     const recommended = avgRating >= 3.8;
     faqs.push(isEn
       ? {
-          q: `Is the ${carEn} a reliable car?`,
+          q: tr`Is the ${carEn} a reliable car?`,
           a: recommended
-            ? `Yes, the ${carEn} is rated ${score}/10 by ${reviewCount} reviewers on this site.`
-            : `The ${carEn} has a mixed reputation, rated ${score}/10 by ${reviewCount} reviewers. Check the reviews section for details.`,
+            ? tr`Yes, the ${carEn} is rated ${score}/10 by ${reviewCount} reviewers on this site.`
+            : tr`The ${carEn} has a mixed reputation, rated ${score}/10 by ${reviewCount} reviewers. Check the reviews section for details.`,
         }
       : {
           q: `האם ה${carHe} רכב אמין?`,
@@ -179,7 +192,7 @@ export function buildFaqs(props: Props): FaqItem[] {
     const top = cons.slice(0, 3).join(isEn ? '; ' : '; ');
     const hasOwnerReviews = reviewCount > 0;
     faqs.push(isEn
-      ? { q: `What are the common problems with the ${carEn}?`, a: hasOwnerReviews ? `Common owner complaints include: ${top}.` : `Known drawbacks include: ${top}.` }
+      ? { q: tr`What are the common problems with the ${carEn}?`, a: hasOwnerReviews ? tr`Common owner complaints include: ${top}.` : tr`Known drawbacks include: ${top}.` }
       : { q: `מה הבעיות הנפוצות של ה${carHe}?`, a: hasOwnerReviews ? `תלונות נפוצות של בעלים כוללות: ${top}.` : `חסרונות ידועים כוללים: ${top}.` }
     );
   }
@@ -197,10 +210,10 @@ export function buildFaqs(props: Props): FaqItem[] {
     let answer: string;
     if (isEn) {
       const smallCargo = minCargo !== null && minCargo < 200;
-      if (isFamily && !smallCargo) answer = `Yes, the ${carEn} is well-suited for families with children thanks to its spacious ${category} body style${minCargo ? ` and ${minCargo}+ liters of trunk space` : ''}.`;
-      else if (isFamily && smallCargo) answer = `The ${carEn} is a ${category} but has only ${minCargo} liters of trunk space, which may be tight for families. Best suited for couples or small families.`;
-      else if (notFamily) answer = `The ${carEn} is a ${category} and is less practical for families with children. Consider a larger SUV or sedan.`;
-      else answer = `The ${carEn} can work for a family: it has ${minCargo} liters of trunk space. Check the full specs for passenger and cargo dimensions.`;
+      if (isFamily && !smallCargo) answer = tr`Yes, the ${carEn} is well-suited for families with children thanks to its spacious ${category} body style${minCargo ? tr` and ${minCargo}+ liters of trunk space` : ''}.`;
+      else if (isFamily && smallCargo) answer = tr`The ${carEn} is a ${category} but has only ${minCargo} liters of trunk space, which may be tight for families. Best suited for couples or small families.`;
+      else if (notFamily) answer = tr`The ${carEn} is a ${category} and is less practical for families with children. Consider a larger SUV or sedan.`;
+      else answer = tr`The ${carEn} can work for a family: it has ${minCargo} liters of trunk space. Check the full specs for passenger and cargo dimensions.`;
     } else {
       const smallCargo = minCargo !== null && minCargo < 200;
       if (isFamily && !smallCargo) answer = `כן, ה${carHe} מתאים למשפחות עם ילדים הודות למבנה ה-${catLabel} המרווח${minCargo ? ` ו-${minCargo} ליטר תא מטען ומעלה` : ''}.`;
@@ -209,7 +222,7 @@ export function buildFaqs(props: Props): FaqItem[] {
       else answer = `ה${carHe} יכול להתאים למשפחה: יש לו ${minCargo} ליטר תא מטען. מומלץ לבדוק את נתוני המרווח המלאים.`;
     }
     faqs.push(isEn
-      ? { q: `Is the ${carEn} suitable for a family with children?`, a: answer }
+      ? { q: tr`Is the ${carEn} suitable for a family with children?`, a: answer }
       : { q: `האם ה${carHe} מתאים למשפחה עם ילדים?`, a: answer }
     );
   }
@@ -217,10 +230,10 @@ export function buildFaqs(props: Props): FaqItem[] {
   // ── Recalls ──────────────────────────────────────────────────────────────────
   faqs.push(isEn
     ? {
-        q: `Have there been any recalls for the ${carEn}?`,
+        q: tr`Have there been any recalls for the ${carEn}?`,
         a: recallCount > 0
-          ? `Yes, there ${recallCount === 1 ? 'is' : 'are'} ${recallCount} recorded ${recallCount === 1 ? 'recall' : 'recalls'} for the ${carEn}. See the Recalls section on this page for details.`
-          : `No recalls have been recorded for the ${carEn} in our database. Always check the manufacturer's official recall portal for the latest information.`,
+          ? tr`Yes, there ${recallCount === 1 ? tr('is') : tr('are')} ${recallCount} recorded ${recallCount === 1 ? tr('recall') : tr('recalls')} for the ${carEn}. See the Recalls section on this page for details.`
+          : tr`No recalls have been recorded for the ${carEn} in our database. Always check the manufacturer's official recall portal for the latest information.`,
       }
     : {
         q: `האם היו קריאות חזרה ל${carHe}?`,
@@ -233,9 +246,10 @@ export function buildFaqs(props: Props): FaqItem[] {
   return faqs;
 }
 
-export default function ModelFaq(props: Props) {
+export default async function ModelFaq(props: Props) {
+  const tr = await getTr();
   const { isEn, includeJsonLd = true } = props;
-  const faqs = buildFaqs(props);
+  const faqs = buildFaqs(props, tr);
   if (faqs.length === 0) return null;
 
   const jsonLd = {
@@ -268,7 +282,7 @@ export default function ModelFaq(props: Props) {
         }}>
           <span style={{ fontSize: 16 }}>❓</span>
           <span style={{ fontSize: 14, fontWeight: 800, color: '#1c2733', letterSpacing: '-0.01em' }}>
-            {isEn ? 'Frequently Asked Questions' : 'שאלות נפוצות'}
+            {isEn ? tr('Frequently Asked Questions') : 'שאלות נפוצות'}
           </span>
         </div>
 

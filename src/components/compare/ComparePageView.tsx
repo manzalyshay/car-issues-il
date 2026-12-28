@@ -1,15 +1,15 @@
 /**
  * The model-vs-model compare page for all three languages: /cars/compare/... on
- * carissues.co.il (he) and carissues.net (en), and /ru/cars/compare/... (ru, only the pairs
- * in RU_COMPARE_PAIRS). Each route handles metadata, redirects and 404s, then renders this.
+ * carissues.co.il (he) and en.carissues.co.il (en), and /ru/cars/compare/... (ru).
  *
- * Russian uses the English data (Latin names; Russian pros/cons where translated, else English, labelled) with Israeli ILS
- * prices. The AI summary, recall list and owner-review highlights have Hebrew/English text
- * only, so they are not rendered on /ru; links to Hebrew-only pages say "(на иврите)".
+ * Russian uses the English data fields (Latin names; Russian text where translated, else
+ * English) with Israeli ILS prices. The AI summary exists in Hebrew and English only, so it is
+ * not rendered on /ru.
  */
-import Link from 'next/link';
+import { trFor } from '@/lib/tr';
+import Link from '@/components/LocaleLink';
 import { notFound } from 'next/navigation';
-import { getMakeBySlug, getModelBySlug, getAllMakes, getSimilarModels } from '@/lib/carsDb';
+import { getMakeBySlug, getModelBySlug, getSimilarModels } from '@/lib/carsDb';
 import { getReviewsForModel } from '@/lib/reviewsDb';
 import { getExpertReviews } from '@/lib/expertReviews';
 import { findCarModel } from '@/lib/sketchfab';
@@ -20,8 +20,6 @@ import { realItems } from '@/lib/faqData';
 import type { TrimSpecWithYear } from '@/lib/trimSpecsDb';
 import { listPriceOf, consumptionOf, useCaseWinners, comparableCargo, cargoBasisNote, MIN_REVIEWS_TO_QUOTE } from '@/lib/compareFacts';
 import { getBaseUrl } from '@/lib/hostLocale';
-import { RU_COMPARE_PAIRS } from '@/data/ru-compare-pairs';
-import { resolvePairs } from '@/lib/comparePairs';
 import { translations } from '@/lib/translations';
 import { ru, ruCount, ruPluralIndex } from '@/lib/translations.ru';
 import { pick, localHref, type Locale, type Tri } from '@/lib/i18n';
@@ -73,8 +71,8 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     getTrimSpecs(make1, model1).catch(() => [] as TrimSpecWithYear[]),
     getTrimSpecs(make2, model2).catch(() => [] as TrimSpecWithYear[]),
     // Israeli + US recalls for the model years the site covers: the same count as the model page.
-    getRecallsForPage(mA.nameEn, modA.nameEn, modA.years, locale === 'he' ? 'he' : 'en').catch(() => []),
-    getRecallsForPage(mB.nameEn, modB.nameEn, modB.years, locale === 'he' ? 'he' : 'en').catch(() => []),
+    getRecallsForPage(mA.nameEn, modA.nameEn, modA.years, locale).catch(() => []),
+    getRecallsForPage(mB.nameEn, modB.nameEn, modB.years, locale).catch(() => []),
   ]);
   // Like for like by sub-model (lib/compareSubModels): shared powertrain, current-generation
   // Israeli recalls and one recall per campaign.
@@ -91,8 +89,6 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   const isRu = locale === 'ru';
   const tr = (v: Tri) => pick(locale, v);
   const href = (path: string) => localHref(locale, path);
-  /** On the Russian site, marks a link to a page that exists only in Hebrew: "Label (на иврите) →". */
-  const heLink = (label: string) => (isRu ? `${label.replace(/\s*→\s*$/, '')} (на иврите) →` : label);
   const sp = locale === 'ru' ? ru.compareStaticPage : translations[locale].compareStaticPage;
   const nameA = isHe ? `${mA.nameHe} ${modA.nameHe}` : `${mA.nameEn} ${modA.nameEn}`;
   const nameB = isHe ? `${mB.nameHe} ${modB.nameHe}` : `${mB.nameEn} ${modB.nameEn}`;
@@ -104,8 +100,8 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   // the English arrow and "מאזדה 3" from wrapping apart.
   const shortHe = (ma: typeof mA, mo: typeof modA) => (mo.nameHe.length >= 3 ? mo.nameHe : `${ma.nameHe}\u00A0${mo.nameHe}`);
   const withBet = (name: string) => `ב${/^[A-Za-z0-9]/.test(name) ? '-' : ''}${name}`;
-  const hubLinkText = (ma: typeof mA, mo: typeof modA) => heLink(tr({ he: `חוות דעת על ${shortHe(ma, mo)}`, en: `${mo.nameEn} reviews\u00A0→`, ru: `Отзывы о ${mo.nameEn}\u00A0→` }));
-  const issuesLinkText = (ma: typeof mA, mo: typeof modA) => heLink(tr({ he: `תקלות נפוצות ${withBet(shortHe(ma, mo))}`, en: `${mo.nameEn} common problems\u00A0→`, ru: `Проблемы ${mo.nameEn}\u00A0→` }));
+  const hubLinkText = (ma: typeof mA, mo: typeof modA) => tr({ he: `חוות דעת על ${shortHe(ma, mo)}`, en: `${mo.nameEn} reviews\u00A0→`, ru: `Отзывы о ${mo.nameEn}\u00A0→` });
+  const issuesLinkText = (ma: typeof mA, mo: typeof modA) => tr({ he: `תקלות נפוצות ${withBet(shortHe(ma, mo))}`, en: `${mo.nameEn} common problems\u00A0→`, ru: `Проблемы ${mo.nameEn}\u00A0→` });
 
   const avgA = reviewsA.length ? reviewsA.reduce((s, r) => s + r.rating, 0) / reviewsA.length : null;
   const avgB = reviewsB.length ? reviewsB.reduce((s, r) => s + r.rating, 0) / reviewsB.length : null;
@@ -197,11 +193,11 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     price:    listB.price,
   };
 
-  // 400 m drag race: each model sends its quickest trim (Hebrew and English sites only)
+  // 400 m drag race: each model sends its quickest trim 
   // Trim names come from Israeli price lists (often Hebrew): show them in the page language.
   const raceTrim = (car: ReturnType<typeof pickRaceCar>) => (car ? { ...car, trim: trimDisplayName(car.trim, locale) } : null);
-  const raceA = isRu ? null : raceTrim(pickRaceCar(nameA, trimsA, { body: modA.category, logoUrl: mA.logoUrl }));
-  const raceB = isRu ? null : raceTrim(pickRaceCar(nameB, trimsB, { body: modB.category, logoUrl: mB.logoUrl }));
+  const raceA = raceTrim(pickRaceCar(nameA, trimsA, { body: modA.category, logoUrl: mA.logoUrl }));
+  const raceB = raceTrim(pickRaceCar(nameB, trimsB, { body: modB.category, logoUrl: mB.logoUrl }));
   const race = raceA && raceB ? raceSummary(raceA, raceB) : null;
 
   type PerfKey = keyof typeof perfA;
@@ -249,8 +245,8 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     noPrice(perfA.price) ? getImportEstimate(make1, model1).catch(() => null) : null,
     noPrice(perfB.price) ? getImportEstimate(make2, model2).catch(() => null) : null,
   ]);
-  const estTextA = estA ? importEstimateText(estA, isHe, true) : null;
-  const estTextB = estB ? importEstimateText(estB, isHe, true) : null;
+  const estTextA = estA ? importEstimateText(estA, isHe, trFor(locale), true) : null;
+  const estTextB = estB ? importEstimateText(estB, isHe, trFor(locale), true) : null;
 
   // Show rows even if only one side has data (show "אין נתון" for the other)
   const perfStats = allPerfStats.filter(s => perfA[s.key] != null || perfB[s.key] != null || (s.key === 'price' && (estTextA || estTextB)));
@@ -375,21 +371,21 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
 
   // Common problems: only real cons (placeholder "no data found" strings dropped), plus the
   // recall counts split by country. No real cons on either side -> no question.
-  const problemsFaq: { q: string; a: string } | null = isRu ? null : (() => {
+  const problemsFaq: { q: string; a: string } | null = (() => {
     const realConsA = realItems(consA);
     const realConsB = realItems(consB);
     if (realConsA.length === 0 && realConsB.length === 0) return null;
     const top = (items: string[]) => items.slice(0, 2).map(c => c.replace(/[.\s]+$/, '')).join('; ');
     const parts: string[] = [];
-    if (realConsA.length > 0) parts.push(isEn ? `Common complaints about the ${nameA}: ${top(realConsA)}.` : `תלונות נפוצות על ${nameA}: ${top(realConsA)}.`);
-    if (realConsB.length > 0) parts.push(isEn ? `Common complaints about the ${nameB}: ${top(realConsB)}.` : `תלונות נפוצות על ${nameB}: ${top(realConsB)}.`);
-    if (recallsA.length > 0 || recallsB.length > 0) {
+    if (realConsA.length > 0) parts.push(tr({ he: `תלונות נפוצות על ${nameA}: ${top(realConsA)}.`, en: `Common complaints about the ${nameA}: ${top(realConsA)}.`, ru: `Частые жалобы на ${nameA}: ${top(realConsA)}.` }));
+    if (realConsB.length > 0) parts.push(tr({ he: `תלונות נפוצות על ${nameB}: ${top(realConsB)}.`, en: `Common complaints about the ${nameB}: ${top(realConsB)}.`, ru: `Частые жалобы на ${nameB}: ${top(realConsB)}.` }));
+    if (!isRu && (recallsA.length > 0 || recallsB.length > 0)) {
       parts.push(isEn
         ? `Recall campaigns (${sub.basis.en}): ${recallsA.length} for the ${nameA} and ${recallsB.length} for the ${nameB}.`
         : `ריקולים (${sub.basis.he}): ${recallsA.length} ל${nameA} ו-${recallsB.length} ל${nameB}.`);
     }
     return {
-      q: isEn ? `What are the common problems with the ${nameA} and the ${nameB}?` : `מה הבעיות הנפוצות של ${nameA} ושל ${nameB}?`,
+      q: tr({ he: `מה הבעיות הנפוצות של ${nameA} ושל ${nameB}?`, en: `What are the common problems with the ${nameA} and the ${nameB}?`, ru: `Какие типичные проблемы у ${nameA} и ${nameB}?` }),
       a: parts.join(' '),
     };
   })();
@@ -450,20 +446,13 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     why: tr({ he: `${dec(wins.owners.avg.toFixed(1))}★ מ-${wins.owners.count} ביקורות`, en: `${wins.owners.avg.toFixed(1)}★ from ${wins.owners.count} reviews`, ru: `${dec(wins.owners.avg.toFixed(1))}★ по ${wins.owners.count} отзывам` }),
   });
 
-  // Related comparisons per car. Russian: only pairs that have a Russian page (/ru URLs).
+  // Related comparisons per car.
   type Rel = { key: string; href: string; name: string };
-  const ruPairs = isRu ? resolvePairs(await getAllMakes().catch(() => []), RU_COMPARE_PAIRS) : [];
   const relFor = (selfMake: string, selfModel: string, otherMake: string, otherModel: string, similar: typeof similarA): Rel[] => {
     const self = `${selfMake}/${selfModel}`;
-    if (isRu) {
-      return ruPairs
-        .filter((p) => (p.a.key === self || p.b.key === self) && ![p.a.key, p.b.key].includes(`${otherMake}/${otherModel}`))
-        .slice(0, 6)
-        .map((p) => { const o = p.a.key === self ? p.b : p.a; return { key: o.key, href: `/ru${p.path}`, name: `${o.make.nameEn} ${o.model.nameEn}` }; });
-    }
     return similar.filter(s => !(s.makeSlug === otherMake && s.model.slug === otherModel)).slice(0, 6).map(s => {
       const [s1, s2] = [self, `${s.makeSlug}/${s.model.slug}`].sort();
-      return { key: `${s.makeSlug}/${s.model.slug}`, href: `/cars/compare/${s1}/${s2}`, name: isEn ? `${s.makeNameEn} ${s.model.nameEn}` : `${s.makeNameHe} ${s.model.nameHe}` };
+      return { key: `${s.makeSlug}/${s.model.slug}`, href: `/cars/compare/${s1}/${s2}`, name: !isHe ? `${s.makeNameEn} ${s.model.nameEn}` : `${s.makeNameHe} ${s.model.nameHe}` };
     });
   };
   const relA = relFor(make1, model1, make2, model2, similarA);
@@ -493,7 +482,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)', fontSize: '0.875rem', marginBottom: 24, flexWrap: 'wrap' }}>
           <Link href={href('/')} style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>{sp.breadcrumbHome}</Link>
           <span>›</span>
-          <Link href={isRu ? '/ru#compare' : '/cars/compare'} style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>{sp.breadcrumbCompare}</Link>
+          <Link href={'/cars/compare'} style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>{sp.breadcrumbCompare}</Link>
           <span>›</span>
           <span style={{ color: 'var(--text)' }}>{nameA} {sp.vsWord} {nameB}</span>
         </div>
@@ -532,9 +521,9 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
             <Link href={`/cars/${make1}/${model1}/issues`} style={{ fontSize: '0.75rem', color: 'var(--accent)', textDecoration: 'none', display: 'block', marginTop: 4 }}>
               {issuesLinkText(mA, modA)}
             </Link>
-            {!isRu && modA.years.length > 0 && (
+            {modA.years.length > 0 && (
               <Link href={`/cars/${make1}/${model1}/${Math.max(...modA.years)}`} style={{ fontSize: '0.75rem', color: 'var(--accent)', textDecoration: 'none', display: 'block', marginTop: 4 }}>
-                {isEn ? `${Math.max(...modA.years)} price & specs` : `מחיר ומפרט ${Math.max(...modA.years)}`}
+                {tr({ he: `מחיר ומפרט ${Math.max(...modA.years)}`, en: `${Math.max(...modA.years)} price & specs`, ru: `Цена и характеристики ${Math.max(...modA.years)}` })}
               </Link>
             )}
           </div>
@@ -551,9 +540,9 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
             <Link href={`/cars/${make2}/${model2}/issues`} style={{ fontSize: '0.75rem', color: 'var(--accent)', textDecoration: 'none', display: 'block', marginTop: 4 }}>
               {issuesLinkText(mB, modB)}
             </Link>
-            {!isRu && modB.years.length > 0 && (
+            {modB.years.length > 0 && (
               <Link href={`/cars/${make2}/${model2}/${Math.max(...modB.years)}`} style={{ fontSize: '0.75rem', color: 'var(--accent)', textDecoration: 'none', display: 'block', marginTop: 4 }}>
-                {isEn ? `${Math.max(...modB.years)} price & specs` : `מחיר ומפרט ${Math.max(...modB.years)}`}
+                {tr({ he: `מחיר ומפרט ${Math.max(...modB.years)}`, en: `${Math.max(...modB.years)} price & specs`, ru: `Цена и характеристики ${Math.max(...modB.years)}` })}
               </Link>
             )}
           </div>
@@ -590,11 +579,16 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
         {raceA && raceB && race && (
           <section id="drag-race" className="card" style={{ padding: '20px', marginBottom: 28, scrollMarginTop: 90 }}>
             <h2 style={{ fontWeight: 800, fontSize: '1rem', marginBottom: 6 }}>
-              {isEn ? `${nameA} vs ${nameB}: ${RACE_DISTANCE_M} m drag race` : `${nameA} מול ${nameB}: מרוץ ${RACE_DISTANCE_M} מטר`}
+              {tr({ he: `${nameA} מול ${nameB}: מרוץ ${RACE_DISTANCE_M} מטר`, en: `${nameA} vs ${nameB}: ${RACE_DISTANCE_M} m drag race`, ru: `${nameA} против ${nameB}: заезд на ${RACE_DISTANCE_M} м` })}
             </h2>
             <p style={{ margin: '0 0 14px', fontSize: '0.9rem', lineHeight: 1.65, color: 'var(--text-muted)' }}>
               {(() => {
                 const [w, l, tw, tl] = race.winner === 'b' ? [raceB, raceA, race.timeB, race.timeA] : [raceA, raceB, race.timeA, race.timeB];
+                if (isRu) {
+                  return race.winner === 'tie'
+                    ? `По данным на бумаге - ничья: обе машины проходят ${RACE_DISTANCE_M} м примерно за ${dec(tw.toFixed(1))} с (${raceA.name} ${raceA.trim}, 0-100 за ${dec(String(raceA.accel))} с; ${raceB.name} ${raceB.trim}, ${dec(String(raceB.accel))} с). Всё решит ваш старт.`
+                    : `Со старта с места ${w.name} (${w.trim}, 0-100 за ${dec(String(w.accel))} с) проходит ${RACE_DISTANCE_M} м примерно за ${dec(tw.toFixed(1))} с, а ${l.name} (${l.trim}, ${dec(String(l.accel))} с) - за ${dec(tl.toFixed(1))} с. На финише разрыв около ${Math.round(race.gapM)} м. Выберите машину и проверьте, изменит ли это ваш старт.`;
+                }
                 if (race.winner === 'tie') {
                   return isEn
                     ? `On paper it is a dead heat: both cover ${RACE_DISTANCE_M} m in about ${tw.toFixed(1)} s (${raceA.name} ${raceA.trim}, 0-100 in ${raceA.accel} s; ${raceB.name} ${raceB.trim}, ${raceB.accel} s). Your launch decides it.`
@@ -605,9 +599,11 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
                   : `בזינוק מהמקום ${w.name} (${w.trim}, 0-100 ב-${w.accel} שנ׳) עוברת ${RACE_DISTANCE_M} מטר בכ-${tw.toFixed(1)} שניות, מול ${tl.toFixed(1)} שניות ל${l.name} (${l.trim}, ${l.accel} שנ׳) - פער של כ-${Math.round(race.gapM)} מטר בקו הסיום. בחרו מכונית ובדקו אם הזינוק שלכם משנה את התוצאה.`;
               })()}
             </p>
-            <DragRaceLazy a={raceA} b={raceB} isEn={isEn} />
+            <DragRaceLazy a={raceA} b={raceB} isEn={!isHe} />
             <p style={{ margin: '12px 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-              {isEn
+              {isRu
+                ? 'Симуляция по данным производителя для каждой комплектации: разгон 0-100 км/ч и максимальная скорость. Это оценка, а не замер на трассе.'
+                : isEn
                 ? 'A simulation built from each trim\'s published 0-100 km/h time and top speed. It is an estimate, not a measured run.'
                 : 'סימולציה על בסיס נתוני היצרן של כל גרסה: זמן 0-100 קמ"ש ומהירות מרבית. זו הערכה, לא מדידה במסלול.'}
             </p>
@@ -919,7 +915,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
                 ))}
                 {consA.length > 0 && (
                   <Link href={`/cars/${make1}/${model1}/issues`} style={{ fontSize: '0.8125rem', color: 'var(--accent)', textDecoration: 'none', display: 'block', marginTop: 8 }}>
-                    {nameA} - {heLink(sp.issuesLink)}
+                    {nameA} - {sp.issuesLink}
                   </Link>
                 )}
               </div>
@@ -940,7 +936,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
                 ))}
                 {consB.length > 0 && (
                   <Link href={`/cars/${make2}/${model2}/issues`} style={{ fontSize: '0.8125rem', color: 'var(--accent)', textDecoration: 'none', display: 'block', marginTop: 8 }}>
-                    {nameB} - {heLink(sp.issuesLink)}
+                    {nameB} - {sp.issuesLink}
                   </Link>
                 )}
               </div>
@@ -985,7 +981,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
           );
         })()}
 
-        {/* AI comparison, recall list and owner-review highlights have Hebrew/English text only */}
+        {/* The AI comparison is written per pair in Hebrew and English only */}
         {!isRu && <CarComparisonAI
           make1={make1} model1={model1}
           make2={make2} model2={model2}
@@ -995,18 +991,18 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
           nameBen={`${mB.nameEn} ${modB.nameEn}`}
           locale={isEn ? 'en' : 'he'}
         />}
-        {!isRu && <RecallsCompare
+        <RecallsCompare
           make1={make1} model1={model1} name1={nameA}
           make2={make2} model2={model2} name2={nameB}
           recalls1={recallsA} recalls2={recallsB}
           years1={modA.years} years2={modB.years}
-          locale={isEn ? 'en' : 'he'}
-        />}
-        {!isRu && <ReviewsCompare
+          locale={locale}
+        />
+        <ReviewsCompare
           make1={make1} model1={model1} name1={nameA}
           make2={make2} model2={model2} name2={nameB}
-          locale={isEn ? 'en' : 'he'}
-        />}
+          locale={locale}
+        />
         {/* Buying a used one? Point to the plate check (Israeli plates) */}
         {(
           <div className="card" style={{ padding: '16px 24px', marginBottom: 28, fontSize: '0.9rem', lineHeight: 1.7 }}>
@@ -1046,10 +1042,10 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
         <div className="card" style={{ padding: '20px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 28 }}>
           <div>
             <div style={{ fontWeight: 700 }}>{sp.ctaTitle}</div>
-            <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>{isRu ? 'Все сравнения на русском' : sp.ctaSubtitle}</div>
+            <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>{sp.ctaSubtitle}</div>
           </div>
-          <Link href={isRu ? '/ru#compare' : isHe ? '/cars/compare' : `/cars/compare?car1=${make1}/${model1}&car2=${make2}/${model2}`} className="btn btn-primary" style={{ height: 40, padding: '0 20px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
-            {isRu ? 'Все сравнения →' : sp.ctaButton}
+          <Link href={isHe ? '/cars/compare' : `/cars/compare?car1=${make1}/${model1}&car2=${make2}/${model2}`} className="btn btn-primary" style={{ height: 40, padding: '0 20px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
+            {sp.ctaButton}
           </Link>
         </div>
 
@@ -1130,7 +1126,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
                 '@type': 'BreadcrumbList',
                 itemListElement: [
                   { '@type': 'ListItem', position: 1, name: sp.breadcrumbHome, item: base },
-                  { '@type': 'ListItem', position: 2, name: sp.breadcrumbCompare, item: isRu ? `${base}#compare` : `${base}/cars/compare` },
+                  { '@type': 'ListItem', position: 2, name: sp.breadcrumbCompare, item: `${base}/cars/compare` },
                   { '@type': 'ListItem', position: 3, name: `${nameA} ${sp.vsWord} ${nameB}`, item: pageUrl },
                 ],
               },

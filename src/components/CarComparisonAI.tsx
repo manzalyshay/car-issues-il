@@ -1,4 +1,7 @@
 'use client';
+import type { Locale } from '@/lib/translations';
+import { useLocale } from '@/lib/localeContext';
+import type { Tr } from '@/lib/ru/makeTr';
 import { useState, useEffect } from 'react';
 
 interface Props {
@@ -6,10 +9,11 @@ interface Props {
   make2: string; model2: string;
   nameAhe: string; nameBhe: string;
   nameAen: string; nameBen: string;
-  locale: 'he' | 'en';
+  locale: Locale;
 }
 
 export default function CarComparisonAI({ make1, model1, make2, model2, nameAhe, nameBhe, nameAen, nameBen, locale }: Props) {
+  const { tr } = useLocale();
   const [text, setText] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -32,20 +36,20 @@ export default function CarComparisonAI({ make1, model1, make2, model2, nameAhe,
 
   return (
     <div style={{ overflow: 'hidden', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--surface)', marginBottom: 28 }}>
-      {header(locale)}
+      {header(locale, tr)}
       <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         {paragraphs.map((p, i) => (
           <p key={i} style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.75, color: 'var(--text-muted)' }}>{p}</p>
         ))}
         <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', marginTop: 4, borderTop: '1px solid var(--border)', paddingTop: 8 }}>
-          {locale === 'he' ? 'נוצר ע"י AI · CarIssues' : 'AI-generated · CarIssues'}
+          {locale === 'he' ? 'נוצר ע"י AI · CarIssues' : tr('AI-generated · CarIssues')}
         </div>
       </div>
     </div>
   );
 }
 
-function header(locale: 'he' | 'en') {
+function header(locale: Locale, tr: Tr) {
   return (
     <div style={{
       padding: '14px 20px',
@@ -54,7 +58,7 @@ function header(locale: 'he' | 'en') {
     }}>
       <span style={{ fontSize: '1.1rem' }}>🤖</span>
       <h2 style={{ margin: 0, color: '#f1f5f9', fontWeight: 800, fontSize: '1rem' }}>
-        {locale === 'he' ? 'השוואה מבוססת AI' : 'AI-Powered Comparison'}
+        {locale === 'he' ? 'השוואה מבוססת AI' : tr('AI-Powered Comparison')}
       </h2>
     </div>
   );

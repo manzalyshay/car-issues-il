@@ -92,10 +92,10 @@ const PLATFORMS_EN = [
 ];
 
 export default function SharePopup({ title, url, label, compact = false, dark, iconOnly }: Props) {
-  const { locale } = useLocale();
-  const isEn = locale === 'en';
+  const { tr, locale } = useLocale();
+  const isEn = locale !== 'he';
   const PLATFORMS = isEn ? PLATFORMS_EN : PLATFORMS_HE;
-  const defaultLabel = isEn ? 'Share' : 'שתף';
+  const defaultLabel = isEn ? tr('Share') : 'שתף';
   const resolvedLabel = label ?? defaultLabel;
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -184,7 +184,7 @@ export default function SharePopup({ title, url, label, compact = false, dark, i
           display: 'flex', flexDirection: 'column', gap: 2,
         }}>
           <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', padding: '4px 10px 8px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-            {isEn ? 'Share via...' : 'שתף ב...'}
+            {isEn ? tr('Share via...') : 'שתף ב...'}
           </div>
           {PLATFORMS.map((p) => (
             <a
@@ -225,7 +225,7 @@ export default function SharePopup({ title, url, label, compact = false, dark, i
             ) : (
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
             )}
-            {copied ? (isEn ? 'Copied!' : 'הועתק!') : (isEn ? 'Copy link' : 'העתק קישור')}
+            {copied ? (isEn ? tr('Copied!') : 'הועתק!') : (isEn ? tr('Copy link') : 'העתק קישור')}
           </button>
         </div>
       )}

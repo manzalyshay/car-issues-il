@@ -8,7 +8,7 @@ export async function GET(req: NextRequest) {
   const model = searchParams.get('model');
   if (!make || !model) return NextResponse.json({ error: 'Missing make/model' }, { status: 400 });
 
-  const reviews = await getExpertReviews(make, model);
+  const reviews = await getExpertReviews(make, model, searchParams.get('lang') === 'ru' ? 'ru' : undefined);
   return NextResponse.json(reviews);
 }
 

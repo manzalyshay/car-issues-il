@@ -1,5 +1,6 @@
+import { getTr } from '@/lib/tr';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import type { CSSProperties, ReactNode } from 'react';
 import { getAllMakes } from '@/lib/carsDb';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
@@ -38,24 +39,25 @@ const FUEL: Record<string, [string, string]> = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
+  const tr = await getTr();
   const locale = await getHostLocale();
   const base = getBaseUrl(locale);
-  const isEn = locale === 'en';
+  const isEn = locale !== 'he';
   const total = stats.total.toLocaleString('en-US');
   const title = isEn
-    ? `How Many Cars Are in Israel? ${YEAR} Fleet Statistics`
+    ? tr`How Many Cars Are in Israel? ${YEAR} Fleet Statistics`
     : `כמה רכבים יש בישראל? נתוני צי הרכב ${YEAR}`;
   const description = isEn
-    ? `${total} cars on Israel's roads, counted from the official registry: most common makes, models and colours, EV and plug-in share, Chinese brands, fleet age and monthly registrations.`
+    ? tr`${total} cars on Israel's roads, counted from the official registry: most common makes, models and colours, EV and plug-in share, Chinese brands, fleet age and monthly registrations.`
     : `${total} רכבים על הכביש בישראל, לפי מאגר משרד התחבורה: היצרנים והדגמים הנפוצים, כמה רכבים חשמליים, הצבעים הפופולריים, נתח המותגים הסיניים, גיל הרכבים ומסירות חודשיות.`;
   return {
     title,
     description,
     alternates: {
       canonical: `${base}${PATH}`,
-      languages: { he: `https://carissues.co.il${PATH}`, en: `https://en.carissues.co.il${PATH}`, 'x-default': `https://en.carissues.co.il${PATH}` },
+      languages: { he: `https://carissues.co.il${PATH}`, 'ru-IL': `https://carissues.co.il/ru${PATH}`, en: `https://en.carissues.co.il${PATH}`, 'x-default': `https://en.carissues.co.il${PATH}` },
     },
-    openGraph: { title, description, url: `${base}${PATH}`, type: 'article', images: bannerImages('default', isEn ? 'en' : 'he') },
+    openGraph: { title, description, url: `${base}${PATH}`, type: 'article', images: bannerImages('default', locale) },
   };
 }
 
@@ -130,13 +132,14 @@ function Legend({ items }: { items: [string, string][] }) {
 }
 
 export default async function IsraelCarStatsPage() {
+  const tr = await getTr();
   const locale = await getHostLocale();
-  const isEn = locale === 'en';
+  const isEn = locale !== 'he';
   const base = getBaseUrl(locale);
   const L = (he: string, en: string) => (isEn ? en : he);
-  const fmt = (n: number) => n.toLocaleString(isEn ? 'en-US' : 'he-IL');
+  const fmt = (n: number) => n.toLocaleString(isEn ? tr('en-US') : 'he-IL');
   const total = stats.total;
-  const updated = new Date(stats.fetchedAt).toLocaleDateString(isEn ? 'en-GB' : 'he-IL', { day: 'numeric', month: 'long', year: 'numeric' });
+  const updated = new Date(stats.fetchedAt).toLocaleDateString(isEn ? tr('en-GB') : 'he-IL', { day: 'numeric', month: 'long', year: 'numeric' });
 
   // Link registry brands / nameplates to the site's own pages where they exist.
   const makes = await getAllMakes().catch(() => []);
@@ -197,14 +200,14 @@ export default async function IsraelCarStatsPage() {
   ];
 
   const faqs: [string, string][] = isEn ? [
-    ['How many cars are there in Israel?', `As of ${updated}, Israel's Ministry of Transport registry lists ${fmt(total)} active private and light commercial vehicles. The figure excludes motorcycles, trucks over 3.5 tonnes, buses and vehicles that were taken off the road.`],
-    ['What is the most common car in Israel?', `The ${topModel.brand} ${topModel.model} is the most common car on Israeli roads with ${fmt(topModel.n)} registered, followed by the ${stats.models[1].brand} ${stats.models[1].model} (${fmt(stats.models[1].n)}) and the ${stats.models[2].brand} ${stats.models[2].model} (${fmt(stats.models[2].n)}).`],
-    ['Which car brand is the most popular in Israel?', `${topBrand.en} leads with ${fmt(topBrand.n)} cars (${pct(topBrand.n, total)} of the fleet), ahead of ${stats.brands[1].en} (${fmt(stats.brands[1].n)}) and ${stats.brands[2].en} (${fmt(stats.brands[2].n)}).`],
-    ['How many electric cars are there in Israel?', `There are ${fmt(ev)} battery-electric cars in Israel, ${pct(ev, total)} of all cars, plus ${fmt(phev)} plug-in hybrids. The best-selling electric car is the ${stats.evModels[0].brand} ${stats.evModels[0].model} with ${fmt(stats.evModels[0].n)} on the road.`],
-    ['How many Teslas are there in Israel?', tesla ? `${fmt(tesla.n)} Teslas are registered in Israel. The Model 3 (${fmt(stats.evModels.find((m) => m.brand === 'Tesla' && m.key === 'MODEL3')?.n ?? 0)}) is more common than the Model Y (${fmt(stats.evModels.find((m) => m.brand === 'Tesla' && m.key === 'MODELY')?.n ?? 0)}).${byd ? ` BYD has overtaken Tesla with ${fmt(byd.ev)} electric cars.` : ''}` : ''],
-    ['What is the most popular car colour in Israel?', `White. ${fmt(white)} cars - ${pct(white, total, 0)} of the fleet - are white, followed by silver, gray and black.`],
-    ['How old is the average car in Israel?', `The average car on the road is about ${stats.age.avg} years old by model year. ${fmt(stats.age.over10)} cars (${pct(stats.age.over10, total, 0)}) are at least 10 years old and ${fmt(stats.age.over15)} are 15 or older.`],
-    ['How many Chinese cars are there in Israel?', `${fmt(cnBrands)} cars from Chinese brands are on Israeli roads (${pct(cnBrands, total)} of the fleet). Among ${latest.y} model-year cars their share is already ${pct(latest.cn, latest.n, 0)}.`],
+    [tr('How many cars are there in Israel?'), tr`As of ${updated}, Israel's Ministry of Transport registry lists ${fmt(total)} active private and light commercial vehicles. The figure excludes motorcycles, trucks over 3.5 tonnes, buses and vehicles that were taken off the road.`],
+    [tr('What is the most common car in Israel?'), tr`The ${topModel.brand} ${topModel.model} is the most common car on Israeli roads with ${fmt(topModel.n)} registered, followed by the ${stats.models[1].brand} ${stats.models[1].model} (${fmt(stats.models[1].n)}) and the ${stats.models[2].brand} ${stats.models[2].model} (${fmt(stats.models[2].n)}).`],
+    [tr('Which car brand is the most popular in Israel?'), tr`${topBrand.en} leads with ${fmt(topBrand.n)} cars (${pct(topBrand.n, total)} of the fleet), ahead of ${stats.brands[1].en} (${fmt(stats.brands[1].n)}) and ${stats.brands[2].en} (${fmt(stats.brands[2].n)}).`],
+    [tr('How many electric cars are there in Israel?'), tr`There are ${fmt(ev)} battery-electric cars in Israel, ${pct(ev, total)} of all cars, plus ${fmt(phev)} plug-in hybrids. The best-selling electric car is the ${stats.evModels[0].brand} ${stats.evModels[0].model} with ${fmt(stats.evModels[0].n)} on the road.`],
+    [tr('How many Teslas are there in Israel?'), tesla ? tr`${fmt(tesla.n)} Teslas are registered in Israel. The Model 3 (${fmt(stats.evModels.find((m) => m.brand === 'Tesla' && m.key === 'MODEL3')?.n ?? 0)}) is more common than the Model Y (${fmt(stats.evModels.find((m) => m.brand === 'Tesla' && m.key === 'MODELY')?.n ?? 0)}).${byd ? tr` BYD has overtaken Tesla with ${fmt(byd.ev)} electric cars.` : ''}` : ''],
+    [tr('What is the most popular car colour in Israel?'), tr`White. ${fmt(white)} cars - ${pct(white, total, 0)} of the fleet - are white, followed by silver, gray and black.`],
+    [tr('How old is the average car in Israel?'), tr`The average car on the road is about ${stats.age.avg} years old by model year. ${fmt(stats.age.over10)} cars (${pct(stats.age.over10, total, 0)}) are at least 10 years old and ${fmt(stats.age.over15)} are 15 or older.`],
+    [tr('How many Chinese cars are there in Israel?'), tr`${fmt(cnBrands)} cars from Chinese brands are on Israeli roads (${pct(cnBrands, total)} of the fleet). Among ${latest.y} model-year cars their share is already ${pct(latest.cn, latest.n, 0)}.`],
   ] : [
     ['כמה רכבים יש בישראל?', `נכון ל-${updated} רשומים במאגר משרד התחבורה ${fmt(total)} רכבים פעילים, פרטיים ומסחריים קלים. המספר לא כולל אופנועים, משאיות מעל 3.5 טון, אוטובוסים ורכבים שירדו מהכביש.`],
     ['מה הרכב הנפוץ ביותר בישראל?', `${modelText(topModel)} הוא הרכב הנפוץ ביותר בישראל עם ${fmt(topModel.n)} רכבים על הכביש. אחריו ${modelText(stats.models[1])} (${fmt(stats.models[1].n)}) ו${modelText(stats.models[2])} (${fmt(stats.models[2].n)}).`],
@@ -225,7 +228,7 @@ export default async function IsraelCarStatsPage() {
       description: L(
         `ספירה מלאה של ${fmt(total)} הרכבים הפעילים בישראל לפי יצרן, דגם, צבע, סוג הנעה, בעלות, שנת ייצור וארץ ייצור.`,
         `A full count of Israel's ${fmt(total)} active cars by make, model, colour, powertrain, ownership, model year and country of manufacture.`),
-      url, inLanguage: isEn ? 'en' : 'he', dateModified: stats.fetchedAt, temporalCoverage: stats.fetchedAt.slice(0, 10),
+      url, inLanguage: locale, dateModified: stats.fetchedAt, temporalCoverage: stats.fetchedAt.slice(0, 10),
       spatialCoverage: { '@type': 'Place', name: 'Israel' },
       isBasedOn: `https://data.gov.il/dataset/private-and-commercial-vehicles/resource/${stats.source.resource}`,
       creator: { '@type': 'Organization', name: 'CarIssues', url: base },
@@ -233,7 +236,7 @@ export default async function IsraelCarStatsPage() {
       variableMeasured: ['make', 'model', 'colour', 'fuel type', 'ownership type', 'model year', 'country of manufacture'],
     },
     {
-      '@context': 'https://schema.org', '@type': 'FAQPage', inLanguage: isEn ? 'en' : 'he',
+      '@context': 'https://schema.org', '@type': 'FAQPage', inLanguage: locale,
       mainEntity: faqs.filter(([, a]) => a).map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
     },
     {

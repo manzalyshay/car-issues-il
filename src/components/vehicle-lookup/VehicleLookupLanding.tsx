@@ -2,7 +2,7 @@
  * Plate-lookup landing page for every language: /vehicle-lookup on carissues.co.il (he)
  * and carissues.net (en), /ru/vehicle-lookup (ru) and /ar/vehicle-lookup (ar). Each route sets its own metadata.
  */
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { getBaseUrl } from '@/lib/hostLocale';
 import PlateSearch from '@/components/PlateSearch';
 import type { Locale } from '@/lib/i18n';

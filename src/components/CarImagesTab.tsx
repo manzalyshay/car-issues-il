@@ -20,8 +20,8 @@ interface Props {
 
 export default function CarImagesTab({ images: initialImages, makeNameHe, modelNameHe, makeNameEn, modelNameEn }: Props) {
   const { isAdmin } = useAuth();
-  const { locale } = useLocale();
-  const isEn = locale === 'en';
+  const { tr, locale } = useLocale();
+  const isEn = locale !== 'he';
   const carName = isEn ? `${makeNameEn ?? makeNameHe} ${modelNameEn ?? modelNameHe}` : `${makeNameHe} ${modelNameHe}`;
   const [lightbox, setLightbox] = useState<CarImage | null>(null);
   const [lightboxLoaded, setLightboxLoaded] = useState(false);
@@ -61,7 +61,7 @@ export default function CarImagesTab({ images: initialImages, makeNameHe, modelN
     return (
       <div style={{ textAlign: 'center', padding: '48px 0', color: 'var(--text-muted)' }}>
         <div style={{ fontSize: '2.5rem', marginBottom: 12 }}>📷</div>
-        <p style={{ fontSize: '1rem' }}>{isEn ? `No images yet for ${carName}` : `אין תמונות עדיין עבור ${carName}`}</p>
+        <p style={{ fontSize: '1rem' }}>{isEn ? tr`No images yet for ${carName}` : `אין תמונות עדיין עבור ${carName}`}</p>
       </div>
     );
   }
@@ -69,7 +69,7 @@ export default function CarImagesTab({ images: initialImages, makeNameHe, modelN
   return (
     <div>
       <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginBottom: 20 }}>
-        {isEn ? `${visibleImages.length} photos of ${carName}` : `${visibleImages.length} תמונות של ${carName}`}
+        {isEn ? tr`${visibleImages.length} photos of ${carName}` : `${visibleImages.length} תמונות של ${carName}`}
       </p>
 
       {/* Masonry-style grid */}
@@ -134,7 +134,7 @@ export default function CarImagesTab({ images: initialImages, makeNameHe, modelN
 
       {/* Attribution */}
       <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: 16, textAlign: 'center' }}>
-        {locale === 'en' ? 'Images provided by Wikimedia Commons under Creative Commons licenses.' : 'התמונות מסופקות על ידי Wikimedia Commons תחת רישיונות Creative Commons.'}
+        {locale !== 'he' ? tr('Images provided by Wikimedia Commons under Creative Commons licenses.') : 'התמונות מסופקות על ידי Wikimedia Commons תחת רישיונות Creative Commons.'}
       </p>
 
       {/* Flag confirmation modal */}
@@ -247,7 +247,7 @@ export default function CarImagesTab({ images: initialImages, makeNameHe, modelN
             // Existing empty-state style (no-images state above), reused for a failed load.
             <div style={{ textAlign: 'center', padding: '48px 0', color: 'rgba(255,255,255,0.6)' }} onClick={e => e.stopPropagation()}>
               <div style={{ fontSize: '2.5rem', marginBottom: 12 }}>📷</div>
-              <p style={{ fontSize: '1rem' }}>{isEn ? 'Image failed to load' : 'טעינת התמונה נכשלה'}</p>
+              <p style={{ fontSize: '1rem' }}>{isEn ? tr('Image failed to load') : 'טעינת התמונה נכשלה'}</p>
             </div>
           ) : (
             <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -295,7 +295,7 @@ export default function CarImagesTab({ images: initialImages, makeNameHe, modelN
                     rel="noopener nofollow"
                     style={{ color: '#7fb3ff' }}
                   >
-                    {isEn ? 'Source: Wikimedia Commons ↗' : 'מקור: Wikimedia Commons ↗'}
+                    {isEn ? tr('Source: Wikimedia Commons ↗') : 'מקור: Wikimedia Commons ↗'}
                   </a>
                 </>
               )}

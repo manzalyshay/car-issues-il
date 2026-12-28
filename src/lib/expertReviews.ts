@@ -19,6 +19,7 @@ import { randomUUID as _uuid } from 'crypto';
 
 import { cache } from 'react';
 import { dbAll, dbFirst, dbRun } from './db';
+import { getRuMap } from './textTranslations';
 import { kmPerL, litresPer100ToKmPerLitreHe } from './specSummary';
 import { getMakeBySlug, getModelBySlug } from '@/lib/carsDb';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
@@ -1188,6 +1189,38 @@ function normalizeVisiblePunctuation<T>(value: T, key = ''): T {
   return value;
 }
 
+/**
+ * Russian pages read the "En" fields, so for them those fields are filled with the Russian
+ * text of the Hebrew original (English where a text has no Russian yet).
+ */
+async function localizeRow(r: any, locale?: string): Promise<any> {
+  const list = (v: unknown): string[] => { try { const a = Array.isArray(v) ? v : JSON.parse(String(v || '[]')); return Array.isArray(a) ? a.filter((x) => typeof x === 'string') : []; } catch { return []; } };
+  const pros = list(r.pros), cons = list(r.cons);
+  let chips: Record<string, string | null> = {};
+  try { chips = (typeof r.chips_json === 'string' ? JSON.parse(r.chips_json) : r.chips_json) ?? {}; } catch { /* no chips */ }
+  const ru = await getRuMap(() => [...pros, ...cons, ...Object.values(chips), r.local_summary_he, r.global_summary_he, r.summary_he, r.safety_he, r.tech_comfort_he, r.who_for_he, r.pros_cons_note], locale);
+  if (!ru) return r;
+  // A list is Russian only when every item is: half a translated list reads as a mistake.
+  const all = (items: string[], ready: string[], en: unknown) => (ready.length ? ready : items.length && items.every((x) => ru.has(x)) ? items.map((x) => ru.get(x)!) : en);
+  const chipValues = Object.values(chips).filter(Boolean) as string[];
+  return {
+    ...r,
+    pros_en: all(pros, list(r.pros_ru), r.pros_en),
+    cons_en: all(cons, list(r.cons_ru), r.cons_en),
+    local_summary_en: ru.get(r.local_summary_he) ?? r.local_summary_en,
+    global_summary_en: ru.get(r.global_summary_he) ?? r.global_summary_en,
+    summary_en: ru.get(r.summary_he) ?? r.summary_en,
+    // These exist in Hebrew only: Russian text or nothing.
+    safety_he: ru.get(r.safety_he) ?? null,
+    tech_comfort_he: ru.get(r.tech_comfort_he) ?? null,
+    who_for_he: ru.get(r.who_for_he) ?? null,
+    pros_cons_note: ru.get(r.pros_cons_note) ?? null,
+    chips_json_en: chipValues.length && chipValues.every((x) => ru.has(x))
+      ? Object.fromEntries(Object.entries(chips).map(([k, v]) => [k, v ? ru.get(v)! : null]))
+      : r.chips_json_en,
+  };
+}
+
 function mapRow(r: any): ExpertReview {
   const review: ExpertReview = {
     id: r.id,
@@ -1238,13 +1271,13 @@ function mapRow(r: any): ExpertReview {
  * Cached per-request - generateMetadata and the page component both call this for
  * the same model, so this avoids issuing the same D1 query twice per render.
  */
-export const getExpertReviews = cache(async (makeSlug: string, modelSlug: string): Promise<ExpertReview[]> => {
+export const getExpertReviews = cache(async (makeSlug: string, modelSlug: string, locale?: string): Promise<ExpertReview[]> => {
   try {
     const data = await dbAll(
       'SELECT * FROM expert_reviews WHERE make_slug = ? AND model_slug = ? AND year IS NULL ORDER BY scraped_at DESC LIMIT 1',
       makeSlug, modelSlug,
     );
-    if (data.length > 0) return data.map(mapRow);
+    if (data.length > 0) return (await Promise.all(data.map((r) => localizeRow(r, locale)))).map(mapRow);
 
     // No DB row - return empty (admin scrape populates this)
     return [];
@@ -1267,7 +1300,7 @@ export async function getExpertReviewsForYear(
     );
 
     if (yearData.length > 0) {
-      return { review: mapRow(yearData[0]), isYearSpecific: true };
+      return { review: mapRow(await localizeRow(yearData[0])), isYearSpecific: true };
     }
 
     // No DB row - fall back to general model summary
@@ -1276,7 +1309,7 @@ export async function getExpertReviewsForYear(
       makeSlug, modelSlug,
     );
     if (generalData.length > 0) {
-      return { review: mapRow(generalData[0]), isYearSpecific: false };
+      return { review: mapRow(await localizeRow(generalData[0])), isYearSpecific: false };
     }
 
     return { review: null, isYearSpecific: false };

@@ -12,14 +12,14 @@ interface Props {
 }
 
 export default function RecallsBadge({ makeEn, modelEn, year, years }: Props) {
-  const { locale } = useLocale();
+  const { tr, locale } = useLocale();
   const pathname = usePathname();
   const router = useRouter();
   const [count, setCount] = useState<number | null>(null);
 
   useEffect(() => {
     // Israeli notices (Ministry of Transport) and US recalls, the same count as the recalls tab.
-    const params = new URLSearchParams({ make: makeEn, model: modelEn, locale: locale === 'en' ? 'en' : 'he', il: '1' });
+    const params = new URLSearchParams({ make: makeEn, model: modelEn, locale, il: '1' });
     if (year) params.set('year', String(year));
     else if (years?.length) params.set('years', years.join(','));
     fetch(`/api/recalls?${params}`)
@@ -46,7 +46,7 @@ export default function RecallsBadge({ makeEn, modelEn, year, years }: Props) {
         router.push(`${pathname}?tab=recalls`);
       }}
     >
-      ⚠️ {count} {locale === 'en' ? (count === 1 ? 'Recall' : 'Recalls') : `ריקול${count > 1 ? 'ים' : ''}`}
+      ⚠️ {count} {locale !== 'he' ? (count === 1 ? tr('Recall') : tr('Recalls')) : `ריקול${count > 1 ? 'ים' : ''}`}
     </a>
   );
 }

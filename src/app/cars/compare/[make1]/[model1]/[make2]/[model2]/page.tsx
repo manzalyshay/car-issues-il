@@ -1,3 +1,5 @@
+import { getTr } from '@/lib/tr';
+import { localHref } from '@/lib/i18n';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getMakeBySlug, getModelBySlug } from '@/lib/carsDb';
@@ -10,19 +12,19 @@ import type { Recall } from '@/app/api/recalls/route';
 import { compareSnippet, startingPriceOf, type CuratedPrice } from '@/lib/compareFacts';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 import { getComparePolicy } from '@/lib/seoIndexing';
-import { RU_COMPARE_PATHS } from '@/data/ru-compare-pairs';
 import ComparePageView from '@/components/compare/ComparePageView';
 
 interface Props { params: Promise<{ make1: string; model1: string; make2: string; model2: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const tr = await getTr();
   const { make1, model1, make2, model2 } = await params;
   const [locale, mA, mB] = await Promise.all([getHostLocale(), getMakeBySlug(make1), getMakeBySlug(make2)]);
   if (!mA || !mB) return {};
   const [modA, modB] = await Promise.all([getModelBySlug(make1, model1), getModelBySlug(make2, model2)]);
   if (!modA || !modB) return {};
   const [c1, c2] = [`${make1}/${model1}`, `${make2}/${model2}`].sort();
-  const isEn = locale === 'en';
+  const isEn = locale !== 'he';
   const base = getBaseUrl(locale);
   const canonical = `${base}/cars/compare/${c1}/${c2}`;
   const nameA = isEn ? `${mA.nameEn} ${modA.nameEn}` : `${mA.nameHe} ${modA.nameHe}`;
@@ -35,8 +37,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     getReviewsForModel(make2, model2).catch(() => []),
     getTrimSpecs(make1, model1).catch(() => []),
     getTrimSpecs(make2, model2).catch(() => []),
-    getRecallsForPage(mA.nameEn, modA.nameEn, modA.years, isEn ? 'en' : 'he').catch(() => []),
-    getRecallsForPage(mB.nameEn, modB.nameEn, modB.years, isEn ? 'en' : 'he').catch(() => []),
+    getRecallsForPage(mA.nameEn, modA.nameEn, modA.years, locale).catch(() => []),
+    getRecallsForPage(mB.nameEn, modB.nameEn, modB.years, locale).catch(() => []),
     getExpertReviews(make1, model1).catch(() => []),
     getExpertReviews(make2, model2).catch(() => []),
     // Pairs outside the sitemap are noindex (same rule, see lib/seoIndexing).
@@ -57,7 +59,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 
   const title = isEn
-    ? `${nameA} vs ${nameB}: Price, Fuel Economy & Problems (2026)`
+    ? tr`${nameA} vs ${nameB}: Price, Fuel Economy & Problems (2026)`
     : `${nameA} מול ${nameB}: מחיר, צריכה ותקלות (2026)`;
   const description = compareSnippet(side(nameA, trimsA, recallsA, reviewsA, subA, expertA[0]?.curatedModelData), side(nameB, trimsB, recallsB, reviewsB, subB, expertB[0]?.curatedModelData), isEn);
   return {
@@ -68,8 +70,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       canonical,
       languages: {
         he: `https://carissues.co.il/cars/compare/${c1}/${c2}`,
-        // Russian pilot page exists for the 50 pairs in RU_COMPARE_PAIRS
-        ...(RU_COMPARE_PATHS.has(`/cars/compare/${c1}/${c2}`) ? { 'ru-IL': `https://carissues.co.il/ru/cars/compare/${c1}/${c2}` } : {}),
+        'ru-IL': `https://carissues.co.il/ru/cars/compare/${c1}/${c2}`,
         en: `https://en.carissues.co.il/cars/compare/${c1}/${c2}`,
         'x-default': `https://en.carissues.co.il/cars/compare/${c1}/${c2}`,
       },
@@ -89,13 +90,13 @@ export default async function ComparePage({ params }: Props) {
 
   // Block comparing a model to itself
   if (make1 === make2 && model1 === model2) {
-    redirect(`/cars/${make1}/${model1}`);
+    redirect(localHref(await getHostLocale(), `/cars/${make1}/${model1}`));
   }
 
   // Enforce canonical slug order (alphabetical) to avoid duplicate pages
   const [c1, c2] = [`${make1}/${model1}`, `${make2}/${model2}`].sort();
   if (`${make1}/${model1}` !== c1) {
-    redirect(`/cars/compare/${c1}/${c2}`);
+    redirect(localHref(await getHostLocale(), `/cars/compare/${c1}/${c2}`));
   }
 
   return <ComparePageView make1={make1} model1={model1} make2={make2} model2={model2} locale={await getHostLocale()} />;

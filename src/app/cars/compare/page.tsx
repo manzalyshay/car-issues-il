@@ -1,8 +1,9 @@
+import { getTr } from '@/lib/tr';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { getAllMakes } from '@/lib/carsDb';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
-import { translations } from '@/lib/translations';
+import { uiStrings } from '@/lib/translationsAll';
 import { getModelPriceMins } from '@/lib/trimSpecsDb';
 import { resolvePairs, type ResolvedPair } from '@/lib/comparePairs';
 import { TOP_COMPARE_PAIRS, COMPARE_PAIR_CLICKS } from '@/data/top-compare-pairs';
@@ -10,12 +11,13 @@ import { SEARCHED_COMPARE_PAIRS } from '@/data/searched-compare-pairs';
 import { CompareClient } from './CompareClient';
 
 export async function generateMetadata(): Promise<Metadata> {
+  const tr = await getTr();
   const locale = await getHostLocale();
   const base = getBaseUrl(locale);
-  const langs = { he: 'https://carissues.co.il/cars/compare', en: 'https://en.carissues.co.il/cars/compare', 'x-default': 'https://en.carissues.co.il/cars/compare' };
-  return locale === 'en' ? {
-    title: 'Compare Cars - Reliability & Owner Reviews',
-    description: 'Compare any two cars side by side: specs, owner reviews, recalls and common problems - with a clear verdict for each pair.',
+  const langs = { he: 'https://carissues.co.il/cars/compare', 'ru-IL': 'https://carissues.co.il/ru/cars/compare', en: 'https://en.carissues.co.il/cars/compare', 'x-default': 'https://en.carissues.co.il/cars/compare' };
+  return locale !== 'he' ? {
+    title: tr('Compare Cars - Reliability & Owner Reviews'),
+    description: tr('Compare any two cars side by side: specs, owner reviews, recalls and common problems - with a clear verdict for each pair.'),
     alternates: { canonical: `${base}/cars/compare`, languages: langs },
   } : {
     // Over ~65 chars with the "| CarIssues" suffix, so the suffix is dropped.
@@ -70,13 +72,14 @@ const cardStyle: React.CSSProperties = {
 };
 
 export default async function ComparePage() {
+  const tr = await getTr();
   const [locale, makes, priceMins] = await Promise.all([
     getHostLocale(),
     getAllMakes().catch(() => []),
     getModelPriceMins().catch(() => new Map<string, number>()),
   ]);
-  const isEn = locale === 'en';
-  const cmp = translations[locale].comparePage;
+  const isEn = locale !== 'he';
+  const cmp = uiStrings(locale).comparePage;
   const base = getBaseUrl(locale);
   const label = (p: ResolvedPair, side: 'a' | 'b') => {
     const s = p[side];
@@ -106,7 +109,7 @@ export default async function ComparePage() {
   const PairLink = ({ p }: { p: ResolvedPair }) => (
     <Link href={p.path} style={cardStyle}>
       <span style={{ fontWeight: 600 }}>{label(p, 'a')}</span>
-      <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', flexShrink: 0 }}>{isEn ? 'vs' : 'מול'}</span>
+      <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', flexShrink: 0 }}>{isEn ? tr('vs') : 'מול'}</span>
       <span style={{ fontWeight: 600 }}>{label(p, 'b')}</span>
     </Link>
   );
@@ -117,17 +120,17 @@ export default async function ComparePage() {
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: isEn ? 'Home' : 'בית', item: base },
+          { '@type': 'ListItem', position: 1, name: isEn ? tr('Home') : 'בית', item: base },
           { '@type': 'ListItem', position: 2, name: cmp.title, item: `${base}/cars/compare` },
         ],
       },
       {
         '@type': 'ItemList',
-        name: isEn ? 'Most-read car comparisons' : 'ההשוואות הנקראות ביותר',
+        name: isEn ? tr('Most-read car comparisons') : 'ההשוואות הנקראות ביותר',
         itemListElement: topPairs.map((p, i) => ({
           '@type': 'ListItem',
           position: i + 1,
-          name: `${label(p, 'a')} ${isEn ? 'vs' : 'מול'} ${label(p, 'b')}`,
+          name: `${label(p, 'a')} ${isEn ? tr('vs') : 'מול'} ${label(p, 'b')}`,
           url: `${base}${p.path}`,
         })),
       },
@@ -138,12 +141,12 @@ export default async function ComparePage() {
     <>
       <div className="container" style={{ paddingTop: 32 }}>
         {/* Breadcrumb + H1 are server-rendered (the picker below is client-only) */}
-        <nav aria-label={isEn ? 'Breadcrumb' : 'פירורי לחם'} style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)', fontSize: '0.875rem', marginBottom: 20, flexWrap: 'wrap' }}>
-          <Link href="/" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>{isEn ? 'Home' : 'בית'}</Link>
+        <nav aria-label={isEn ? tr('Breadcrumb') : 'פירורי לחם'} style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)', fontSize: '0.875rem', marginBottom: 20, flexWrap: 'wrap' }}>
+          <Link href="/" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>{isEn ? tr('Home') : 'בית'}</Link>
           <span>›</span>
           <span style={{ color: 'var(--text)' }}>{cmp.breadcrumb}</span>
         </nav>
-        <h1 style={{ fontSize: 'clamp(1.3rem, 4vw, 2rem)', fontWeight: 900, marginBottom: 6 }}>{isEn ? 'Car comparison' : 'השוואת רכבים'}</h1>
+        <h1 style={{ fontSize: 'clamp(1.3rem, 4vw, 2rem)', fontWeight: 900, marginBottom: 6 }}>{isEn ? tr('Car comparison') : 'השוואת רכבים'}</h1>
         <p style={{ color: 'var(--text-muted)', marginBottom: 28, fontSize: '0.9375rem' }}>{cmp.subtitle}</p>
       </div>
 
@@ -155,14 +158,14 @@ export default async function ComparePage() {
         <section style={{ maxWidth: 820, marginBottom: 36, color: 'var(--text-muted)', fontSize: '0.92rem', lineHeight: 1.6 }}>
           <p style={{ margin: '0 0 16px', fontSize: '1rem', color: 'var(--text)' }}>
             {isEn
-              ? <>Compare any two of <strong>{modelCount} models</strong> from {makes.length} brands, side by side.</>
+              ? <>{tr("Compare any two of")}{' '}<strong>{modelCount}{' '}{tr("models")}</strong>{' '}{tr("from")}{' '}{makes.length}{' '}{tr("brands, side by side.")}</>
               : <>השוו בין כל שני דגמים מתוך <strong>{modelCount} דגמים</strong> של {makes.length} יצרנים שנמכרים בישראל.</>}
           </p>
 
-          <h2 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text)', margin: '0 0 8px' }}>{isEn ? 'In every comparison' : 'מה יש בכל השוואה'}</h2>
+          <h2 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text)', margin: '0 0 8px' }}>{isEn ? tr('In every comparison') : 'מה יש בכל השוואה'}</h2>
           <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 18px', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 170px), 1fr))', gap: 8 }}>
             {(isEn
-              ? [['💰', 'Prices & trims'], ['⚙️', 'Specs & fuel use'], ['⭐', 'Reviews & problems'], ['🛡️', 'Recalls & verdict']]
+              ? [['💰', tr('Prices & trims')], ['⚙️', tr('Specs & fuel use')], ['⭐', tr('Reviews & problems')], ['🛡️', tr('Recalls & verdict')]]
               : [['💰', 'מחירון גרסאות'], ['⚙️', 'מפרט וצריכת דלק'], ['⭐', 'ביקורות ותקלות'], ['🛡️', 'ריקולים ושורה תחתונה']]
             ).map(([icon, text]) => (
               <li key={text} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 10, color: 'var(--text)', fontSize: '0.85rem' }}>
@@ -171,10 +174,10 @@ export default async function ComparePage() {
             ))}
           </ul>
 
-          <h2 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text)', margin: '0 0 8px' }}>{isEn ? 'How it works' : 'איך משתמשים'}</h2>
+          <h2 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text)', margin: '0 0 8px' }}>{isEn ? tr('How it works') : 'איך משתמשים'}</h2>
           <ol style={{ listStyle: 'none', margin: '0 0 12px', padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
             {(isEn
-              ? ['Pick two cars in the boxes above.', 'Open the full comparison and verdict.', 'Or browse by body type or price below.']
+              ? [tr('Pick two cars in the boxes above.'), tr('Open the full comparison and verdict.'), tr('Or browse by body type or price below.')]
               : ['בוחרים שני רכבים בשדות למעלה.', 'עוברים להשוואה המלאה ולשורה התחתונה.', 'או מדפדפים לפי סוג רכב או מחיר למטה.']
             ).map((t, i) => (
               <li key={t} style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
@@ -184,13 +187,13 @@ export default async function ComparePage() {
             ))}
           </ol>
           <p style={{ margin: 0, fontSize: '0.8rem' }}>
-            {isEn ? "When we don't have a figure for one of the models, the comparison leaves it out." : 'כשאין נתון לאחד הדגמים, ההשוואה לא מציגה אותו.'}
+            {isEn ? tr("When we don't have a figure for one of the models, the comparison leaves it out.") : 'כשאין נתון לאחד הדגמים, ההשוואה לא מציגה אותו.'}
           </p>
         </section>
 
         {topPairs.length > 0 && (
           <section style={{ marginBottom: 40 }}>
-            <h2 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: 16 }}>{isEn ? 'Most-read comparisons' : 'ההשוואות הנקראות ביותר'}</h2>
+            <h2 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: 16 }}>{isEn ? tr('Most-read comparisons') : 'ההשוואות הנקראות ביותר'}</h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 10 }}>
               {topPairs.map((p) => <PairLink key={p.path} p={p} />)}
             </div>
@@ -199,13 +202,13 @@ export default async function ComparePage() {
 
         {categoryBlocks.length > 0 && (
           <section style={{ marginBottom: 40 }}>
-            <h2 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: 16 }}>{isEn ? 'Compare by body type' : 'השוואה לפי סוג רכב'}</h2>
+            <h2 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: 16 }}>{isEn ? tr('Compare by body type') : 'השוואה לפי סוג רכב'}</h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
               {categoryBlocks.map((c) => (
                 <div key={c.key} className="card" style={{ padding: '16px 18px' }}>
                   <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: '0 0 4px' }}>{isEn ? c.en : c.he}</h3>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: 10 }}>
-                    {isEn ? `${c.count} models` : `${c.count} דגמים`} · {c.links.map((l, i) => (
+                    {isEn ? tr`${c.count} models` : `${c.count} דגמים`} · {c.links.map((l, i) => (
                       <span key={l.href}>{i > 0 && ' · '}<Link href={l.href} style={{ color: 'var(--accent)', textDecoration: 'none' }}>{isEn ? l.en : l.he}</Link></span>
                     ))}
                   </div>
@@ -218,17 +221,17 @@ export default async function ComparePage() {
           </section>
         )}
 
-        {!isEn && budgetBlocks.length > 0 && (
+        {locale !== 'en' && budgetBlocks.length > 0 && (
           <section style={{ marginBottom: 40 }}>
-            <h2 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: 6 }}>{isEn ? 'Compare by starting price' : 'השוואה לפי מחיר התחלתי'}</h2>
+            <h2 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: 6 }}>{isEn ? tr('Compare by starting price') : 'השוואה לפי מחיר התחלתי'}</h2>
             <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '0 0 16px' }}>
-              {isEn ? 'Based on the lowest Israeli trim price on file for each model.' : 'לפי המחיר הנמוך ביותר במחירון הגרסאות שבאתר לכל דגם.'}
+              {isEn ? tr('Based on the lowest Israeli trim price on file for each model.') : 'לפי המחיר הנמוך ביותר במחירון הגרסאות שבאתר לכל דגם.'}
             </p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
               {budgetBlocks.map((b) => (
                 <div key={b.he} className="card" style={{ padding: '16px 18px' }}>
                   <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: '0 0 4px' }}>{isEn ? b.en : b.he}</h3>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: 10 }}>{isEn ? `${b.count} models with a price on file` : `${b.count} דגמים עם מחיר במאגר`}</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: 10 }}>{isEn ? tr`${b.count} models with a price on file` : `${b.count} דגמים עם מחיר במאגר`}</div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     {b.pairs.map((p) => <PairLink key={p.path} p={p} />)}
                   </div>

@@ -31,7 +31,7 @@ export default function RepairCostSubmit({ makeSlug, modelSlug, makeNameHe, mode
   const { t, locale } = useLocale();
   const usdRate = useUsdRate();
   const rc = t.repairCostSubmit;
-  const isEn = locale === 'en';
+  const isEn = locale !== 'he';
   const carName = isEn ? `${makeNameEn ?? makeNameHe} ${modelNameEn ?? modelNameHe}` : `${makeNameHe} ${modelNameHe}`;
 
   const [userAgg, setUserAgg] = useState<Record<string, UserAgg>>({});
@@ -85,7 +85,7 @@ export default function RepairCostSubmit({ makeSlug, modelSlug, makeNameHe, mode
               if (!opt) return null;
               const optName = isEn ? (opt.repair_name_en ?? opt.repair_name_he) : opt.repair_name_he;
               if (isEn && optName === opt.repair_name_he && /[\u0590-\u05FF]/.test(optName)) return null;
-              const fmtCost = (v: number) => isEn ? `$${Math.round(v / usdRate).toLocaleString('en-US')}` : `₪${Math.round(v).toLocaleString()}`;
+              const fmtCost = (v: number) => locale === 'en' ? `$${Math.round(v / usdRate).toLocaleString('en-US')}` : `₪${Math.round(v).toLocaleString()}`;
               return (
                 <div key={key} style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                   <strong>{optName}:</strong> {fmtCost(agg.min)}–{fmtCost(agg.max)}

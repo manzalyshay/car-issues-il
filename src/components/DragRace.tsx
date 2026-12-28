@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from '@/lib/localeContext';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   RACE_DISTANCE_M, IDEAL_SHIFT, PERFECT_WINDOW, REDLINE_RPM,
@@ -303,6 +304,7 @@ const isCoarsePointer = () => typeof window.matchMedia === 'function' && window.
 // ── Component ────────────────────────────────────────────────────────────────
 
 export default function DragRace({ a, b, isEn }: Props) {
+  const { tr } = useLocale();
   const cars = useMemo(() => [a, b] as const, [a, b]);
   const t = useCallback((he: string, en: string) => (isEn ? en : he), [isEn]);
   const specs = useMemo(() => [buildEngine(a), buildEngine(b)] as [EngineSpec, EngineSpec], [a, b]);
@@ -713,14 +715,14 @@ export default function DragRace({ a, b, isEn }: Props) {
         ctx.font = `900 ${Math.round(14 * u)}px system-ui, sans-serif`;
         ctx.fillStyle = '#f87171';
         ctx.direction = isEn ? 'ltr' : 'rtl';
-        ctx.fillText(isEn ? 'REV LIMITER - SHIFT UP!' : 'מגביל סל״ד - העבירו הילוך!', W / 2, H * 0.68);
+        ctx.fillText(isEn ? tr('REV LIMITER - SHIFT UP!') : 'מגביל סל״ד - העבירו הילוך!', W / 2, H * 0.68);
         ctx.direction = 'ltr';
       }
       if (sim.phase === 'racing' && sim.launchT[sim.me] < 0) {
         ctx.font = `900 ${Math.round(22 * u)}px system-ui, sans-serif`;
         ctx.fillStyle = '#4ade80';
         ctx.direction = isEn ? 'ltr' : 'rtl';
-        ctx.fillText(isEn ? 'GO!' : 'סעו!', W / 2, H * 0.6);
+        ctx.fillText(isEn ? tr('GO!') : 'סעו!', W / 2, H * 0.6);
         ctx.direction = 'ltr';
       }
     }
@@ -798,10 +800,10 @@ export default function DragRace({ a, b, isEn }: Props) {
     sim.shifts.push(grade);
     const until = performance.now() + 700;
     sim.toast = grade === 'perfect'
-      ? { text: isEn ? 'PERFECT SHIFT' : 'העברה מושלמת!', color: '#60a5fa', until }
+      ? { text: isEn ? tr('PERFECT SHIFT') : 'העברה מושלמת!', color: '#60a5fa', until }
       : grade === 'early'
-        ? { text: isEn ? 'Too early' : 'מוקדם מדי', color: '#facc15', until }
-        : { text: isEn ? 'Too late' : 'מאוחר מדי', color: '#f87171', until };
+        ? { text: isEn ? tr('Too early') : 'מוקדם מדי', color: '#facc15', until }
+        : { text: isEn ? tr('Too late') : 'מאוחר מדי', color: '#f87171', until };
   }, [isEn]);
 
   // keyboard: ↑ / W throttle, Space / → / Shift gear, Enter start
@@ -836,7 +838,9 @@ export default function DragRace({ a, b, isEn }: Props) {
   const shareText = result
     ? t(
         `${result.win ? 'ניצחתי' : 'הפסדתי'} במרוץ 400 מטר עם ${cars[me].name} מול ${cars[other].name}: ${result.myTime.toFixed(2)} שנ׳, זמן תגובה ${result.reaction.toFixed(2)}. נסו לנצח אותי:`,
-        `I ${result.win ? 'won' : 'lost'} a 400 m drag race in the ${cars[me].name} against the ${cars[other].name}: ${result.myTime.toFixed(2)} s, reaction ${result.reaction.toFixed(2)} s. Beat me:`,
+        result.win
+          ? tr`I won a 400 m drag race in the ${cars[me].name} against the ${cars[other].name}: ${result.myTime.toFixed(2)} s, reaction ${result.reaction.toFixed(2)} s. Beat me:`
+          : tr`I lost a 400 m drag race in the ${cars[me].name} against the ${cars[other].name}: ${result.myTime.toFixed(2)} s, reaction ${result.reaction.toFixed(2)} s. Beat me:`,
       )
     : '';
   const share = async () => {
@@ -867,15 +871,15 @@ export default function DragRace({ a, b, isEn }: Props) {
       <canvas
         ref={canvasRef}
         role="img"
-        aria-label={t(`מרוץ 400 מטר: ${a.name} מול ${b.name}`, `400 m drag race: ${a.name} vs ${b.name}`)}
+        aria-label={t(`מרוץ 400 מטר: ${a.name} מול ${b.name}`, tr`400 m drag race: ${a.name} vs ${b.name}`)}
         style={{ width: '100%', height, display: 'block', touchAction: racing ? 'none' : 'auto' }}
       />
 
       {/* Start screen */}
       {phase === 'menu' && (
         <div dir={isEn ? 'ltr' : 'rtl'} style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 16, background: 'linear-gradient(180deg, rgba(2,6,23,0.3) 0%, rgba(2,6,23,0.88) 72%)', color: '#f8fafc', textAlign: 'center' }}>
-          <div style={{ fontSize: 'clamp(18px, 3.2vw, 26px)', fontWeight: 900 }}>{t('בחרו מכונית', 'Pick your car')}</div>
-          <div role="radiogroup" aria-label={t('באיזו מכונית אתם נוהגים', 'Which car you drive')} style={{ display: 'flex', gap: 10, justifyContent: 'center', width: '100%', maxWidth: 460 }}>
+          <div style={{ fontSize: 'clamp(18px, 3.2vw, 26px)', fontWeight: 900 }}>{t('בחרו מכונית', tr('Pick your car'))}</div>
+          <div role="radiogroup" aria-label={t('באיזו מכונית אתם נוהגים', tr('Which car you drive'))} style={{ display: 'flex', gap: 10, justifyContent: 'center', width: '100%', maxWidth: 460 }}>
             {cars.map((c, i) => (
               <button
                 key={c.name}
@@ -887,31 +891,31 @@ export default function DragRace({ a, b, isEn }: Props) {
               >
                 <div style={{ fontWeight: 800, fontSize: 15, lineHeight: 1.25 }}><bdi>{c.name}</bdi></div>
                 <div style={{ fontSize: 12, opacity: 0.88, marginTop: 2 }}>
-                  0-100 {c.accel} {t('שנ׳', 's')}{c.hp ? ` · ${c.hp} ${t('כ״ס', 'hp')}` : ''}{c.ev ? ` · ${t('חשמלית', 'EV')}` : ''}
+                  0-100 {c.accel} {t('שנ׳', tr('s'))}{c.hp ? ` · ${c.hp} ${t('כ״ס', tr('hp'))}` : ''}{c.ev ? ` · ${t('חשמלית', tr('EV'))}` : ''}
                 </div>
-                <div style={{ fontSize: 11, opacity: 0.72, marginTop: 2 }}>{t('הכי טוב אפשרי', 'Best possible')}: {ideal[i].time.toFixed(2)} {t('שנ׳', 's')}</div>
+                <div style={{ fontSize: 11, opacity: 0.72, marginTop: 2 }}>{t('הכי טוב אפשרי', tr('Best possible'))}: {ideal[i].time.toFixed(2)} {t('שנ׳', tr('s'))}</div>
               </button>
             ))}
           </div>
           {!myEv && (
-            <div role="radiogroup" aria-label={t('תיבת הילוכים', 'Gearbox')} style={{ display: 'inline-flex', borderRadius: 999, border: '1px solid rgba(255,255,255,0.25)', overflow: 'hidden', fontSize: 13, fontWeight: 700 }}>
-              {[{ v: false, l: t('הילוכים ידניים', 'Manual') }, { v: true, l: t('אוטומטי', 'Automatic') }].map(o => (
+            <div role="radiogroup" aria-label={t('תיבת הילוכים', tr('Gearbox'))} style={{ display: 'inline-flex', borderRadius: 999, border: '1px solid rgba(255,255,255,0.25)', overflow: 'hidden', fontSize: 13, fontWeight: 700 }}>
+              {[{ v: false, l: t('הילוכים ידניים', tr('Manual')) }, { v: true, l: t('אוטומטי', tr('Automatic')) }].map(o => (
                 <button key={o.l} type="button" role="radio" aria-checked={auto === o.v} onClick={() => setAuto(o.v)} style={{ padding: '6px 16px', border: 'none', cursor: 'pointer', color: '#fff', background: auto === o.v ? 'rgba(255,255,255,0.22)' : 'transparent' }}>{o.l}</button>
               ))}
             </div>
           )}
-          <button type="button" onClick={start} style={btn(true)}>{t('לקו הזינוק', 'To the start line')}</button>
+          <button type="button" onClick={start} style={btn(true)}>{t('לקו הזינוק', tr('To the start line'))}</button>
           {!touch && (
             <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', justifyContent: 'center', fontSize: 12.5, color: '#cbd5e1' }}>
-              <span><kbd style={keycap}>↑</kbd> {t('גז (להחזיק)', 'throttle (hold)')}</span>
-              {manual && <span><kbd style={keycap}>Space</kbd> {t('העברת הילוך', 'shift up')}</span>}
-              <span><kbd style={keycap}>Enter</kbd> {t('התחלה', 'start')}</span>
+              <span><kbd style={keycap}>↑</kbd> {t('גז (להחזיק)', tr('throttle (hold)'))}</span>
+              {manual && <span><kbd style={keycap}>Space</kbd> {t('העברת הילוך', tr('shift up'))}</span>}
+              <span><kbd style={keycap}>Enter</kbd> {t('התחלה', tr('start'))}</span>
             </div>
           )}
           <div style={{ fontSize: 12, color: '#94a3b8', maxWidth: 460, lineHeight: 1.5 }}>
             {manual
-              ? t('שלושה אורות כתומים ואז ירוק. העבירו הילוך כשנורות ההילוך מהבהבות בכחול - מוקדם מדי מאבד כוח, מאוחר מדי נתקע במגביל.', 'Three amber lights, then green. Shift when the shift lights flash blue - too early loses power, too late hits the limiter.')
-              : t('שלושה אורות כתומים ואז ירוק. לחצו גז בדיוק בירוק - מוקדם מדי וזו פסילה.', 'Three amber lights, then green. Hit the throttle right on green - too early and you are disqualified.')}
+              ? t('שלושה אורות כתומים ואז ירוק. העבירו הילוך כשנורות ההילוך מהבהבות בכחול - מוקדם מדי מאבד כוח, מאוחר מדי נתקע במגביל.', tr('Three amber lights, then green. Shift when the shift lights flash blue - too early loses power, too late hits the limiter.'))
+              : t('שלושה אורות כתומים ואז ירוק. לחצו גז בדיוק בירוק - מוקדם מדי וזו פסילה.', tr('Three amber lights, then green. Hit the throttle right on green - too early and you are disqualified.'))}
           </div>
         </div>
       )}
@@ -923,9 +927,9 @@ export default function DragRace({ a, b, isEn }: Props) {
             <button
               type="button"
               onPointerDown={e => { e.preventDefault(); shift(); }}
-              aria-label={t('העברת הילוך', 'Shift up')}
+              aria-label={t('העברת הילוך', tr('Shift up'))}
               style={{ width: touch ? 66 : 62, height: touch ? 66 : 62, borderRadius: 18, border: '2px solid rgba(96,165,250,0.7)', background: 'linear-gradient(180deg, rgba(59,130,246,0.3), rgba(30,64,175,0.8))', color: '#fff', fontWeight: 900, fontSize: touch ? 14 : 12, cursor: 'pointer', touchAction: 'none', lineHeight: 1.2 }}
-            >▲<br />{t('הילוך', 'GEAR')}</button>
+            >▲<br />{t('הילוך', tr('GEAR'))}</button>
           )}
           <button
             type="button"
@@ -934,9 +938,9 @@ export default function DragRace({ a, b, isEn }: Props) {
             onPointerCancel={() => setThrottle(false)}
             onLostPointerCapture={() => setThrottle(false)}
             onContextMenu={e => e.preventDefault()}
-            aria-label={t('גז', 'Throttle')}
+            aria-label={t('גז', tr('Throttle'))}
             style={{ width: touch ? 80 : 72, height: touch ? 100 : 86, borderRadius: 18, border: '2px solid rgba(74,222,128,0.8)', background: 'linear-gradient(180deg, rgba(34,197,94,0.35), rgba(21,128,61,0.85))', color: '#fff', fontWeight: 900, fontSize: touch ? 17 : 14, cursor: 'pointer', touchAction: 'none' }}
-          >{t('גז', 'GAS')}</button>
+          >{t('גז', tr('GAS'))}</button>
         </div>
       )}
 
@@ -946,16 +950,16 @@ export default function DragRace({ a, b, isEn }: Props) {
           <div style={{ width: 'min(470px, 100%)', borderRadius: 18, padding: '18px 20px', background: 'linear-gradient(160deg, #0f172a, #1e293b)', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 20px 50px rgba(0,0,0,0.5)', textAlign: 'center' }}>
             {phase === 'foul' ? (
               <>
-                <div style={{ fontSize: 26, fontWeight: 900, color: '#f87171' }}>{t('זינוק מוקדם!', 'False start!')}</div>
-                <p style={{ margin: '8px 0 6px', color: '#cbd5e1', fontSize: 14 }}>{t('לחצתם גז לפני האור הירוק. חכו לירוק ונסו שוב.', 'You hit the throttle before the green light. Wait for green and try again.')}</p>
+                <div style={{ fontSize: 26, fontWeight: 900, color: '#f87171' }}>{t('זינוק מוקדם!', tr('False start!'))}</div>
+                <p style={{ margin: '8px 0 6px', color: '#cbd5e1', fontSize: 14 }}>{t('לחצתם גז לפני האור הירוק. חכו לירוק ונסו שוב.', tr('You hit the throttle before the green light. Wait for green and try again.'))}</p>
               </>
             ) : result && (
               <>
                 <div style={{ fontSize: 28, fontWeight: 900, color: result.win ? '#86efac' : '#fca5a5' }}>
-                  {result.win ? t('ניצחתם! 🏁', 'You win! 🏁') : t('הפסדתם', 'You lost')}
+                  {result.win ? t('ניצחתם! 🏁', tr('You win! 🏁')) : t('הפסדתם', tr('You lost'))}
                 </div>
                 <div style={{ fontSize: 13, color: '#cbd5e1', marginTop: 2 }}>
-                  {t(`בפער של ${result.gapM.toFixed(1)} מ׳ בקו הסיום`, `by ${result.gapM.toFixed(1)} m at the line`)}
+                  {t(`בפער של ${result.gapM.toFixed(1)} מ׳ בקו הסיום`, tr`by ${result.gapM.toFixed(1)} m at the line`)}
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, margin: '14px 0' }}>
                   {[
@@ -963,26 +967,26 @@ export default function DragRace({ a, b, isEn }: Props) {
                     { c: COLORS[other], n: cars[other].name, v: result.rivalTime, you: false },
                   ].map(r => (
                     <div key={r.n} style={{ padding: '10px 8px', borderRadius: 12, background: 'rgba(255,255,255,0.05)', borderTop: `3px solid ${r.c}` }}>
-                      <div style={{ fontSize: 12, color: '#cbd5e1' }}><bdi>{r.n}</bdi>{r.you ? t(' (אתם)', ' (you)') : ''}</div>
+                      <div style={{ fontSize: 12, color: '#cbd5e1' }}><bdi>{r.n}</bdi>{r.you ? t(' (אתם)', tr(' (you)')) : ''}</div>
                       <div style={{ fontSize: 22, fontWeight: 900, fontFamily: 'ui-monospace, monospace' }} dir="ltr">{r.v >= 99 ? '—' : `${r.v.toFixed(2)}s`}</div>
                     </div>
                   ))}
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'center', gap: '6px 16px', flexWrap: 'wrap', fontSize: 13, color: '#e2e8f0' }}>
-                  <span>{t('זמן תגובה', 'Reaction')}: <strong dir="ltr">{result.reaction.toFixed(3)}s</strong></span>
-                  {manual && <span>{t('העברות מושלמות', 'Perfect shifts')}: <strong>{perfect}/{result.shifts.length}</strong></span>}
-                  <span>{t('מהירות בקו', 'Speed at the line')}: <strong dir="ltr">{Math.round(result.trapKmh)} km/h</strong></span>
-                  {result.limiterS > 0.3 && <span style={{ color: '#fca5a5' }}>{t('על המגביל', 'On the limiter')}: <strong dir="ltr">{result.limiterS.toFixed(1)}s</strong></span>}
+                  <span>{t('זמן תגובה', tr('Reaction'))}: <strong dir="ltr">{result.reaction.toFixed(3)}s</strong></span>
+                  {manual && <span>{t('העברות מושלמות', tr('Perfect shifts'))}: <strong>{perfect}/{result.shifts.length}</strong></span>}
+                  <span>{t('מהירות בקו', tr('Speed at the line'))}: <strong dir="ltr">{Math.round(result.trapKmh)} km/h</strong></span>
+                  {result.limiterS > 0.3 && <span style={{ color: '#fca5a5' }}>{t('על המגביל', tr('On the limiter'))}: <strong dir="ltr">{result.limiterS.toFixed(1)}s</strong></span>}
                 </div>
                 <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 8 }}>
-                  {t(`הכי טוב אפשרי ל${cars[me].name}: ${ideal[me].time.toFixed(2)} שנ׳`, `Best possible for the ${cars[me].name}: ${ideal[me].time.toFixed(2)} s`)}
+                  {t(`הכי טוב אפשרי ל${cars[me].name}: ${ideal[me].time.toFixed(2)} שנ׳`, tr`Best possible for the ${cars[me].name}: ${ideal[me].time.toFixed(2)} s`)}
                 </div>
               </>
             )}
             <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap', marginTop: 16 }}>
-              <button type="button" onClick={start} style={btn(true)}>{t('עוד סיבוב', 'Race again')}</button>
-              <button type="button" onClick={backToMenu} style={btn(false)}>{t('החלפת מכונית', 'Change car')}</button>
-              {phase === 'done' && <button type="button" onClick={share} style={btn(false)}>{copied ? t('הועתק ✓', 'Copied ✓') : t('אתגרו חבר', 'Challenge a friend')}</button>}
+              <button type="button" onClick={start} style={btn(true)}>{t('עוד סיבוב', tr('Race again'))}</button>
+              <button type="button" onClick={backToMenu} style={btn(false)}>{t('החלפת מכונית', tr('Change car'))}</button>
+              {phase === 'done' && <button type="button" onClick={share} style={btn(false)}>{copied ? t('הועתק ✓', tr('Copied ✓')) : t('אתגרו חבר', tr('Challenge a friend'))}</button>}
             </div>
           </div>
         </div>

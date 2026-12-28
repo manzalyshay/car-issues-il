@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { useEffect } from 'react';
 
 export default function CompareError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {

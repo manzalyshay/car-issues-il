@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
+import AboutRu from '@/components/ru/AboutRu';
 import { redirect } from 'next/navigation';
 import { getHostLocale } from '@/lib/hostLocale';
 import { MAX_TEST_DRIFT, TEST_SCORE_WEIGHT } from '@/lib/proReviewScoreLabels';
@@ -9,11 +10,20 @@ export const revalidate = 86400;
 const CONTACT_EMAIL = 'contact@carissues.co.il';
 const UPDATED = 'דצמבר 2026';
 
-export const metadata: Metadata = {
-  title: 'אודות האתר ואיך מחושב הציון',
-  description: 'מה זה CarIssues IL, מאיפה מגיע המידע באתר ואיך מחושב הציון של כל דגם רכב.',
-  alternates: { canonical: 'https://carissues.co.il/about' },
-};
+const LANGUAGES = { he: 'https://carissues.co.il/about', 'ru-IL': 'https://carissues.co.il/ru/about' };
+
+export async function generateMetadata(): Promise<Metadata> {
+  if ((await getHostLocale()) === 'ru') return {
+    title: 'О сайте и как считается балл',
+    description: 'Что такое CarIssues IL, откуда берётся информация на сайте и как считается балл каждой модели автомобиля.',
+    alternates: { canonical: LANGUAGES['ru-IL'], languages: LANGUAGES },
+  };
+  return {
+    title: 'אודות האתר ואיך מחושב הציון',
+    description: 'מה זה CarIssues IL, מאיפה מגיע המידע באתר ואיך מחושב הציון של כל דגם רכב.',
+    alternates: { canonical: LANGUAGES.he, languages: LANGUAGES },
+  };
+}
 
 const SECTION = { marginBottom: 36 };
 const H2 = { fontSize: '1.2rem', fontWeight: 800, marginBottom: 12, color: 'var(--text)' };
@@ -22,8 +32,10 @@ const UL = { color: 'var(--text-muted)', lineHeight: 1.8, paddingInlineStart: 20
 const A = { color: 'var(--primary, #2563eb)' };
 
 export default async function AboutPage() {
-  // Hebrew site only
-  if ((await getHostLocale()) === 'en') redirect('/');
+  // Hebrew and Russian only
+  const locale = await getHostLocale();
+  if (locale === 'en') redirect('/');
+  if (locale === 'ru') return <AboutRu email={CONTACT_EMAIL} />;
 
   const testPct = Math.round(TEST_SCORE_WEIGHT * 100);
 

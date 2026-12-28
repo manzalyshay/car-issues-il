@@ -1,5 +1,7 @@
 'use client';
 
+import { isRuTr } from '@/lib/ru/makeTr';
+import { useLocale } from '@/lib/localeContext';
 import { useState, useMemo } from 'react';
 import type { TrimSpecWithYear } from '@/lib/trimSpecsDb';
 import { trimNameEn } from '@/lib/trimLabels';
@@ -12,6 +14,7 @@ interface Props {
 }
 
 export default function TrimPerfStrip({ trimSpecs, isEn, requestedYear }: Props) {
+  const { tr } = useLocale();
   const years = useMemo(() => {
     const ys = [...new Set(trimSpecs.map(t => t.modelYear).filter((y): y is number => y != null))];
     return ys.sort((a, b) => b - a);
@@ -41,19 +44,19 @@ export default function TrimPerfStrip({ trimSpecs, isEn, requestedYear }: Props)
     const hpVals = pool.map(t => t.engineHp).filter((v): v is number => v != null);
     if (hpVals.length) {
       const mn = Math.min(...hpVals), mx = Math.max(...hpVals);
-      result.push({ label: isEn ? 'HP' : 'כ"ס', value: mn === mx || !!activeTrim ? `${mn}` : `${mn}–${mx}`, unit: 'HP' });
+      result.push({ label: isEn ? tr('HP') : 'כ"ס', value: mn === mx || !!activeTrim ? `${mn}` : `${mn}–${mx}`, unit: 'HP' });
     }
 
     const accVals = pool.map(t => t.acceleration).filter((v): v is number => v != null);
     if (accVals.length) {
       const mn = Math.min(...accVals), mx = Math.max(...accVals);
-      result.push({ label: '0–100', value: activeTrim ? mn.toFixed(1) : `${mn.toFixed(1)}–${mx.toFixed(1)}`, unit: isEn ? 'sec' : 'שנ׳' });
+      result.push({ label: '0–100', value: activeTrim ? mn.toFixed(1) : `${mn.toFixed(1)}–${mx.toFixed(1)}`, unit: isEn ? tr('sec') : 'שנ׳' });
     }
 
     const topVals = pool.map(t => t.topSpeedKmh).filter((v): v is number => v != null);
     if (topVals.length) {
       const mx = Math.max(...topVals);
-      result.push({ label: isEn ? 'Top' : 'מקס׳', value: `${mx}`, unit: isEn ? 'km/h' : 'קמ"ש' });
+      result.push({ label: isEn ? tr('Top') : 'מקס׳', value: `${mx}`, unit: isEn ? tr('km/h') : 'קמ"ש' });
     }
 
     const fcPool = pool.filter(t => t.fuelConsumption != null && t.fuelConsumption > 0);
@@ -66,7 +69,7 @@ export default function TrimPerfStrip({ trimSpecs, isEn, requestedYear }: Props)
         const mn = Math.min(...src.map(t => t.fuelConsumption!));
         const mx = Math.max(...src.map(t => t.fuelConsumption!));
         const val = activeTrim ? (activeTrim.fuelConsumption ?? mn).toFixed(1) : mn === mx ? mn.toFixed(1) : `${mn.toFixed(1)}–${mx.toFixed(1)}`;
-        result.push({ label: isEn ? 'Energy' : 'חשמל', value: val, unit: isEn ? 'kWh/100km' : 'קוט״ש/100ק"מ' });
+        result.push({ label: isEn ? tr('Energy') : 'חשמל', value: val, unit: isEn ? tr('kWh/100km') : 'קוט״ש/100ק"מ' });
       }
       // Show non-electric consumption in km/L (converted from stored L/100km)
       if (fuelPool.length) {
@@ -79,29 +82,29 @@ export default function TrimPerfStrip({ trimSpecs, isEn, requestedYear }: Props)
         const val = activeTrim && fuelPool.find(t => t.id === activeTrim.id)
           ? toKmL(activeTrim.fuelConsumption!).toFixed(1)
           : mn === mx ? mn.toFixed(1) : `${mn.toFixed(1)}–${mx.toFixed(1)}`;
-        result.push({ label: isEn ? 'Fuel' : 'דלק', value: val, unit: isEn ? 'km/L' : 'ק"מ/ל׳' });
+        result.push({ label: isEn ? tr('Fuel') : 'דלק', value: val, unit: isEn ? tr('km/L') : 'ק"מ/ל׳' });
       }
     }
 
     const torqVals = pool.map(t => t.torqueNm).filter((v): v is number => v != null);
     if (torqVals.length) {
       const mx = Math.max(...torqVals);
-      result.push({ label: isEn ? 'Torque' : 'מומנט', value: `${mx}`, unit: 'N·m' });
+      result.push({ label: isEn ? tr('Torque') : 'מומנט', value: `${mx}`, unit: 'N·m' });
     }
 
     const cargoVals = pool.map(t => t.cargoLiters).filter((v): v is number => v != null);
     if (cargoVals.length) {
       const mn = Math.min(...cargoVals), mx = Math.max(...cargoVals);
-      result.push({ label: isEn ? 'Cargo' : 'תא מטען', value: mn === mx || !!activeTrim ? `${mn}` : `${mn}–${mx}`, unit: 'L' });
+      result.push({ label: isEn ? tr('Cargo') : 'תא מטען', value: mn === mx || !!activeTrim ? `${mn}` : `${mn}–${mx}`, unit: 'L' });
     }
 
-    // Israeli shekel trim pricing - Hebrew site only.
-    if (!isEn) {
+    // Israeli shekel trim pricing - Hebrew and Russian pages.
+    if (!isEn || isRuTr(tr)) {
       const priceVals = pool.map(t => t.priceIls).filter((v): v is number => v != null && v >= 50000);
       if (priceVals.length) {
         const mn = Math.min(...priceVals), mx = Math.max(...priceVals);
         const fmt = (v: number) => `₪${Math.round(v / 1000)}K`;
-        result.push({ label: 'מחיר', value: mn === mx || !!activeTrim ? fmt(mn) : `${fmt(mn)}–${fmt(mx)}`, unit: '' });
+        result.push({ label: isEn ? tr('Price') : 'מחיר', value: mn === mx || !!activeTrim ? fmt(mn) : `${fmt(mn)}–${fmt(mx)}`, unit: '' });
       }
     }
 
@@ -121,8 +124,8 @@ export default function TrimPerfStrip({ trimSpecs, isEn, requestedYear }: Props)
   const isFallback = requestedYear != null && dataYear != null && dataYear !== requestedYear;
   const sourceNote = dataYear != null
     ? (isFallback
-        ? (isEn ? `No data for ${requestedYear} - showing ${dataYear}` : `אין נתונים ל-${requestedYear} - מוצג ${dataYear}`)
-        : (isEn ? `Data for ${dataYear}` : `נתוני ${dataYear}`))
+        ? (isEn ? tr`No data for ${requestedYear} - showing ${dataYear}` : `אין נתונים ל-${requestedYear} - מוצג ${dataYear}`)
+        : (isEn ? tr`Data for ${dataYear}` : `נתוני ${dataYear}`))
     : null;
 
   return (
@@ -130,7 +133,7 @@ export default function TrimPerfStrip({ trimSpecs, isEn, requestedYear }: Props)
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ fontSize: 11.5, fontWeight: 700, color: '#8595a6', letterSpacing: '.06em', textTransform: 'uppercase' }}>
-            {isEn ? 'Performance' : 'נתוני ביצועים'}
+            {isEn ? tr('Performance') : 'נתוני ביצועים'}
           </span>
           {sourceNote && (
             <span style={{
@@ -148,7 +151,7 @@ export default function TrimPerfStrip({ trimSpecs, isEn, requestedYear }: Props)
               value={selectedYear ?? ''}
               onChange={e => handleYearChange(Number(e.target.value))}
               style={selStyle}
-              aria-label={isEn ? 'Select year' : 'בחר שנה'}
+              aria-label={isEn ? tr('Select year') : 'בחר שנה'}
             >
               {years.map(y => <option key={y} value={y}>{y}</option>)}
             </select>
@@ -158,9 +161,9 @@ export default function TrimPerfStrip({ trimSpecs, isEn, requestedYear }: Props)
               value={selectedTrimId ?? ''}
               onChange={e => setSelectedTrimId(e.target.value || null)}
               style={{ ...selStyle, maxWidth: 220 }}
-              aria-label={isEn ? 'Select trim' : 'בחר טרים'}
+              aria-label={isEn ? tr('Select trim') : 'בחר טרים'}
             >
-              <option value="">{isEn ? `All trims (${trimsForYear.length})` : `כל הטרימים (${trimsForYear.length})`}</option>
+              <option value="">{isEn ? tr`All trims (${trimsForYear.length})` : `כל הטרימים (${trimsForYear.length})`}</option>
               {trimsForYear.map(t => (
                 <option key={t.id} value={t.id}>{isEn ? trimNameEn(t.name) : t.name}</option>
               ))}
@@ -182,7 +185,7 @@ export default function TrimPerfStrip({ trimSpecs, isEn, requestedYear }: Props)
           </div>
         ))}
         {!stats.length && (
-          <span style={{ fontSize: 13, color: '#a0adb8' }}>{isEn ? 'No spec data available' : 'אין נתוני מפרט'}</span>
+          <span style={{ fontSize: 13, color: '#a0adb8' }}>{isEn ? tr('No spec data available') : 'אין נתוני מפרט'}</span>
         )}
       </div>
     </div>

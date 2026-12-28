@@ -94,9 +94,9 @@ function SourceCard({ item, accent, translatedSummary }: { item: SourceBreakdown
   const score = item.score;
   const enName = cleanSourceName(item.source);
   // On EN site, skip cards where we have no usable English source name
-  if (locale === 'en' && !enName) return null;
+  if (locale !== 'he' && !enName) return null;
   const translatedOk = translatedSummary !== undefined && !hasHebrew(translatedSummary);
-  const summaryText = locale === 'en'
+  const summaryText = locale !== 'he'
     ? (translatedOk ? (translatedSummary ?? '') : '')
     : (item.summary ?? '');
   const hasSummary = !!(summaryText && summaryText.trim().length > 10);
@@ -123,7 +123,7 @@ function SourceCard({ item, accent, translatedSummary }: { item: SourceBreakdown
           flex: 1, fontSize: '0.78rem', fontWeight: 800, color: accent,
           whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', letterSpacing: '0.01em',
         }}>
-          {locale === 'en' ? enName : item.source}
+          {locale !== 'he' ? enName : item.source}
         </span>
         {item.postCount > 0 && (
           <span style={{
@@ -278,7 +278,7 @@ function SourceGroup({
 export default function ExpertReviewsSection({
   review, makeNameHe, modelNameHe, makeNameEn, modelNameEn, year, isYearSpecific, userAvgRating, userReviewCount, aiScore, inline, label, hideTitle,
 }: Props) {
-  const { t, locale } = useLocale();
+  const { tr, t, locale } = useLocale();
   const er = t.expertReview;
 
   if (!review) return null;
@@ -295,9 +295,9 @@ export default function ExpertReviewsSection({
   const fallbackRaw      = !localSummaryRaw && !globalSummaryRaw && !noData(review.summaryHe) ? review.summaryHe : null;
 
   // For EN: use pre-translated DB values (guard against any leftover Hebrew)
-  const localSummary  = locale === 'en' ? (hasHebrew(enLocalSummary)  ? null : enLocalSummary)  : localSummaryRaw;
-  const globalSummary = locale === 'en' ? (hasHebrew(enGlobalSummary) ? null : enGlobalSummary) : globalSummaryRaw;
-  const fallback      = locale === 'en' ? (hasHebrew(enFallback)      ? null : enFallback)      : fallbackRaw;
+  const localSummary  = locale !== 'he' ? (hasHebrew(enLocalSummary)  ? null : enLocalSummary)  : localSummaryRaw;
+  const globalSummary = locale !== 'he' ? (hasHebrew(enGlobalSummary) ? null : enGlobalSummary) : globalSummaryRaw;
+  const fallback      = locale !== 'he' ? (hasHebrew(enFallback)      ? null : enFallback)      : fallbackRaw;
 
   const hasPerSource = review.sourcesBreakdown && review.sourcesBreakdown.length > 0;
   const hasContent = hasPerSource || localSummary || globalSummary || fallback || review.pros.length > 0 || review.cons.length > 0;
@@ -317,8 +317,8 @@ export default function ExpertReviewsSection({
   const totalPosts = (review.localPostCount ?? 0) + (review.globalPostCount ?? 0);
   const isKnowledge = totalPosts === 0 && !hasPerSource;
 
-  const displayMake  = locale === 'en' && makeNameEn  ? makeNameEn  : makeNameHe;
-  const displayModel = locale === 'en' && modelNameEn ? modelNameEn : modelNameHe;
+  const displayMake  = locale !== 'he' && makeNameEn  ? makeNameEn  : makeNameHe;
+  const displayModel = locale !== 'he' && modelNameEn ? modelNameEn : modelNameHe;
   const title = year ? `${displayMake} ${displayModel} ${year}` : `${displayMake} ${displayModel}`;
 
   const perSourceTotal = hasPerSource ? review.sourcesBreakdown.reduce((s, b) => s + b.postCount, 0) : 0;
@@ -410,7 +410,7 @@ export default function ExpertReviewsSection({
               <span style={{ fontSize: '0.55rem', fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>{er.overallScore}</span>
               {aiScore?.confidence === 'low' && (
                 <span style={{ fontSize: '0.55rem', fontWeight: 700, color: '#92620a', background: '#fef3cd', padding: '1px 6px', borderRadius: 99 }}>
-                  {locale === 'en' ? 'Estimated' : 'משוער'}
+                  {locale !== 'he' ? tr('Estimated') : 'משוער'}
                 </span>
               )}
             </div>
@@ -422,7 +422,7 @@ export default function ExpertReviewsSection({
           /* Inline mode (3D hero card): keep vertical layout */
           <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
             {hasPerSource ? (
-              locale === 'en' ? (
+              locale !== 'he' ? (
                 <SourceGroup sources={review.sourcesBreakdown} label={er.generalSummary} accent="#8b5cf6" bgAccent="rgba(139,92,246,0.04)"
                   translatedSummaries={review.sourcesBreakdown.map(s => resolveFlag(s) === '🇮🇱' ? (enLocalSummary ?? enFallback ?? '') : (enGlobalSummary ?? enFallback ?? ''))}
                 />
@@ -438,7 +438,7 @@ export default function ExpertReviewsSection({
                 {localSummary && (
                   <div style={{ padding: '10px 12px', borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--border)', borderRight: '3px solid #3b82f6' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 5 }}>
-                      <span style={{ fontSize: '0.75rem' }}>{locale === 'en' ? '📝' : '🇮🇱'}</span>
+                      <span style={{ fontSize: '0.75rem' }}>{locale !== 'he' ? '📝' : '🇮🇱'}</span>
                       <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#3b82f6' }}>{er.israeli}</span>
                       {localScore != null && <span style={{ marginRight: 'auto', fontSize: '0.8rem', fontWeight: 900, color: scoreColor(localScore) }}>{localScore.toFixed(1)}<span style={{ fontSize: '0.55rem', color: 'var(--text-muted)' }}>/10</span></span>}
                     </div>
@@ -468,7 +468,7 @@ export default function ExpertReviewsSection({
                       <span style={{ display: 'inline-block', width: 10, height: 2, background: '#16a34a', borderRadius: 1 }} />{er.pros}
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      {(locale === 'en' && enPros.some(Boolean) && !enPros.some(hasHebrew) ? enPros : review.pros).map((p, i) => <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 5, fontSize: '0.73rem', fontWeight: 600, color: '#15803d', lineHeight: 1.4 }}><span style={{ flexShrink: 0, fontWeight: 900 }}>✓</span><span>{p}</span></div>)}
+                      {(locale !== 'he' && enPros.some(Boolean) && !enPros.some(hasHebrew) ? enPros : review.pros).map((p, i) => <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 5, fontSize: '0.73rem', fontWeight: 600, color: '#15803d', lineHeight: 1.4 }}><span style={{ flexShrink: 0, fontWeight: 900 }}>✓</span><span>{p}</span></div>)}
                     </div>
                   </div>
                 )}
@@ -478,7 +478,7 @@ export default function ExpertReviewsSection({
                       <span style={{ display: 'inline-block', width: 10, height: 2, background: '#dc2626', borderRadius: 1 }} />{er.cons}
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      {(locale === 'en' && enCons.some(Boolean) && !enCons.some(hasHebrew) ? enCons : review.cons).map((c, i) => <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 5, fontSize: '0.73rem', fontWeight: 600, color: '#dc2626', lineHeight: 1.4 }}><span style={{ flexShrink: 0, fontWeight: 900 }}>✗</span><span>{c}</span></div>)}
+                      {(locale !== 'he' && enCons.some(Boolean) && !enCons.some(hasHebrew) ? enCons : review.cons).map((c, i) => <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 5, fontSize: '0.73rem', fontWeight: 600, color: '#dc2626', lineHeight: 1.4 }}><span style={{ flexShrink: 0, fontWeight: 900 }}>✗</span><span>{c}</span></div>)}
                     </div>
                   </div>
                 )}
@@ -491,7 +491,7 @@ export default function ExpertReviewsSection({
             {/* AI Summaries - always full width */}
             <div style={{ borderTop: '1px solid var(--border)' }}>
               {hasPerSource ? (
-                locale === 'en' ? (
+                locale !== 'he' ? (
                   <SourceGroup sources={review.sourcesBreakdown} label={er.generalSummary} accent="#8b5cf6" bgAccent="rgba(139,92,246,0.04)"
                     translatedSummaries={review.sourcesBreakdown.map(s => resolveFlag(s) === '🇮🇱' ? (enLocalSummary ?? enFallback ?? '') : (enGlobalSummary ?? enFallback ?? ''))}
                   />
@@ -507,7 +507,7 @@ export default function ExpertReviewsSection({
                   {localSummary && (
                     <div style={{ padding: '10px 12px', borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--border)', borderRight: '3px solid #3b82f6' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 5 }}>
-                        <span style={{ fontSize: '0.75rem' }}>{locale === 'en' ? '📝' : '🇮🇱'}</span>
+                        <span style={{ fontSize: '0.75rem' }}>{locale !== 'he' ? '📝' : '🇮🇱'}</span>
                         <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#3b82f6' }}>{er.israeli}</span>
                         {review.localPostCount > 0 && <span style={{ fontSize: '0.6rem', color: 'var(--text-muted)', background: 'var(--bg-muted)', padding: '1px 5px', borderRadius: 99, border: '1px solid var(--border)' }}>{review.localPostCount} {er.discussions}</span>}
                         {localScore != null && <span style={{ marginRight: 'auto', fontSize: '0.8rem', fontWeight: 900, color: scoreColor(localScore) }}>{localScore.toFixed(1)}<span style={{ fontSize: '0.55rem', color: 'var(--text-muted)' }}>/10</span></span>}
@@ -547,7 +547,7 @@ export default function ExpertReviewsSection({
                       {er.pros}
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      {(locale === 'en' && enPros.some(Boolean) && !enPros.some(hasHebrew) ? enPros : review.pros).map((p, i) => (
+                      {(locale !== 'he' && enPros.some(Boolean) && !enPros.some(hasHebrew) ? enPros : review.pros).map((p, i) => (
                         <div key={`pro-${i}`} style={{ display: 'flex', alignItems: 'flex-start', gap: 5, fontSize: '0.73rem', fontWeight: 600, color: '#15803d', lineHeight: 1.4 }}>
                           <span style={{ flexShrink: 0, marginTop: 1, fontWeight: 900 }}>✓</span>
                           <span>{p}</span>
@@ -563,7 +563,7 @@ export default function ExpertReviewsSection({
                       {er.cons}
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      {(locale === 'en' && enCons.some(Boolean) && !enCons.some(hasHebrew) ? enCons : review.cons).map((c, i) => (
+                      {(locale !== 'he' && enCons.some(Boolean) && !enCons.some(hasHebrew) ? enCons : review.cons).map((c, i) => (
                         <div key={`con-${i}`} style={{ display: 'flex', alignItems: 'flex-start', gap: 5, fontSize: '0.73rem', fontWeight: 600, color: '#dc2626', lineHeight: 1.4 }}>
                           <span style={{ flexShrink: 0, marginTop: 1, fontWeight: 900 }}>✗</span>
                           <span>{c}</span>

@@ -6,6 +6,7 @@
  */
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { dbRun, dbAll } from '@/lib/db';
+import { getTranslations } from './textTranslations';
 import { parseNewsSegment } from './newsSlug';
 import { findNewsImage } from './newsImage';
 import { USABLE_IMAGE_SQL } from './newsImageUrl';
@@ -15,6 +16,8 @@ import {
 } from './newsTranslate';
 
 export interface CarNewsItem {
+  /** Russian pages: the English title behind the URL slug, set when title_en/body_en hold Russian. */
+  slug_title?: string | null;
   id: string;
   source: string;
   original_url: string;
@@ -412,10 +415,30 @@ export async function getLatestNews(
   if (locale === 'he') conditions.push('title_he IS NOT NULL AND body_he IS NOT NULL');
   else if (locale === 'en') conditions.push('title_en IS NOT NULL AND body_en IS NOT NULL');
   const where = `WHERE ${conditions.join(' AND ')}`;
+  // Russian pages list only the articles that have a Russian translation.
+  if (locale === 'ru') {
+    const rows = await localizeNews(await dbAll<CarNewsItem>(
+      `SELECT * FROM car_news ${where} AND title_en IS NOT NULL AND body_en IS NOT NULL ORDER BY published_at DESC LIMIT 300`,
+    ), 'ru');
+    return rows.filter((r) => r.slug_title).slice(offset, offset + limit);
+  }
   return dbAll<CarNewsItem>(
     `SELECT * FROM car_news ${where} ORDER BY published_at DESC LIMIT ? OFFSET ?`,
     limit, offset,
   );
+}
+
+/**
+ * Russian pages read title_en/body_en, so those carry the Russian text; slug_title keeps the
+ * English title the article's URL is built from. Untranslated articles are returned as they are.
+ */
+export async function localizeNews(rows: CarNewsItem[], locale: string): Promise<CarNewsItem[]> {
+  if (locale !== 'ru') return rows;
+  const ru = await getTranslations('ru', rows.flatMap((r) => [r.title_en, r.body_en]));
+  return rows.map((r) => {
+    const title = ru.get(r.title_en ?? ''), body = ru.get(r.body_en ?? '');
+    return title && body ? { ...r, slug_title: r.title_en, title_en: title, body_en: body } : r;
+  });
 }
 
 export async function getNewsArticle(id: string): Promise<CarNewsItem | null> {

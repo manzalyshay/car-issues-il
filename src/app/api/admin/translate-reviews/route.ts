@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/adminAuth';
 import { translateReview } from '@/lib/translateReview';
+import { writtenIn } from '@/lib/textTranslations';
 import { dbAll, dbFirst, dbRun } from '@/lib/db';
 
 export async function POST(req: NextRequest) {
@@ -11,10 +12,13 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({})) as { limit?: number };
   const limit = Math.min(body.limit ?? 20, 50);
 
-  const reviews = await dbAll<{ id: string; title: string; body: string }>(
+  const pending = await dbAll<{ id: string; title: string; body: string }>(
     'SELECT id, title, body FROM reviews WHERE body_en IS NULL ORDER BY created_at DESC LIMIT ?',
     limit,
   );
+
+  // Reviews written in Russian are translated with the site's Russian texts, not here.
+  const reviews = pending.filter((r) => writtenIn(`${r.title} ${r.body}`) === 'he');
 
   if (!reviews.length) return NextResponse.json({ translated: 0, message: 'All reviews already translated' });
 

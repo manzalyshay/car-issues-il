@@ -5,12 +5,13 @@ import PlateCheckLanding, { plateCheckMetadata } from '@/components/PlateCheckLa
 
 export const revalidate = 3600;
 
-export function generateMetadata(): Metadata {
-  return plateCheckMetadata('recall');
+export async function generateMetadata(): Promise<Metadata> {
+  return plateCheckMetadata('recall', await getHostLocale());
 }
 
 export default async function Page() {
-  // Israeli-plate checks exist on the Hebrew site only
-  if ((await getHostLocale()) === 'en') redirect('/');
-  return <PlateCheckLanding kind="recall" />;
+  // Israeli-plate checks exist in Hebrew and Russian only
+  const locale = await getHostLocale();
+  if (locale === 'en') redirect('/');
+  return <PlateCheckLanding kind="recall" locale={locale} />;
 }

@@ -1,10 +1,11 @@
+import { getTr } from '@/lib/tr';
 import { trimNameEn } from '@/lib/trimLabels';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { notFound } from 'next/navigation';
 import { getMakeBySlug, getModelBySlug, getCategoryLabel, getSimilarModels } from '@/lib/carsDb';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
-import { translations } from '@/lib/translations';
+import { uiStrings } from '@/lib/translationsAll';
 import { getReviewsForModel } from '@/lib/reviewsDb';
 import { getExpertReviews } from '@/lib/expertReviews';
 import { getTrimSpecs, getReviewTrimsByYear } from '@/lib/trimSpecsDb';
@@ -52,6 +53,7 @@ function getPriceRange(trims: { priceIls?: number | null }[]): { minPrice: numbe
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const tr = await getTr();
   const { make: makeSlug, model: modelSlug, year } = await params;
   const [locale, make, model] = await Promise.all([
     getHostLocale(),
@@ -69,7 +71,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     getExpertReviews(makeSlug, modelSlug).catch(() => []),
     // This year's recalls only, Israeli + US: US campaigns whose model years include it and
     // Israeli notices whose production window overlaps it.
-    getRecallsForPage(make.nameEn, model.nameEn, [yearNum], locale === 'en' ? 'en' : 'he').catch(() => []),
+    getRecallsForPage(make.nameEn, model.nameEn, [yearNum], locale).catch(() => []),
   ]);
 
   const metaExpertReview = Array.isArray(metaExpertReviewsList) ? (metaExpertReviewsList[0] ?? null) : null;
@@ -88,22 +90,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // Same photo YearHero itself shows as this year's default (getImagesForYear's
   // first result) - not the separate leading_image_url field, which is model-wide
   // and can be a different photo (even a different angle) than this year's pick.
-  const ogImages = await carShareImages({ makeSlug, modelSlug, year: yearNum }, locale === 'en' ? 'en' : 'he', `${make.nameEn} ${model.nameEn}`);
+  const ogImages = await carShareImages({ makeSlug, modelSlug, year: yearNum }, locale, `${make.nameEn} ${model.nameEn}`);
 
-  if (locale === 'en') {
+  if (locale !== 'he') {
     const ratingStr = avgRating ? ` ⭐ ${avgRating.toFixed(1)}` : '';
     const reviewPart = yearReviews.length > 0
-      ? `${yearReviews.length} owner ${yearReviews.length === 1 ? 'review' : 'reviews'}${ratingStr}`
-      : 'Reviews & Reliability';
-    const prosPart = metaExpertReview?.prosEn?.[0] ? ` Pros: ${metaExpertReview.prosEn[0]}.` : '';
-    const consPart = metaExpertReview?.consEn?.[0] ? ` Cons: ${metaExpertReview.consEn[0]}.` : '';
-    const recallPart = metaRecalls.length > 0 ? ` ${metaRecalls.length} recall${metaRecalls.length > 1 ? 's' : ''}.` : '';
+      ? tr`${yearReviews.length} owner ${yearReviews.length === 1 ? tr('review') : tr('reviews')}${ratingStr}`
+      : tr('Reviews & Reliability');
+    const prosPart = metaExpertReview?.prosEn?.[0] ? tr` Pros: ${metaExpertReview.prosEn[0]}.` : '';
+    const consPart = metaExpertReview?.consEn?.[0] ? tr` Cons: ${metaExpertReview.consEn[0]}.` : '';
+    const recallPart = metaRecalls.length > 0 ? tr` ${metaRecalls.length} recall${metaRecalls.length > 1 ? 's' : ''}.` : '';
     return {
-      title: `${make.nameEn} ${model.nameEn} ${year} - ${reviewPart} | Specs & Price`,
-      description: `${yearReviews.length > 0 ? `${yearReviews.length} real owner ${yearReviews.length === 1 ? 'review' : 'reviews'}` : 'Real owner reviews'} for the ${make.nameEn} ${model.nameEn} ${year}${avgRating ? `. Average rating ${avgRating.toFixed(1)}/5` : ''}.${prosPart}${consPart}${recallPart} Common problems and reliability.`.slice(0, 160),
+      title: tr`${make.nameEn} ${model.nameEn} ${year} - ${reviewPart} | Specs & Price`,
+      description: tr`${yearReviews.length > 0 ? tr`${yearReviews.length} real owner ${yearReviews.length === 1 ? tr('review') : tr('reviews')}` : tr('Real owner reviews')} for the ${make.nameEn} ${model.nameEn} ${year}${avgRating ? tr`. Average rating ${avgRating.toFixed(1)}/5` : ''}.${prosPart}${consPart}${recallPart} Common problems and reliability.`.slice(0, 160),
       robots: indexable ? { index: true, follow: true } : { index: false, follow: true },
-      alternates: { canonical: url, languages: { he: `https://carissues.co.il/cars/${make.slug}/${model.slug}/${year}`, en: url, 'x-default': url } },
-      openGraph: { title: `${make.nameEn} ${model.nameEn} ${year} | CarIssues`, description: `Owner reviews & reliability - ${make.nameEn} ${model.nameEn} ${year}`, url, images: ogImages },
+      alternates: { canonical: url, languages: { he: `https://carissues.co.il/cars/${make.slug}/${model.slug}/${year}`, 'ru-IL': `https://carissues.co.il/ru/cars/${make.slug}/${model.slug}/${year}`, en: url, 'x-default': url } },
+      openGraph: { title: tr`${make.nameEn} ${model.nameEn} ${year} | CarIssues`, description: tr`Owner reviews & reliability - ${make.nameEn} ${model.nameEn} ${year}`, url, images: ogImages },
     };
   }
 
@@ -116,12 +118,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: { absolute: hebrewYearTitle(make.nameHe, model.nameHe, make.nameEn, model.nameEn, yearNum, minPrice, maxPrice) },
     description: `${make.nameHe} ${model.nameHe} ${year} (${make.nameEn} ${model.nameEn}):${priceDesc || ' מפרט ומחיר.'}${ownersPart}${recallPartHe} יתרונות, חסרונות, בעיות נפוצות ואמינות.`.slice(0, 160),
     robots: indexable ? { index: true, follow: true } : { index: false, follow: true },
-    alternates: { canonical: url, languages: { he: url, en: `https://en.carissues.co.il/cars/${make.slug}/${model.slug}/${year}`, 'x-default': `https://en.carissues.co.il/cars/${make.slug}/${model.slug}/${year}` } },
+    alternates: { canonical: url, languages: { he: `https://carissues.co.il/cars/${make.slug}/${model.slug}/${year}`, 'ru-IL': `https://carissues.co.il/ru/cars/${make.slug}/${model.slug}/${year}`, en: `https://en.carissues.co.il/cars/${make.slug}/${model.slug}/${year}`, 'x-default': `https://en.carissues.co.il/cars/${make.slug}/${model.slug}/${year}` } },
     openGraph: { title: `${make.nameHe} ${model.nameHe} ${year}${ratingStr} | CarIssues IL`, description: `ביקורות ואמינות - ${make.nameHe} ${model.nameHe} ${year}`, url, images: ogImages },
   };
 }
 
 export default async function CarYearPage({ params }: Props) {
+  const tr = await getTr();
   const { make: makeSlug, model: modelSlug, year } = await params;
   const [locale, make, model] = await Promise.all([
     getHostLocale(), getMakeBySlug(makeSlug), getModelBySlug(makeSlug, modelSlug),
@@ -160,7 +163,7 @@ export default async function CarYearPage({ params }: Props) {
     || typeof curatedModelData?.price_from_ils === 'number');
   const importEstimate = hasListPrice || (latestYear !== null && yearNum < latestYear)
     ? null : await getImportEstimate(makeSlug, modelSlug).catch(() => null);
-  const importEstimateUi = importEstimate ? importEstimateText(importEstimate, locale !== 'en') : null;
+  const importEstimateUi = importEstimate ? importEstimateText(importEstimate, locale === 'he', tr) : null;
   // This model year's Israeli list price ("from"), shown in the hero whenever there is one.
   const yearPrices = (yearData?.trims ?? []).map(t => t.priceIls ?? 0).filter(p => p >= 20_000);
   const yearPriceFrom = curatedModelData?.on_sale_il !== false && yearPrices.length ? Math.min(...yearPrices) : null;
@@ -178,17 +181,17 @@ export default async function CarYearPage({ params }: Props) {
     ? allReviews.reduce((s, r) => s + r.rating, 0) / allReviews.length
     : null;
 
-  const isEn = locale === 'en';
+  const isEn = locale !== 'he';
   const base = getBaseUrl(locale);
-  const cp = translations[locale].carPage;
+  const cp = uiStrings(locale).carPage;
   const makeName = isEn ? make.nameEn : make.nameHe;
   const modelName = isEn ? model.nameEn : model.nameHe;
   // Client component props are serialized into the page HTML regardless of what's
   // actually rendered - never ship Hebrew-only fields to the English site.
   const makeNameHeForClient = isEn ? '' : make.nameHe;
   const modelNameHeForClient = isEn ? '' : model.nameHe;
-  const safetyHeForClient = isEn ? null : expertReview?.safetyHe;
-  const techComfortHeForClient = isEn ? null : expertReview?.techComfortHe;
+  const safetyHeForClient = locale === 'en' ? null : expertReview?.safetyHe;
+  const techComfortHeForClient = locale === 'en' ? null : expertReview?.techComfortHe;
   // ReviewList already hides Hebrew-only reviews on EN (no bodyEn) and shows the
   // translated text/an anonymized author - but the raw Hebrew title/body/author
   // still rode along in the client payload regardless. Strip it at the source.
@@ -199,7 +202,7 @@ export default async function CarYearPage({ params }: Props) {
         ...r,
         title: r.titleEn ?? '',
         body: r.bodyEn ?? '',
-        authorName: /[֐-׿]/.test(r.authorName) ? 'Anonymous' : r.authorName,
+        authorName: /[֐-׿]/.test(r.authorName) ? tr('Anonymous') : r.authorName,
         subModel: r.subModel && /[֐-׿]/.test(r.subModel) ? undefined : r.subModel,
       }))
     : allReviews;
@@ -232,9 +235,9 @@ export default async function CarYearPage({ params }: Props) {
 
           {/* Breadcrumb */}
           <nav style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, color: '#9db1d4', paddingBottom: 8, flexWrap: 'wrap', direction: isEn ? 'ltr' : 'rtl' }}>
-            <Link href="/" style={{ color: '#9db1d4', textDecoration: 'none' }}>{translations[locale].carsPage.home}</Link>
+            <Link href="/" style={{ color: '#9db1d4', textDecoration: 'none' }}>{uiStrings(locale).carsPage.home}</Link>
             <span>›</span>
-            <Link href="/cars" style={{ color: '#9db1d4', textDecoration: 'none' }}>{translations[locale].carsPage.makes}</Link>
+            <Link href="/cars" style={{ color: '#9db1d4', textDecoration: 'none' }}>{uiStrings(locale).carsPage.makes}</Link>
             <span>›</span>
             <Link href={`/cars/${make.slug}`} style={{ color: '#9db1d4', textDecoration: 'none' }}>{makeName}</Link>
             <span>›</span>
@@ -248,7 +251,7 @@ export default async function CarYearPage({ params }: Props) {
             {/* Info column */}
             <div>
               <div style={{ fontSize: 12.5, color: '#9db1d4', fontWeight: 600 }}>
-                {year} · {getCategoryLabel(model.category, locale)} · {translations[locale].carsPage.countryNames[make.country] ?? make.country}
+                {year} · {getCategoryLabel(model.category, locale)} · {uiStrings(locale).carsPage.countryNames[make.country] ?? make.country}
               </div>
               <h1 style={{ fontFamily: 'Heebo,sans-serif', fontWeight: 900, fontSize: 'clamp(21px,2.2vw,30px)', lineHeight: 1.1, letterSpacing: '-.04em', margin: '4px 0 2px', color: '#fff' }}>
                 {isEn ? `${make.nameEn} ${model.nameEn} ${year}` : `${make.nameHe} ${model.nameHe} ${year}`}
@@ -266,12 +269,12 @@ export default async function CarYearPage({ params }: Props) {
                 )}
                 {avgRating !== null && avgRating >= 4 && (
                   <span style={{ fontSize: 12, fontWeight: 700, color: '#0d1b2f', background: '#3ddc84', padding: '4px 11px', borderRadius: 999 }}>
-                    {isEn ? 'Recommended' : 'מומלץ'}
+                    {isEn ? tr('Recommended') : 'מומלץ'}
                   </span>
                 )}
                 {yearReviews.length > 0 && (
                   <span style={{ fontSize: 12.5, color: '#9db1d4' }}>
-                    {yearReviews.length} {isEn ? `owner ${yearReviews.length === 1 ? 'review' : 'reviews'} (${year})` : `ביקורות בעלים (${year})`}
+                    {isEn ? tr`${yearReviews.length} owner ${yearReviews.length === 1 ? tr('review') : tr('reviews')} (${year})` : `${yearReviews.length} ביקורות בעלים (${year})`}
                   </span>
                 )}
                 <RecallsBadge makeEn={make.nameEn} modelEn={model.nameEn} year={yearNum} />
@@ -287,7 +290,7 @@ export default async function CarYearPage({ params }: Props) {
 
               {importEstimateUi && (
                 <div style={{ fontSize: 14, color: '#aab6d4', marginTop: 8 }}>
-                  {isEn ? 'Estimated personal import: ' : 'הערכה ליבוא אישי: '}
+                  {isEn ? tr('Estimated personal import: ') : 'הערכה ליבוא אישי: '}
                   <EstimatedPrice label={importEstimateUi.label} title={importEstimateUi.title} lines={importEstimateUi.lines}
                     source={importEstimateUi.source} style={{ color: '#fff', fontWeight: 700 }} />
                 </div>
@@ -306,7 +309,7 @@ export default async function CarYearPage({ params }: Props) {
                   style={{ height: 48, padding: '0 18px', border: '1px solid #3a4c78', borderRadius: 12, background: 'transparent', color: '#fff', fontWeight: 700, fontSize: 15, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', boxSizing: 'border-box' }}
                 >
                   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 3h5v5M21 3l-7 7M8 21H3v-5M3 21l7-7" /></svg>
-                  {isEn ? 'Compare' : 'השוואה'}
+                  {isEn ? tr('Compare') : 'השוואה'}
                 </Link>
                 <SharePopup title={`${makeName} ${modelName} ${year} - ${cp.shareTitle}`} url={`${base}/cars/${make.slug}/${model.slug}/${year}`} dark iconOnly />
               </div>
@@ -357,30 +360,30 @@ export default async function CarYearPage({ params }: Props) {
         {/* ── "<model> <year>" summary: Israeli price per trim, changes vs last year,
              previous generation's known problems - each part only when we have the data ── */}
         {yearData && (() => {
-          const priced = isEn ? [] : yearData.trims.filter(t => t.priceIls != null);
+          const priced = locale === 'en' ? [] : yearData.trims.filter(t => t.priceIls != null);
           const ch = yearData.changes;
-          const showChanges = ch && (ch.added.length || ch.dropped.length || (!isEn && ch.priceChanges.length));
+          const showChanges = ch && (ch.added.length || ch.dropped.length || (locale !== 'en' && ch.priceChanges.length));
           if (!priced.length && !showChanges && !yearData.prevGen) return null;
-          const ils = (n: number) => `₪${n.toLocaleString('he-IL')}`;
+          const ils = (n: number) => `₪${n.toLocaleString(isEn ? tr('en-US') : 'he-IL')}`;
           const h2: React.CSSProperties = { fontSize: '1rem', fontWeight: 800, margin: '0 0 8px' };
           return (
             <section className="card" style={{ padding: '16px 18px', marginBottom: 24, display: 'flex', flexDirection: 'column', gap: 18 }}>
               {priced.length > 0 && (
                 <div>
-                  <h2 style={h2}>{`מחירון ${make.nameHe} ${model.nameHe} ${year} בישראל`}</h2>
+                  <h2 style={h2}>{isEn ? tr`${make.nameEn} ${model.nameEn} ${year} list prices in Israel` : `מחירון ${make.nameHe} ${model.nameHe} ${year} בישראל`}</h2>
                   <div style={{ overflowX: 'auto' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.86rem' }}>
                       <thead>
                         <tr style={{ textAlign: 'start', color: 'var(--text-muted)' }}>
-                          <th style={{ textAlign: 'start', padding: '4px 6px' }}>גרסה</th>
-                          <th style={{ textAlign: 'start', padding: '4px 6px' }}>כ&quot;ס</th>
-                          <th style={{ textAlign: 'start', padding: '4px 6px' }}>מחיר מחירון</th>
+                          <th style={{ textAlign: 'start', padding: '4px 6px' }}>{isEn ? tr('Trim') : 'גרסה'}</th>
+                          <th style={{ textAlign: 'start', padding: '4px 6px' }}>{isEn ? tr('hp') : 'כ"ס'}</th>
+                          <th style={{ textAlign: 'start', padding: '4px 6px' }}>{isEn ? tr('List price') : 'מחיר מחירון'}</th>
                         </tr>
                       </thead>
                       <tbody>
                         {priced.map(t => (
                           <tr key={t.name} style={{ borderTop: '1px solid var(--border)' }}>
-                            <td style={{ padding: '6px', fontWeight: 600 }}>{t.name}</td>
+                            <td style={{ padding: '6px', fontWeight: 600 }}>{isEn ? trimNameEn(t.name) : t.name}</td>
                             <td style={{ padding: '6px' }}>{t.hp ?? '-'}</td>
                             <td style={{ padding: '6px', fontWeight: 700 }}>{ils(t.priceIls!)}</td>
                           </tr>
@@ -388,19 +391,23 @@ export default async function CarYearPage({ params }: Props) {
                       </tbody>
                     </table>
                   </div>
-                  <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '6px 0 0' }}>{yearData.trimsUndated
+                  <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '6px 0 0' }}>{isEn
+                    ? (yearData.trimsUndated
+                      ? tr('From the importer\'s current price list on file. The actual price can change.')
+                      : tr`From the importer's ${year} price list on file. The actual price can change.`)
+                    : yearData.trimsUndated
                     ? 'לפי מחירון היבואן הנוכחי שבמאגר האתר. המחיר בפועל יכול להשתנות.'
                     : `לפי מחירון היבואן שבמאגר האתר לשנת ${year}. המחיר בפועל יכול להשתנות.`}</p>
                 </div>
               )}
               {showChanges && ch && (
                 <div>
-                  <h2 style={h2}>{isEn ? `What changed vs ${ch.prevYear}` : `מה השתנה לעומת ${ch.prevYear}`}</h2>
+                  <h2 style={h2}>{isEn ? tr`What changed vs ${ch.prevYear}` : `מה השתנה לעומת ${ch.prevYear}`}</h2>
                   <ul style={{ margin: 0, paddingInlineStart: 18, fontSize: '0.86rem', lineHeight: 1.7 }}>
-                    {ch.added.length > 0 && <li>{isEn ? 'New trims: ' : 'גרסאות חדשות: '}{ch.added.map((n) => (isEn ? trimNameEn(n) : n)).join(', ')}</li>}
-                    {ch.dropped.length > 0 && <li>{isEn ? 'Trims no longer listed: ' : 'גרסאות שירדו מהמחירון: '}{ch.dropped.map((n) => (isEn ? trimNameEn(n) : n)).join(', ')}</li>}
-                    {!isEn && ch.priceChanges.map(pc => (
-                      <li key={pc.name}>{`${pc.name}: ${ils(pc.from)} ← ${ils(pc.to)} (${pc.to > pc.from ? 'עלייה' : 'ירידה'} של ${ils(Math.abs(pc.to - pc.from))})`}</li>
+                    {ch.added.length > 0 && <li>{isEn ? tr('New trims: ') : 'גרסאות חדשות: '}{ch.added.map((n) => (isEn ? trimNameEn(n) : n)).join(', ')}</li>}
+                    {ch.dropped.length > 0 && <li>{isEn ? tr('Trims no longer listed: ') : 'גרסאות שירדו מהמחירון: '}{ch.dropped.map((n) => (isEn ? trimNameEn(n) : n)).join(', ')}</li>}
+                    {locale !== 'en' && ch.priceChanges.map(pc => (
+                      <li key={pc.name}>{isEn ? `${trimNameEn(pc.name)}: ${ils(pc.from)} → ${ils(pc.to)}` : `${pc.name}: ${ils(pc.from)} ← ${ils(pc.to)} (${pc.to > pc.from ? 'עלייה' : 'ירידה'} של ${ils(Math.abs(pc.to - pc.from))})`}</li>
                     ))}
                   </ul>
                 </div>
@@ -408,16 +415,16 @@ export default async function CarYearPage({ params }: Props) {
               {yearData.prevGen && (
                 <div>
                   <h2 style={h2}>{isEn
-                    ? `Known problems of the previous generation (${yearData.prevGen.fromYear}-${yearData.prevGen.toYear})`
+                    ? tr`Known problems of the previous generation (${yearData.prevGen.fromYear}-${yearData.prevGen.toYear})`
                     : `בעיות מוכרות בדור הקודם (${yearData.prevGen.fromYear}-${yearData.prevGen.toYear})`}</h2>
                   <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '0 0 6px' }}>{isEn
-                    ? `The current generation starts in ${yearData.prevGen.genStart}. Owner reports for earlier model years:`
+                    ? tr`The current generation starts in ${yearData.prevGen.genStart}. Owner reports for earlier model years:`
                     : `הדור הנוכחי מתחיל ב-${yearData.prevGen.genStart}. דיווחי בעלים על שנות דגם קודמות:`}</p>
                   <ul style={{ margin: 0, paddingInlineStart: 18, fontSize: '0.86rem', lineHeight: 1.7 }}>
                     {yearData.prevGen.items.map(it => <li key={it}>{it}</li>)}
                   </ul>
                   <Link href={`/cars/${make.slug}/${model.slug}/issues`} style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--accent)', textDecoration: 'none' }}>
-                    {isEn ? 'All common problems →' : 'כל הבעיות הנפוצות ←'}
+                    {isEn ? tr('All common problems →') : 'כל הבעיות הנפוצות ←'}
                   </Link>
                 </div>
               )}
@@ -442,7 +449,7 @@ export default async function CarYearPage({ params }: Props) {
         <div style={{ marginTop: 28 }}>
           <div style={{ fontSize: 12, color: '#8595a6', background: '#f0f4f8', border: '1px solid #dde3ea', borderRadius: 8, padding: '6px 12px', marginBottom: 10, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <span>ℹ️</span>
-            <span>{isEn ? `AI summary covers the full ${make.nameEn} ${model.nameEn} model range, not ${year} only.` : `סיכום ה-AI מתייחס לדגם ${make.nameHe} ${model.nameHe} בכלל, לא רק לשנת ${year}.`}</span>
+            <span>{isEn ? tr`AI summary covers the full ${make.nameEn} ${model.nameEn} model range, not ${year} only.` : `סיכום ה-AI מתייחס לדגם ${make.nameHe} ${model.nameHe} בכלל, לא רק לשנת ${year}.`}</span>
           </div>
           <VerdictCard
             expertReview={expertReview as Parameters<typeof VerdictCard>[0]['expertReview']}
@@ -539,12 +546,12 @@ export default async function CarYearPage({ params }: Props) {
               '@context': 'https://schema.org',
               '@graph': [
                 // Google rejects Product without offers, review or aggregateRating
-                ...((!isEn && schemaMinPrice !== null || schemaYearRating !== null) ? [{
+                ...((locale !== 'en' && schemaMinPrice !== null || schemaYearRating !== null) ? [{
                   '@type': 'Product',
                   name: `${make.nameEn} ${model.nameEn} ${year}`,
                   brand: { '@type': 'Brand', name: make.nameEn },
                   url: `${base}/cars/${make.slug}/${model.slug}/${year}`,
-                  ...(!isEn && schemaMinPrice !== null && schemaMaxPrice !== null && {
+                  ...(locale !== 'en' && schemaMinPrice !== null && schemaMaxPrice !== null && {
                     offers: {
                       '@type': 'AggregateOffer',
                       priceCurrency: 'ILS',
@@ -567,8 +574,8 @@ export default async function CarYearPage({ params }: Props) {
                 {
                   '@type': 'BreadcrumbList',
                   itemListElement: [
-                    { '@type': 'ListItem', position: 1, name: isEn ? 'Home' : 'בית', item: base },
-                    { '@type': 'ListItem', position: 2, name: isEn ? 'Makes' : 'יצרנים', item: `${base}/cars` },
+                    { '@type': 'ListItem', position: 1, name: isEn ? tr('Home') : 'בית', item: base },
+                    { '@type': 'ListItem', position: 2, name: isEn ? tr('Makes') : 'יצרנים', item: `${base}/cars` },
                     { '@type': 'ListItem', position: 3, name: makeName, item: `${base}/cars/${make.slug}` },
                     { '@type': 'ListItem', position: 4, name: modelName, item: `${base}/cars/${make.slug}/${model.slug}` },
                     { '@type': 'ListItem', position: 5, name: String(year), item: `${base}/cars/${make.slug}/${model.slug}/${year}` },

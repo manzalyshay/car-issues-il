@@ -1,5 +1,6 @@
+import { getTr } from '@/lib/tr';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 
 export const revalidate = 86400;
@@ -9,16 +10,17 @@ const UPDATED_EN = 'October 2026';
 const CONTACT_EMAIL = 'contact@carissues.co.il';
 
 export async function generateMetadata(): Promise<Metadata> {
+  const tr = await getTr();
   const locale = await getHostLocale();
   const base = getBaseUrl(locale);
   const langs = {
-    he: 'https://carissues.co.il/accessibility',
+    he: 'https://carissues.co.il/accessibility', 'ru-IL': 'https://carissues.co.il/ru/accessibility',
     en: 'https://en.carissues.co.il/accessibility',
     'x-default': 'https://en.carissues.co.il/accessibility',
   };
-  return locale === 'en' ? {
-    title: 'Accessibility Statement',
-    description: 'How CarIssues makes its website accessible, known limitations, and how to report an accessibility problem.',
+  return locale !== 'he' ? {
+    title: tr('Accessibility Statement'),
+    description: tr('How CarIssues makes its website accessible, known limitations, and how to report an accessibility problem.'),
     alternates: { canonical: `${base}/accessibility`, languages: langs },
   } : {
     title: 'הצהרת נגישות',
@@ -33,59 +35,56 @@ const P = { color: 'var(--text-muted)', lineHeight: 1.8, marginBottom: 12, fontS
 const UL = { color: 'var(--text-muted)', lineHeight: 1.8, paddingInlineStart: 20, fontSize: '0.9375rem' };
 
 export default async function AccessibilityPage() {
+  const tr = await getTr();
   const isEn = (await getHostLocale()) === 'en';
 
   return (
     <div style={{ padding: '48px 0 80px' }}>
       <div className="container" style={{ maxWidth: 780 }}>
-        <nav aria-label={isEn ? 'Breadcrumb' : 'פירורי לחם'} style={{ display: 'flex', gap: 8, color: 'var(--text-muted)', fontSize: '0.875rem', marginBottom: 32 }}>
-          <Link href="/" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>{isEn ? 'Home' : 'בית'}</Link>
+        <nav aria-label={isEn ? tr('Breadcrumb') : 'פירורי לחם'} style={{ display: 'flex', gap: 8, color: 'var(--text-muted)', fontSize: '0.875rem', marginBottom: 32 }}>
+          <Link href="/" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>{isEn ? tr('Home') : 'בית'}</Link>
           <span aria-hidden="true">›</span>
-          <span aria-current="page">{isEn ? 'Accessibility Statement' : 'הצהרת נגישות'}</span>
+          <span aria-current="page">{isEn ? tr('Accessibility Statement') : 'הצהרת נגישות'}</span>
         </nav>
 
         <h1 style={{ fontSize: 'clamp(1.6rem,3vw,2.2rem)', fontWeight: 900, marginBottom: 8, color: 'var(--text)' }}>
-          {isEn ? 'Accessibility Statement' : 'הצהרת נגישות'}
+          {isEn ? tr('Accessibility Statement') : 'הצהרת נגישות'}
         </h1>
         <p style={{ ...P, marginBottom: 36 }}>
-          {isEn ? `Last updated: ${UPDATED_EN}` : `עודכן לאחרונה: ${UPDATED_HE}`}
+          {isEn ? tr`Last updated: ${UPDATED_EN}` : `עודכן לאחרונה: ${UPDATED_HE}`}
         </p>
 
         {isEn ? (
           <>
             <section style={SECTION}>
-              <h2 style={H2}>Our commitment</h2>
+              <h2 style={H2}>{tr("Our commitment")}</h2>
               <p style={P}>
-                CarIssues wants every visitor, including people with disabilities, to be able to read reviews, compare cars and
-                use our tools independently. We aim to meet the Web Content Accessibility Guidelines (WCAG) 2.1 at level AA
-                and Israeli Standard SI 5568.
+                {tr("CarIssues wants every visitor, including people with disabilities, to be able to read reviews, compare cars and use our tools independently. We aim to meet the Web Content Accessibility Guidelines (WCAG) 2.1 at level AA and Israeli Standard SI 5568.")}
               </p>
             </section>
             <section style={SECTION}>
-              <h2 style={H2}>What we have done</h2>
+              <h2 style={H2}>{tr("What we have done")}</h2>
               <ul style={UL}>
-                <li>Pages declare their language and reading direction (Hebrew right-to-left, English left-to-right).</li>
-                <li>A &ldquo;skip to main content&rdquo; link is available from the keyboard at the top of every page.</li>
-                <li>All interactive elements can be reached with the keyboard and show a visible focus outline.</li>
-                <li>Form fields, menus and search boxes have accessible names for screen readers.</li>
-                <li>Images have text alternatives; decorative images are hidden from assistive technology.</li>
-                <li>Pages use consistent headings and landmarks (header, navigation, main content, footer).</li>
-                <li>Text can be enlarged with the browser&rsquo;s zoom without loss of content.</li>
+                <li>{tr("Pages declare their language and reading direction (Hebrew right-to-left, English left-to-right).")}</li>
+                <li>{tr("A “skip to main content” link is available from the keyboard at the top of every page.")}</li>
+                <li>{tr("All interactive elements can be reached with the keyboard and show a visible focus outline.")}</li>
+                <li>{tr("Form fields, menus and search boxes have accessible names for screen readers.")}</li>
+                <li>{tr("Images have text alternatives; decorative images are hidden from assistive technology.")}</li>
+                <li>{tr("Pages use consistent headings and landmarks (header, navigation, main content, footer).")}</li>
+                <li>{tr("Text can be enlarged with the browser’s zoom without loss of content.")}</li>
               </ul>
             </section>
             <section style={SECTION}>
-              <h2 style={H2}>Known limitations</h2>
+              <h2 style={H2}>{tr("Known limitations")}</h2>
               <ul style={UL}>
-                <li>The interactive 3D car models are provided by a third party (Sketchfab) and may not be fully operable by keyboard or screen reader. The same information about each car is available as text on the page.</li>
-                <li>Some user-submitted reviews and photos may lack full descriptions.</li>
+                <li>{tr("The interactive 3D car models are provided by a third party (Sketchfab) and may not be fully operable by keyboard or screen reader. The same information about each car is available as text on the page.")}</li>
+                <li>{tr("Some user-submitted reviews and photos may lack full descriptions.")}</li>
               </ul>
             </section>
             <section style={SECTION}>
-              <h2 style={H2}>Report an accessibility problem</h2>
+              <h2 style={H2}>{tr("Report an accessibility problem")}</h2>
               <p style={P}>
-                If something on the site is hard to use, please tell us and we will fix it or provide the information another way.
-                Email <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: 'var(--primary, #2563eb)' }}>{CONTACT_EMAIL}</a> or
-                use the <Link href="/contact" style={{ color: 'var(--primary, #2563eb)' }}>contact form</Link>. Please include the page address and a short description of the problem.
+                {tr("If something on the site is hard to use, please tell us and we will fix it or provide the information another way. Email")}{' '}<a href={`mailto:${CONTACT_EMAIL}`} style={{ color: 'var(--primary, #2563eb)' }}>{CONTACT_EMAIL}</a>{' '}{tr("or use the")}{' '}<Link href="/contact" style={{ color: 'var(--primary, #2563eb)' }}>{tr("contact form")}</Link>{tr(". Please include the page address and a short description of the problem.")}
               </p>
             </section>
           </>

@@ -1,11 +1,13 @@
 import { bannerImages } from '@/lib/ogShare';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import PlateSearch from '@/components/PlateSearch';
-import { HE_BASE } from '@/lib/sitemapData';
+import { getBaseUrl } from '@/lib/hostLocale';
+import { PLATE_CHECKS_RU } from '@/lib/ru/plateChecks';
+import type { Locale } from '@/lib/translations';
 
 /**
- * Hebrew landing pages for the plate checks that have their own search intent:
+ * Landing pages (Hebrew, and Russian from src/lib/ru/plateChecks.ts) for the plate checks that have their own search intent:
  * open recalls, motorcycles and the disabled parking tag. Each one runs the same
  * plate lookup as /vehicle-lookup; the text explains what that specific check shows.
  * Counts are the row totals of the Ministry of Transport datasets on data.gov.il.
@@ -13,7 +15,7 @@ import { HE_BASE } from '@/lib/sitemapData';
 
 export type PlateCheckKind = 'recall' | 'motorcycle' | 'disabled-tag';
 
-interface Config {
+export interface PlateCheckConfig {
   path: string;
   title: string;
   description: string;
@@ -29,7 +31,7 @@ interface Config {
 
 const DATA_AS_OF = 'נובמבר 2026';
 
-export const PLATE_CHECKS: Record<PlateCheckKind, Config> = {
+export const PLATE_CHECKS: Record<PlateCheckKind, PlateCheckConfig> = {
   recall: {
     path: '/recall-check',
     title: 'בדיקת ריקול לפי מספר רכב - חינם, לרכב שלכם',
@@ -121,21 +123,26 @@ export const PLATE_CHECKS: Record<PlateCheckKind, Config> = {
   },
 };
 
-export function plateCheckMetadata(kind: PlateCheckKind): Metadata {
-  const c = PLATE_CHECKS[kind];
-  const url = `${HE_BASE}${c.path}`;
+const checksFor = (locale: Locale) => (locale === 'ru' ? PLATE_CHECKS_RU : PLATE_CHECKS);
+
+export function plateCheckMetadata(kind: PlateCheckKind, locale: Locale): Metadata {
+  const c = checksFor(locale)[kind];
+  const url = `${getBaseUrl(locale)}${c.path}`;
   return {
     // The root layout's title template appends " | CarIssues"
     title: c.title,
     description: c.description,
-    alternates: { canonical: url },
-    openGraph: { title: `${c.h1} | CarIssues`, description: c.description, url, images: bannerImages('plate', 'he') },
+    alternates: { canonical: url, languages: { he: `${getBaseUrl('he')}${c.path}`, 'ru-IL': `${getBaseUrl('ru')}${c.path}` } },
+    openGraph: { title: `${c.h1} | CarIssues`, description: c.description, url, images: bannerImages('plate', locale) },
   };
 }
 
-export default function PlateCheckLanding({ kind }: { kind: PlateCheckKind }) {
-  const c = PLATE_CHECKS[kind];
-  const url = `${HE_BASE}${c.path}`;
+export default function PlateCheckLanding({ kind, locale }: { kind: PlateCheckKind; locale: Locale }) {
+  const checks = checksFor(locale);
+  const c = checks[kind];
+  const base = getBaseUrl(locale);
+  const url = `${base}${c.path}`;
+  const t = (he: string, ru: string) => (locale === 'ru' ? ru : he);
   const others = (Object.keys(PLATE_CHECKS) as PlateCheckKind[]).filter(k => k !== kind);
 
   const jsonLd = {
@@ -157,8 +164,8 @@ export default function PlateCheckLanding({ kind }: { kind: PlateCheckKind }) {
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'בית', item: HE_BASE },
-          { '@type': 'ListItem', position: 2, name: 'בדיקת רכב', item: `${HE_BASE}/vehicle-lookup` },
+          { '@type': 'ListItem', position: 1, name: t('בית', 'Главная'), item: base },
+          { '@type': 'ListItem', position: 2, name: t('בדיקת רכב', 'Проверка автомобиля'), item: `${base}/vehicle-lookup` },
           { '@type': 'ListItem', position: 3, name: c.h1, item: url },
         ],
       },
@@ -172,14 +179,14 @@ export default function PlateCheckLanding({ kind }: { kind: PlateCheckKind }) {
       <div style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%)', padding: '48px 0 40px' }}>
         <div className="container" style={{ maxWidth: 680 }}>
           <nav aria-label="breadcrumb" style={{ fontSize: '0.78rem', marginBottom: 14 }}>
-            <Link href="/vehicle-lookup" style={{ color: '#93c5fd', textDecoration: 'none' }}>בדיקת רכב לפי מספר</Link>
+            <Link href="/vehicle-lookup" style={{ color: '#93c5fd', textDecoration: 'none' }}>{t('בדיקת רכב לפי מספר', 'Проверка автомобиля по номеру')}</Link>
             <span style={{ color: '#64748b' }}> / {c.kicker}</span>
           </nav>
           <h1 style={{ fontSize: 'clamp(1.6rem, 4vw, 2.4rem)', fontWeight: 900, color: '#f1f5f9', lineHeight: 1.2, marginBottom: 20 }}>{c.h1}</h1>
-          <PlateSearch isHe navigateOnSearch />
+          <PlateSearch isHe={locale === 'he'} lang={locale === 'ru' ? 'ru' : undefined} navigateOnSearch />
           <p style={{ color: '#94a3b8', fontSize: '1rem', lineHeight: 1.7, marginTop: 20, marginBottom: 0, maxWidth: 560 }}>{c.intro}</p>
-          <p style={{ color: '#cbd5e1', fontSize: '0.85rem', marginTop: 10, marginBottom: 0 }}>החיפוש מריץ את הבדיקה המלאה: טסט, בעלות, נזק, ריקולים, תג נכה ואופנועים - הכל בדו״ח אחד.</p>
-          <p style={{ color: '#64748b', fontSize: '0.72rem', marginTop: 14 }}>מקור: משרד התחבורה (data.gov.il) · היקף המאגר נכון ל{DATA_AS_OF}</p>
+          <p style={{ color: '#cbd5e1', fontSize: '0.85rem', marginTop: 10, marginBottom: 0 }}>{t('החיפוש מריץ את הבדיקה המלאה: טסט, בעלות, נזק, ריקולים, תג נכה ואופנועים - הכל בדו״ח אחד.', 'Поиск запускает полную проверку: техосмотр, владельцы, повреждения, отзывные кампании, знак инвалида и мотоциклы - всё в одном отчёте.')}</p>
+          <p style={{ color: '#64748b', fontSize: '0.72rem', marginTop: 14 }}>{t(`מקור: משרד התחבורה (data.gov.il) · היקף המאגר נכון ל${DATA_AS_OF}`, 'Источник: Министерство транспорта (data.gov.il) · размер базы на ноябрь 2026')}</p>
         </div>
       </div>
 
@@ -194,7 +201,7 @@ export default function PlateCheckLanding({ kind }: { kind: PlateCheckKind }) {
         </dl>
 
         <section className="card" style={{ padding: '24px 28px' }}>
-          <h2 style={{ fontWeight: 800, fontSize: '1.15rem', margin: '0 0 16px' }}>מה מציגה הבדיקה</h2>
+          <h2 style={{ fontWeight: 800, fontSize: '1.15rem', margin: '0 0 16px' }}>{t('מה מציגה הבדיקה', 'Что показывает проверка')}</h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '16px 28px' }}>
             {c.shows.map(s => (
               <div key={s.title}>
@@ -206,14 +213,14 @@ export default function PlateCheckLanding({ kind }: { kind: PlateCheckKind }) {
         </section>
 
         <section className="card" style={{ padding: '24px 28px' }}>
-          <h2 style={{ fontWeight: 800, fontSize: '1.15rem', margin: '0 0 12px' }}>מה הבדיקה לא מראה</h2>
+          <h2 style={{ fontWeight: 800, fontSize: '1.15rem', margin: '0 0 12px' }}>{t('מה הבדיקה לא מראה', 'Чего проверка не показывает')}</h2>
           <ul style={{ margin: 0, paddingInlineStart: 20, display: 'flex', flexDirection: 'column', gap: 8, fontSize: '0.9rem', lineHeight: 1.65 }}>
             {c.limits.map(l => <li key={l}>{l}</li>)}
           </ul>
         </section>
 
         <section className="card" style={{ padding: '24px 28px' }}>
-          <h2 style={{ fontWeight: 800, fontSize: '1.15rem', margin: '0 0 16px' }}>שאלות נפוצות</h2>
+          <h2 style={{ fontWeight: 800, fontSize: '1.15rem', margin: '0 0 16px' }}>{t('שאלות נפוצות', 'Частые вопросы')}</h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
             {c.faqs.map(f => (
               <div key={f.q}>
@@ -224,14 +231,14 @@ export default function PlateCheckLanding({ kind }: { kind: PlateCheckKind }) {
           </div>
         </section>
 
-        <nav aria-label="בדיקות נוספות" className="card" style={{ padding: '20px 28px' }}>
-          <h2 style={{ fontWeight: 800, fontSize: '1rem', margin: '0 0 12px' }}>בדיקות נוספות לפי מספר רישוי</h2>
+        <nav aria-label={t('בדיקות נוספות', 'Другие проверки')} className="card" style={{ padding: '20px 28px' }}>
+          <h2 style={{ fontWeight: 800, fontSize: '1rem', margin: '0 0 12px' }}>{t('בדיקות נוספות לפי מספר רישוי', 'Другие проверки по номеру')}</h2>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: '10px 22px', fontSize: '0.92rem', fontWeight: 600 }}>
-            <li><Link href="/vehicle-lookup" style={{ color: 'var(--accent)', textDecoration: 'none' }}>בדיקת רכב מלאה לפי מספר רישוי</Link></li>
+            <li><Link href="/vehicle-lookup" style={{ color: 'var(--accent)', textDecoration: 'none' }}>{t('בדיקת רכב מלאה לפי מספר רישוי', 'Полная проверка автомобиля по номеру')}</Link></li>
             {others.map(k => (
-              <li key={k}><Link href={PLATE_CHECKS[k].path} style={{ color: 'var(--accent)', textDecoration: 'none' }}>{PLATE_CHECKS[k].h1}</Link></li>
+              <li key={k}><Link href={checks[k].path} style={{ color: 'var(--accent)', textDecoration: 'none' }}>{checks[k].h1}</Link></li>
             ))}
-            <li><Link href="/checklist" style={{ color: 'var(--accent)', textDecoration: 'none' }}>צ׳קליסט לקניית רכב יד שנייה</Link></li>
+            <li><Link href="/checklist" style={{ color: 'var(--accent)', textDecoration: 'none' }}>{t('צ׳קליסט לקניית רכב יד שנייה', 'Чек-лист покупки подержанного автомобиля')}</Link></li>
           </ul>
         </nav>
       </div>

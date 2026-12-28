@@ -2,12 +2,15 @@
  * Known car issues from the known_issues table (scraped from CarComplaints, NHTSA, etc.)
  */
 import { dbAll } from './db';
+import { getRuMap } from './textTranslations';
 
 export interface KnownIssue {
   id: string;
   makeSlug: string;
   modelSlug: string;
   title: string;
+  /** Russian title, on Russian pages once translated. */
+  titleRu?: string;
   modelYear: number | null;
   source: string;
   sourceUrl: string | null;
@@ -45,7 +48,9 @@ export async function getKnownIssues(makeSlug: string, modelSlug: string, limit 
     const filtered = year == null
       ? issues
       : issues.filter((i) => i.modelYear == null || Math.abs(i.modelYear - year) <= 8);
-    return filtered.slice(0, limit);
+    const shown = filtered.slice(0, limit);
+    const ru = await getRuMap(() => shown.map((i) => i.title));
+    return ru ? shown.map((i) => ({ ...i, titleRu: ru.get(i.title) })) : shown;
   } catch {
     return [];
   }

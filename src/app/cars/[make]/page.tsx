@@ -1,11 +1,12 @@
+import { getTr } from '@/lib/tr';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { notFound } from 'next/navigation';
 import { getAllMakes, getMakeBySlug, getCategoryLabel } from '@/lib/carsDb';
 import MakeLogo from '@/components/MakeLogo';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 import { makeShareImages } from '@/lib/ogShare';
-import { translations } from '@/lib/translations';
+import { uiStrings } from '@/lib/translationsAll';
 
 interface Props { params: Promise<{ make: string }> }
 
@@ -14,46 +15,48 @@ const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().t
 export const revalidate = 3600; // cache 1 hour
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const tr = await getTr();
   const { make: makeSlug } = await params;
   const [locale, make] = await Promise.all([getHostLocale(), getMakeBySlug(makeSlug)]);
   if (!make) return {};
   const base = getBaseUrl(locale);
   const url = `${base}/cars/${make.slug}`;
-  const isEn = locale === 'en';
+  const isEn = locale !== 'he';
   // Many Israelis search brands in Latin letters ("jaecoo", "audi", "byd"), so the Hebrew
   // title also carries the English name, unless both names are the same.
   const heName = sameName(make.nameHe, make.nameEn) ? make.nameHe : `${make.nameHe} (${make.nameEn})`;
   return {
     title: isEn
-      ? `${make.nameEn} - Models & Common Issues`
+      ? tr`${make.nameEn} - Models & Common Issues`
       : `${heName} - כל הדגמים, בעיות נפוצות וביקורות`,
     description: isEn
-      ? `All ${make.nameEn} models with owner reviews and common problems reported by real car owners.`
+      ? tr`All ${make.nameEn} models with owner reviews and common problems reported by real car owners.`
       : `כל דגמי ${make.nameHe} (${make.nameEn}) עם ביקורות בעברית ובעיות נפוצות שדיווחו בעלי רכב בישראל.`,
     alternates: {
       canonical: url,
       languages: {
-        he: `https://carissues.co.il/cars/${make.slug}`,
+        he: `https://carissues.co.il/cars/${make.slug}`, 'ru-IL': `https://carissues.co.il/ru/cars/${make.slug}`,
         en: `https://en.carissues.co.il/cars/${make.slug}`,
         'x-default': `https://en.carissues.co.il/cars/${make.slug}`,
       },
     },
     openGraph: {
-      title: isEn ? `${make.nameEn} | CarIssues` : `${make.nameHe} | CarIssues IL`,
-      description: isEn ? `${make.nameEn} models, issues & owner reviews` : `בעיות ב${make.nameHe}`,
+      title: isEn ? tr`${make.nameEn} | CarIssues` : `${make.nameHe} | CarIssues IL`,
+      description: isEn ? tr`${make.nameEn} models, issues & owner reviews` : `בעיות ב${make.nameHe}`,
       url,
-      images: await makeShareImages(make, isEn ? 'en' : 'he'),
+      images: await makeShareImages(make, locale),
     },
   };
 }
 
 export default async function MakePage({ params }: Props) {
+  const tr = await getTr();
   const { make: makeSlug } = await params;
   const [locale, make] = await Promise.all([getHostLocale(), getMakeBySlug(makeSlug)]);
   if (!make) notFound();
-  const mp = translations[locale].makePage;
-  const cp = translations[locale].carsPage;
-  const isEn = locale === 'en';
+  const mp = uiStrings(locale).makePage;
+  const cp = uiStrings(locale).carsPage;
+  const isEn = locale !== 'he';
 
   const categories = [...new Set(make.models.map((m) => m.category))];
 
@@ -110,7 +113,7 @@ export default async function MakePage({ params }: Props) {
                   </span>
                 ))}
                 <Link href={`/cars/${make.slug}/problems`} style={{ padding: '4px 12px', border: '1px solid rgba(230,57,70,0.3)', fontSize: '0.72rem', fontWeight: 700, color: '#e63946', background: 'rgba(230,57,70,0.06)', borderRadius: 99, textDecoration: 'none' }}>
-                  {isEn ? 'Known Issues' : 'בעיות נפוצות'}
+                  {isEn ? tr('Known Issues') : 'בעיות נפוצות'}
                 </Link>
               </div>
             </div>
@@ -161,14 +164,14 @@ export default async function MakePage({ params }: Props) {
           ))}
         </div>
 
-        <section aria-label={isEn ? `${make.nameEn} overview` : `מידע על ${make.nameHe}`} style={{ marginTop: 28, padding: '14px 18px', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 12, color: 'var(--text-muted)', fontSize: '0.82rem', lineHeight: 1.65 }}>
+        <section aria-label={isEn ? tr`${make.nameEn} overview` : `מידע על ${make.nameHe}`} style={{ marginTop: 28, padding: '14px 18px', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 12, color: 'var(--text-muted)', fontSize: '0.82rem', lineHeight: 1.65 }}>
             <p style={{ margin: 0 }}>
               {isEn
-                ? `Browse ${make.models.length} ${make.nameEn} models, with owner reviews, specifications and common issues where available.`
+                ? tr`Browse ${make.models.length} ${make.nameEn} models, with owner reviews, specifications and common issues where available.`
                 : `${make.models.length} דגמי ${make.nameHe} — מפרטים, ביקורות בעלים ובעיות נפוצות, בהתאם למידע הזמין בכל דגם.`}
               {' '}
               <Link href={`/cars/${make.slug}/problems`} style={{ color: 'var(--accent)', fontWeight: 650, textDecoration: 'none' }}>
-                {isEn ? 'View common issues' : 'לבעיות נפוצות'} {isEn ? '→' : '←'}
+                {isEn ? tr('View common issues') : 'לבעיות נפוצות'} {isEn ? '→' : '←'}
               </Link>
             </p>
         </section>
@@ -188,14 +191,14 @@ export default async function MakePage({ params }: Props) {
                 name: make.nameEn,
                 url: `${getBaseUrl(locale)}/cars/${make.slug}`,
                 description: isEn
-                  ? `Car reviews and common issues for ${make.nameEn} vehicles reported by real owners`
+                  ? tr`Car reviews and common issues for ${make.nameEn} vehicles reported by real owners`
                   : `ביקורות ובעיות נפוצות ברכבי ${make.nameHe} מבעלי רכב בישראל`,
               },
               {
                 '@type': 'BreadcrumbList',
                 itemListElement: [
-                  { '@type': 'ListItem', position: 1, name: isEn ? 'Home' : 'בית', item: getBaseUrl(locale) },
-                  { '@type': 'ListItem', position: 2, name: isEn ? 'Makes' : 'יצרנים', item: `${getBaseUrl(locale)}/cars` },
+                  { '@type': 'ListItem', position: 1, name: isEn ? tr('Home') : 'בית', item: getBaseUrl(locale) },
+                  { '@type': 'ListItem', position: 2, name: isEn ? tr('Makes') : 'יצרנים', item: `${getBaseUrl(locale)}/cars` },
                   { '@type': 'ListItem', position: 3, name: isEn ? make.nameEn : make.nameHe, item: `${getBaseUrl(locale)}/cars/${make.slug}` },
                 ],
               },

@@ -14,6 +14,8 @@ export interface Review {
   titleEn?: string | null;
   /** Machine-translated English body (null = not yet translated) */
   bodyEn?: string | null;
+  /** Set when the text shown on this page is a translation: the language it was written in. */
+  translatedFrom?: 'he' | 'en' | 'ru';
   category: 'mechanical' | 'electrical' | 'comfort' | 'safety' | 'general';
   subModel?: string;
   mileage?: number;

@@ -1,4 +1,6 @@
 'use client';
+import type { Locale } from '@/lib/translations';
+import { useLocale } from '@/lib/localeContext';
 import { useState, useEffect, useRef } from 'react';
 import type { Recall } from '@/app/api/recalls/route';
 import { ilRecallYears, usRecallYears, usYearLabel } from '@/lib/recallYears';
@@ -9,6 +11,7 @@ const COLOR_B = '#a78bfa'; // purple
 function RecallsYearChart({ recalls1, recalls2, years1, years2, name1, name2, isHe }: {
   recalls1: Recall[]; recalls2: Recall[]; years1: number[]; years2: number[]; name1: string; name2: string; isHe: boolean;
 }) {
+  const { tr } = useLocale();
   const [hoveredYear, setHoveredYear] = useState<number | null>(null);
   const [compact, setCompact] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -63,7 +66,7 @@ function RecallsYearChart({ recalls1, recalls2, years1, years2, name1, name2, is
   return (
     <div ref={containerRef} style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--border)' }}>
       <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 10 }}>
-        {isHe ? 'ריקולים לפי שנת דגם' : 'Recalls by Model Year'}
+        {isHe ? 'ריקולים לפי שנת דגם' : tr('Recalls by Model Year')}
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', display: 'block', overflow: 'visible', direction: 'ltr' }}>
         <g transform={`translate(${PAD.left},${PAD.top})`}>
@@ -138,10 +141,11 @@ interface Props {
    *  the server so these counts match the model pages and the rest of this page. */
   recalls1: Recall[]; recalls2: Recall[];
   years1: number[]; years2: number[];
-  locale: 'he' | 'en';
+  locale: Locale;
 }
 
 export default function RecallsCompare({ make1, model1, name1, make2, model2, name2, recalls1, recalls2, years1, years2, locale }: Props) {
+  const { tr } = useLocale();
   const count1 = recalls1.length;
   const count2 = recalls2.length;
   const ilCount = (rs: Recall[]) => rs.filter(r => r.source === 'il').length;
@@ -163,7 +167,7 @@ export default function RecallsCompare({ make1, model1, name1, make2, model2, na
       <div style={{ padding: '14px 20px', background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)', display: 'flex', alignItems: 'center', gap: 10 }}>
         <span style={{ fontSize: '1.1rem' }}>⚠️</span>
         <h2 style={{ margin: 0, color: '#f1f5f9', fontWeight: 800, fontSize: '1rem' }}>
-          {isHe ? 'השוואת ריקולים: ישראל וארה״ב' : 'Recalls Comparison: Israel and US'}
+          {isHe ? 'השוואת ריקולים: ישראל וארה״ב' : tr('Recalls Comparison: Israel and US')}
         </h2>
       </div>
 
@@ -176,10 +180,10 @@ export default function RecallsCompare({ make1, model1, name1, make2, model2, na
               {count1}
             </div>
             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 4 }}>{name1}</div>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: 2 }}>{isHe ? `${il1} בישראל · ${count1 - il1} בארה״ב` : `${il1} in Israel · ${count1 - il1} in the US`}</div>
+            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: 2 }}>{isHe ? `${il1} בישראל · ${count1 - il1} בארה״ב` : tr`${il1} in Israel · ${count1 - il1} in the US`}</div>
             {fewerRecalls === 'a' && count1 !== count2 && (
               <div style={{ fontSize: '0.7rem', color: '#16a34a', marginTop: 4, fontWeight: 700 }}>
-                🏆 {isHe ? 'פחות ריקולים' : 'Fewer recalls'}
+                🏆 {isHe ? 'פחות ריקולים' : tr('Fewer recalls')}
               </div>
             )}
           </div>
@@ -192,10 +196,10 @@ export default function RecallsCompare({ make1, model1, name1, make2, model2, na
               {count2}
             </div>
             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 4 }}>{name2}</div>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: 2 }}>{isHe ? `${il2} בישראל · ${count2 - il2} בארה״ב` : `${il2} in Israel · ${count2 - il2} in the US`}</div>
+            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: 2 }}>{isHe ? `${il2} בישראל · ${count2 - il2} בארה״ב` : tr`${il2} in Israel · ${count2 - il2} in the US`}</div>
             {fewerRecalls === 'b' && count1 !== count2 && (
               <div style={{ fontSize: '0.7rem', color: '#16a34a', marginTop: 4, fontWeight: 700 }}>
-                🏆 {isHe ? 'פחות ריקולים' : 'Fewer recalls'}
+                🏆 {isHe ? 'פחות ריקולים' : tr('Fewer recalls')}
               </div>
             )}
           </div>
@@ -214,7 +218,7 @@ export default function RecallsCompare({ make1, model1, name1, make2, model2, na
                 </div>
                 {recalls.length === 0 ? (
                   <div style={{ fontSize: '0.8rem', color: '#16a34a', fontWeight: 600 }}>
-                    ✓ {isHe ? 'אין ריקולים' : 'No recalls found'}
+                    ✓ {isHe ? 'אין ריקולים' : tr('No recalls found')}
                   </div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -225,17 +229,17 @@ export default function RecallsCompare({ make1, model1, name1, make2, model2, na
                         fontSize: '0.72rem', lineHeight: 1.4,
                       }}>
                         <div style={{ fontWeight: 700, color: 'var(--text)', marginBottom: 2 }}>
-                          {r.source === 'il' ? (isHe ? 'ישראל · ' : 'Israel · ') : usYearLabel(r) ? `${usYearLabel(r)} · ` : ''}{r.source === 'il' && (!r.component || r.component === 'אחר') && r.summary
+                          {r.source === 'il' ? (isHe ? 'ישראל · ' : tr('Israel · ')) : usYearLabel(r) ? `${usYearLabel(r)} · ` : ''}{r.source === 'il' && (!r.component || r.component === 'אחר') && r.summary
                             // "אחר" (other) says nothing - show the start of the fault text instead
                             ? (r.summary.length > 60 ? `${r.summary.slice(0, 60).replace(/\s+\S*$/, '')}…` : r.summary)
-                            : r.component || (isHe ? 'קריאת שירות' : 'Recall')}
+                            : r.component || (isHe ? 'קריאת שירות' : tr('Recall'))}
                         </div>
-                        <div style={{ color: 'var(--text-muted)' }}>{r.source === 'il' ? (r.ilRecallYear ? (isHe ? `קריאת שירות משנת ${r.ilRecallYear}` : `Recall notice from ${r.ilRecallYear}`) : '') : r.date}</div>
+                        <div style={{ color: 'var(--text-muted)' }}>{r.source === 'il' ? (r.ilRecallYear ? (isHe ? `קריאת שירות משנת ${r.ilRecallYear}` : tr`Recall notice from ${r.ilRecallYear}`) : '') : r.date}</div>
                       </div>
                     ))}
                     {recalls.length > 4 && (
                       <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textAlign: 'center', paddingTop: 2 }}>
-                        +{recalls.length - 4} {isHe ? 'נוספים' : 'more'}
+                        +{recalls.length - 4} {isHe ? 'נוספים' : tr('more')}
                       </div>
                     )}
                   </div>
@@ -253,7 +257,7 @@ export default function RecallsCompare({ make1, model1, name1, make2, model2, na
         <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', marginTop: 16, borderTop: '1px solid var(--border)', paddingTop: 8 }}>
           {isHe
             ? 'ריקולים בישראל (משרד התחבורה) ובארה״ב (NHTSA) לשנות הדגם שבאתר. קריאה ישראלית נספרת בכל שנת דגם שבטווח הייצור שלה. ריקול בארה״ב לא תמיד חל על הדגם הישראלי.'
-            : 'Recalls in Israel (Ministry of Transport) and the US (NHTSA) for the model years on this site. A US recall does not always apply to the version sold in Israel.'}
+            : tr('Recalls in Israel (Ministry of Transport) and the US (NHTSA) for the model years on this site. A US recall does not always apply to the version sold in Israel.')}
         </div>
       </div>
     </div>

@@ -25,8 +25,8 @@ interface Props {
 export default function YearHero({ makeSlug, modelSlug, year, makeNameHe, modelNameHe, makeNameEn, modelNameEn }: Props) {
   const { isAdmin } = useAuth();
   const { locale } = useLocale();
-  const primaryName = locale === 'en' ? `${makeNameEn} ${modelNameEn}` : `${makeNameHe} ${modelNameHe}`;
-  const secondaryName = locale === 'en' ? `${makeNameHe} ${modelNameHe}` : `${makeNameEn} ${modelNameEn}`;
+  const primaryName = locale !== 'he' ? `${makeNameEn} ${modelNameEn}` : `${makeNameHe} ${modelNameHe}`;
+  const secondaryName = locale !== 'he' ? `${makeNameHe} ${modelNameHe}` : `${makeNameEn} ${modelNameEn}`;
   const [images, setImages] = useState<CarImageData[]>([]);
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
   const [loaded, setLoaded] = useState(false);

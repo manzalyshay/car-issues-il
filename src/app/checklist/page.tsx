@@ -1,21 +1,24 @@
+import { getTr } from '@/lib/tr';
+import { GROUPS_RU } from '@/lib/ru/checklist';
 import type { Metadata } from 'next';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 
 export const revalidate = 3600; // cache 1 hour
 
 export async function generateMetadata(): Promise<Metadata> {
+  const tr = await getTr();
   const locale = await getHostLocale();
-  const isEn = locale === 'en';
+  const isEn = locale !== 'he';
   const base = getBaseUrl(locale);
   const url = `${base}/checklist`;
   return {
-    title: isEn ? 'Used Car Buying Checklist - 40 Critical Checks' : 'רשימת בדיקה לקניית יד שניה - 40 נקודות קריטיות',
+    title: isEn ? tr('Used Car Buying Checklist - 40 Critical Checks') : 'רשימת בדיקה לקניית יד שניה - 40 נקודות קריטיות',
     description: isEn
-      ? '40 critical checks before buying a used car. Inspect the exterior, interior, engine, documents, and test drive - don\'t sign without this checklist.'
+      ? tr('40 critical checks before buying a used car. Inspect the exterior, interior, engine, documents, and test drive - don\'t sign without this checklist.')
       : '40 נקודות בדיקה לפני קניית רכב יד שניה. בדיקת חוץ, פנים, מנוע, מסמכים ונסיעת מבחן - אל תגיעו לרכב בלי זה.',
     alternates: {
       canonical: url,
-      languages: { he: 'https://carissues.co.il/checklist', en: 'https://en.carissues.co.il/checklist', 'x-default': 'https://en.carissues.co.il/checklist' },
+      languages: { he: 'https://carissues.co.il/checklist', 'ru-IL': 'https://carissues.co.il/ru/checklist', en: 'https://en.carissues.co.il/checklist', 'x-default': 'https://en.carissues.co.il/checklist' },
     },
   };
 }
@@ -183,14 +186,15 @@ const GROUPS_EN = [
 ];
 
 export default async function ChecklistPage() {
+  const tr = await getTr();
   const locale = await getHostLocale();
-  const isEn = locale === 'en';
-  const GROUPS = isEn ? GROUPS_EN : GROUPS_HE;
-  const title = isEn ? 'Used Car Buying Checklist' : 'רשימת בדיקה לקניית רכב יד שניה';
+  const isEn = locale !== 'he';
+  const GROUPS = locale === 'ru' ? GROUPS_RU : isEn ? GROUPS_EN : GROUPS_HE;
+  const title = isEn ? tr('Used Car Buying Checklist') : 'רשימת בדיקה לקניית רכב יד שניה';
   const subtitle = isEn
-    ? '40 critical checks before you sign - print or use on your phone'
+    ? tr('40 critical checks before you sign - print or use on your phone')
     : '40 נקודות בדיקה לפני הרכישה - הדפיסו או פתחו בסמארטפון';
-  const printLabel = isEn ? 'Print Checklist' : 'הדפסה';
+  const printLabel = isEn ? tr('Print Checklist') : 'הדפסה';
   const totalItems = GROUPS.reduce((s, g) => s + g.items.length, 0);
 
   return (
@@ -203,7 +207,7 @@ export default async function ChecklistPage() {
             <h1 style={{ fontSize: '1.75rem', fontWeight: 800, margin: '0 0 6px', letterSpacing: '-0.02em' }}>{title}</h1>
             <p style={{ margin: 0, fontSize: '0.95rem', color: 'var(--text-muted)' }}>{subtitle}</p>
             <div style={{ marginTop: 10, display: 'inline-block', background: 'var(--accent)', color: '#fff', borderRadius: 99, padding: '4px 14px', fontSize: '0.8rem', fontWeight: 700 }}>
-              {totalItems} {isEn ? 'checks' : 'נקודות'}
+              {isEn ? tr`${totalItems} checks` : `${totalItems} נקודות`}
             </div>
           </div>
           <a
@@ -248,7 +252,7 @@ export default async function ChecklistPage() {
                 <span style={{ fontSize: '1.2rem' }}>{group.icon}</span>
                 <h2 style={{ margin: 0, fontSize: '1rem', fontWeight: 700 }}>{group.title}</h2>
                 <span style={{ marginInlineStart: 'auto', fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-                  {group.items.length} {isEn ? 'items' : 'נקודות'}
+                  {isEn ? tr`${group.items.length} items` : `${group.items.length} נקודות`}
                 </span>
               </div>
               <ul style={{ margin: 0, padding: '8px 0', listStyle: 'none' }}>
@@ -281,10 +285,10 @@ export default async function ChecklistPage() {
         }}>
           <div>
             <div style={{ fontSize: '1rem', fontWeight: 700, color: '#fff', marginBottom: 4 }}>
-              {isEn ? 'Found an issue? Check the car\'s history first' : 'מצאת בעיה? בדוק את הרקע של הרכב'}
+              {isEn ? tr('Found an issue? Check the car\'s history first') : 'מצאת בעיה? בדוק את הרקע של הרכב'}
             </div>
             <div style={{ fontSize: '0.85rem', color: 'rgba(255,255,255,0.7)' }}>
-              {isEn ? 'Search reviews, common problems, and repair costs for any model' : 'חפש ביקורות, בעיות נפוצות ועלויות תיקון לכל דגם'}
+              {isEn ? tr('Search reviews, common problems, and repair costs for any model') : 'חפש ביקורות, בעיות נפוצות ועלויות תיקון לכל דגם'}
             </div>
           </div>
           <a
@@ -296,7 +300,7 @@ export default async function ChecklistPage() {
               textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0,
             }}
           >
-            {isEn ? 'Search Models →' : 'חפש דגמים ←'}
+            {isEn ? tr('Search Models →') : 'חפש דגמים ←'}
           </a>
         </div>
 

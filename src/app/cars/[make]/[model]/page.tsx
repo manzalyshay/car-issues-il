@@ -1,3 +1,4 @@
+import { getTr } from '@/lib/tr';
 import type { Metadata } from 'next';
 import { getMakeBySlug, getModelBySlug } from '@/lib/carsDb';
 import { getReviewsForModel, getAverageRating } from '@/lib/reviewsDb';
@@ -15,6 +16,7 @@ interface Props {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const tr = await getTr();
   const { make: makeSlug, model: modelSlug } = await params;
   const [locale, make, model] = await Promise.all([
     getHostLocale(),
@@ -37,9 +39,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // Same photo the page itself shows as its default (getImagesForCar's first
   // result) - not the separate, independently-set leading_image_url field,
   // which can drift out of sync with what's actually displayed.
-  const ogImages = await carShareImages({ makeSlug, modelSlug }, locale === 'en' ? 'en' : 'he', `${make.nameEn} ${model.nameEn}`);
+  const ogImages = await carShareImages({ makeSlug, modelSlug }, locale, `${make.nameEn} ${model.nameEn}`);
 
-  if (locale === 'en') {
+  if (locale !== 'he') {
     const ratingStr = avgRating ? ` · ${avgRating.toFixed(1)}★` : '';
     // Search-facing title/description lead with the words people search for ("review",
     // "reliability", the current model year) rather than a small review count, and skip
@@ -49,12 +51,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       : `${make.nameEn} ${model.nameEn}`;
     const latestYear = model.years.length > 0 ? Math.max(...model.years) : null;
     return {
-      title: `${searchName} Reviews & Reliability${latestYear ? ` (${latestYear})` : ''} | Common Problems`,
-      description: `${searchName} reliability and real owner reviews${yearRange ? ` (${yearRange})` : ''}: common problems, pros and cons${avgRating ? `. Average owner rating ${avgRating.toFixed(1)}/5` : ''}.`.slice(0, 160),
-      alternates: { canonical: url, languages: { he: `https://carissues.co.il/cars/${make.slug}/${model.slug}`, en: url, 'x-default': url } },
+      title: tr`${searchName} Reviews & Reliability${latestYear ? ` (${latestYear})` : ''} | Common Problems`,
+      description: tr`${searchName} reliability and real owner reviews${yearRange ? ` (${yearRange})` : ''}: common problems, pros and cons${avgRating ? tr`. Average owner rating ${avgRating.toFixed(1)}/5` : ''}.`.slice(0, 160),
+      alternates: { canonical: url, languages: { he: `https://carissues.co.il/cars/${make.slug}/${model.slug}`, 'ru-IL': `https://carissues.co.il/ru/cars/${make.slug}/${model.slug}`, en: `https://en.carissues.co.il/cars/${make.slug}/${model.slug}`, 'x-default': `https://en.carissues.co.il/cars/${make.slug}/${model.slug}` } },
       openGraph: {
-        title: `${make.nameEn} ${model.nameEn}${ratingStr} | CarIssues`,
-        description: `Owner reviews & common problems: ${make.nameEn} ${model.nameEn}${yearSuffix}`,
+        title: tr`${make.nameEn} ${model.nameEn}${ratingStr} | CarIssues`,
+        description: tr`Owner reviews & common problems: ${make.nameEn} ${model.nameEn}${yearSuffix}`,
         url,
         images: ogImages,
       },
@@ -76,7 +78,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: { absolute: hebrewModelTitle(make.nameHe, model.nameHe, make.nameEn, model.nameEn, minPrice != null) },
     description: `${nameHe}${yearRange ? `, שנים ${yearRange}` : ''}: בעיות נפוצות, יתרונות וחסרונות, ריקולים ואמינות.${priceDesc}${ownersPart}`.slice(0, 160),
-    alternates: { canonical: url, languages: { he: url, en: `https://en.carissues.co.il/cars/${make.slug}/${model.slug}`, 'x-default': `https://en.carissues.co.il/cars/${make.slug}/${model.slug}` } },
+    alternates: { canonical: url, languages: { he: `https://carissues.co.il/cars/${make.slug}/${model.slug}`, 'ru-IL': `https://carissues.co.il/ru/cars/${make.slug}/${model.slug}`, en: `https://en.carissues.co.il/cars/${make.slug}/${model.slug}`, 'x-default': `https://en.carissues.co.il/cars/${make.slug}/${model.slug}` } },
     openGraph: {
       title: `${make.nameHe} ${model.nameHe}${ratingStr}${countStr} | CarIssues IL`,
       description: `ביקורות ובעיות נפוצות: ${make.nameHe} ${model.nameHe}${yearSuffix}`,

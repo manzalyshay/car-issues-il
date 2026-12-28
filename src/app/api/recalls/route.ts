@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { trFor } from '@/lib/tr';
+import { getRuMap } from '@/lib/textTranslations';
 import { dbAll, dbRun, dbBatch } from '@/lib/db';
 import { runWorkersAI } from '@/lib/workersAi';
 import { parseModelYears } from '@/lib/recallYears';
@@ -125,7 +127,9 @@ export async function GET(req: NextRequest) {
   const sp = new URL(req.url).searchParams;
   if (sp.get('il') !== '1') return res;
   // English gets the same Israeli notices as the page: only those with an English description.
-  const isEn = (sp.get('locale') ?? 'he') === 'en';
+  const lang = sp.get('locale') ?? 'he';
+  const isEn = lang !== 'he';
+  const tr = trFor(lang === 'ru' ? 'ru' : 'en');
 
   const body = await res.json().catch(() => null) as { recalls?: Recall[] } | null;
   const us = (body?.recalls ?? []).map(r => ({ ...r, source: 'us' as const }));
@@ -139,15 +143,19 @@ export async function GET(req: NextRequest) {
   const ilInRange = years.length
     ? il.filter(r => buildWindowOverlaps(r, Math.min(...years), Math.max(...years)))
     : il;
-  const ilRows: Recall[] = ilInRange.filter(r => !isEn || r.faultDescriptionEn).map(r => ({
+  const ru = await getRuMap(() => [...ilInRange.map(r => r.faultDescription), ...us.flatMap(r => [r.component, r.summary, r.consequence, r.remedy])], lang);
+  if (ru) for (const r of us) {
+    for (const k of ['component', 'summary', 'consequence', 'remedy'] as const) r[k] = ru.get(r[k]) ?? r[k];
+  }
+  const ilRows: Recall[] = ilInRange.filter(r => !isEn || r.faultDescriptionEn || ru?.has(r.faultDescription ?? '')).map(r => ({
     id: r.id,
     year: null,
     date: '',
-    component: isEn ? (IL_FAULT_TYPE_EN[r.faultType ?? ''] ?? '') : (r.faultType ?? ''),
+    component: isEn ? tr(IL_FAULT_TYPE_EN[r.faultType ?? ''] ?? '') : (r.faultType ?? ''),
     componentEn: IL_FAULT_TYPE_EN[r.faultType ?? ''] ?? '',
-    summary: (isEn ? r.faultDescriptionEn : r.faultDescription) ?? '',
+    summary: ru?.get(r.faultDescription ?? '') ?? (isEn ? r.faultDescriptionEn : r.faultDescription) ?? '',
     consequence: '',
-    remedy: isEn ? (IL_FIX_METHOD_EN[r.fixMethod ?? ''] ?? '') : (r.fixMethod ?? ''),
+    remedy: isEn ? tr(IL_FIX_METHOD_EN[r.fixMethod ?? ''] ?? '') : (r.fixMethod ?? ''),
     manufacturer: r.manufacturer,
     source: 'il',
     // Importer names are registered in Hebrew; English leaves them out.
@@ -173,7 +181,7 @@ async function getUsRecalls(req: NextRequest): Promise<NextResponse> {
   const model      = searchParams.get('model');
   const yearParam  = searchParams.get('year');
   const yearsParam = searchParams.get('years');
-  const locale     = searchParams.get('locale') ?? 'he'; // 'he' = translate to Hebrew, 'en' = return English
+  const locale     = searchParams.get('locale') === 'ru' ? 'en' : searchParams.get('locale') ?? 'he'; // 'he' = translate to Hebrew, 'en' = return English
 
   if (!make || !model) {
     return NextResponse.json({ error: 'Missing make/model' }, { status: 400 });

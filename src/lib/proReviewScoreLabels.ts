@@ -2,6 +2,7 @@
  * Pure, client-safe helpers for pro-review score display (no DB imports, so
  * this can be bundled into client components without pulling in @opennextjs/cloudflare).
  */
+import { enTr, type Tr } from './ru/makeTr.ts';
 
 export interface ProReviewSource {
   site: string;
@@ -39,10 +40,10 @@ export interface ProReviewScoreSet {
 }
 
 /** The line under a source: its score and date, or for a road test without a score, what was tested. */
-export function sourceDetail(src: ProReviewSource, isHe: boolean): string {
+export function sourceDetail(src: ProReviewSource, isHe: boolean, tr: Tr = enTr): string {
   const main = src.norm != null
     ? `${src.original} (${src.norm.toFixed(1)}/10)`
-    : (isHe ? src.note : src.noteEn) || (isHe ? 'מבחן דרכים, ללא ציון' : 'Road test, no score');
+    : (isHe ? src.note : src.noteEn) || (isHe ? 'מבחן דרכים, ללא ציון' : tr('Road test, no score'));
   return src.date ? `${main} · ${src.date}` : main;
 }
 
@@ -183,8 +184,8 @@ function cleanConItem(raw: string, isEn: boolean): string {
  * themselves (the model's curated cons list and its recall count), never about
  * the score. Returns null when there is nothing documented to say.
  */
-export function belowTestsNote(opts: { cons: string[]; recallCount?: number | null; isEn: boolean }): string | null {
-  const { isEn } = opts;
+export function belowTestsNote(opts: { cons: string[]; recallCount?: number | null; isEn: boolean; tr?: Tr }): string | null {
+  const { isEn, tr = enTr } = opts;
   const items = opts.cons
     .filter((c) => typeof c === 'string' && c.trim().length > 0 && (!isEn || !/[֐-׿]/.test(c)))
     .map((c) => cleanConItem(c, isEn))
@@ -197,9 +198,9 @@ export function belowTestsNote(opts: { cons: string[]; recallCount?: number | nu
     const parts: string[] = [];
     if (items.length) {
       const list = items.map((c, i) => (i === 0 ? c.charAt(0).toUpperCase() + c.slice(1) : c.charAt(0).toLowerCase() + c.slice(1)));
-      parts.push(`Worth weighing before buying: ${endSentence(list.join('; '))}`);
+      parts.push(tr`Worth weighing before buying: ${endSentence(list.join('; '))}`);
     }
-    if (recalls != null) parts.push(`${items.length ? 'The model also has' : 'Worth weighing before buying: the model has'} ${recalls} recall campaigns on record.`);
+    if (recalls != null) parts.push(tr`${items.length ? tr('The model also has') : tr('Worth weighing before buying: the model has')} ${recalls} recall campaigns on record.`);
     return parts.join(' ');
   }
   const parts: string[] = [];

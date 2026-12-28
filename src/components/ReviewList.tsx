@@ -6,6 +6,7 @@ import SharePopup from './SharePopup';
 import type { Review } from '@/data/reviews';
 import { useAuth } from '@/lib/authContext';
 import { useLocale } from '@/lib/localeContext';
+import type { Tr } from '@/lib/ru/makeTr';
 import { vehiclePath } from '@/lib/motoKeys';
 
 interface Props {
@@ -19,8 +20,9 @@ interface Props {
 const FILTER_VALUES = ['all', 'mechanical', 'electrical', 'comfort', 'safety', 'general'] as const;
 
 const isHebrew = (s: string) => /[\u0590-\u05FF]/.test(s);
-const safeDisplayName = (name: string, locale: string) =>
-  locale === 'en' && isHebrew(name) ? 'Anonymous' : name;
+const safeDisplayName = (name: string, locale: string, tr: Tr) =>
+  locale !== 'he' && isHebrew(name) ? tr('Anonymous') : name;
+const CYRILLIC = /[\u0400-\u04FF]/;
 
 const LS_KEY = 'car_liked_reviews';
 const LS_DISLIKE_KEY = 'car_disliked_reviews';
@@ -55,7 +57,7 @@ interface Reply {
 }
 
 function ReplySection({ reviewId, user }: { reviewId: string; user: { id: string; email?: string } | null }) {
-  const { t, locale } = useLocale();
+  const { tr, t, locale } = useLocale();
   const rl = t.reviewList;
   const [open, setOpen]         = useState(false);
   const [replies, setReplies]   = useState<Reply[]>([]);
@@ -136,9 +138,9 @@ function ReplySection({ reviewId, user }: { reviewId: string; user: { id: string
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 10 }}>
               {replies.map(reply => (
                 <div key={reply.id} style={{ fontSize: '0.85rem', lineHeight: 1.6 }}>
-                  <span style={{ fontWeight: 700, color: 'var(--text)', marginLeft: 6 }}>{safeDisplayName(reply.author_name, locale)}</span>
+                  <span style={{ fontWeight: 700, color: 'var(--text)', marginLeft: 6 }}>{safeDisplayName(reply.author_name, locale, tr)}</span>
                   <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem' }}>
-                    {new Date(reply.created_at).toLocaleDateString(locale === 'en' ? 'en-US' : 'he-IL', { year: 'numeric', month: 'short', day: 'numeric' })}
+                    {new Date(reply.created_at).toLocaleDateString(locale !== 'he' ? tr('en-US') : 'he-IL', { year: 'numeric', month: 'short', day: 'numeric' })}
                   </span>
                   <p style={{ margin: '3px 0 0', color: 'var(--text-muted)' }}>{reply.body}</p>
                 </div>
@@ -310,7 +312,7 @@ function ReportButton({ reviewId }: { reviewId: string }) {
 
 export default function ReviewList({ reviews, onHelpful, onDislike, visibleCount }: Props) {
   const { user } = useAuth();
-  const { locale, t } = useLocale();
+  const { tr, locale, t } = useLocale();
   const rl = t.reviewList;
   const [filter, setFilter]     = useState<string>('all');
   const [yearFilter, setYearFilter] = useState<number | 'all'>('all');
@@ -320,7 +322,7 @@ export default function ReviewList({ reviews, onHelpful, onDislike, visibleCount
   const availableYears = Array.from(new Set(reviews.map((r) => r.year))).sort((a, b) => b - a);
   const hasHebrew = (s: string) => /[\u0590-\u05FF]/.test(s);
   const availableSubModels = Array.from(new Set(reviews.map((r) => r.subModel).filter(Boolean) as string[]))
-    .filter(sm => locale !== 'en' || !hasHebrew(sm))
+    .filter(sm => locale === 'he' || !hasHebrew(sm))
     .sort();
   const [liked, setLiked]       = useState<Set<string>>(new Set());
   const [disliked, setDisliked] = useState<Set<string>>(new Set());
@@ -478,7 +480,7 @@ export default function ReviewList({ reviews, onHelpful, onDislike, visibleCount
             )}
           </div>
           <select
-            aria-label={locale === 'en' ? 'Sort reviews' : 'מיון ביקורות'}
+            aria-label={locale !== 'he' ? tr('Sort reviews') : 'מיון ביקורות'}
             value={sort}
             onChange={(e) => setSort(e.target.value as typeof sort)}
             style={{
@@ -504,15 +506,19 @@ export default function ReviewList({ reviews, onHelpful, onDislike, visibleCount
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             {sorted.map((review, index) => {
               const isLiked = liked.has(review.id);
-              // On EN site: skip reviews with no English translation
-              if (locale === 'en' && !review.bodyEn) return null;
-              const showEn = locale === 'en' && Boolean(review.bodyEn);
+              // A review just sent from the Russian site has no bodyEn yet: it is Russian as written.
+              const ownRussian = locale === 'ru' && !review.bodyEn && CYRILLIC.test(review.body);
+              // English and Russian sites: skip reviews with no translation yet
+              if (locale !== 'he' && !review.bodyEn && !ownRussian) return null;
+              const showEn = locale !== 'he' && Boolean(review.bodyEn);
               const displayTitle = showEn ? review.titleEn : review.title;
               const displayBody  = showEn ? (review.bodyEn  || review.body)  : review.body;
               const starsFull = Math.min(5, Math.round(review.rating));
               const starsStr = '★'.repeat(starsFull) + '☆'.repeat(5 - starsFull);
-              const initial = safeDisplayName(review.authorName, locale).charAt(0).toUpperCase() || '?';
-              const dateStr = new Date(review.createdAt).toLocaleDateString(locale === 'en' ? 'en-US' : 'he-IL', { year: 'numeric', month: 'short', day: 'numeric' });
+              // Direction follows the text: the Hebrew site can show a review still in Russian.
+              const ltr = !hasHebrew(displayBody);
+              const initial = safeDisplayName(review.authorName, locale, tr).charAt(0).toUpperCase() || '?';
+              const dateStr = new Date(review.createdAt).toLocaleDateString(locale !== 'he' ? tr('en-US') : 'he-IL', { year: 'numeric', month: 'short', day: 'numeric' });
               // Hidden (not omitted) past the fold - keeps full review text in the
               // initial server-rendered HTML so crawlers see it, while the UI still
               // only shows the first page until "show more" is clicked.
@@ -525,29 +531,29 @@ export default function ReviewList({ reviews, onHelpful, onDislike, visibleCount
                       {initial}
                     </span>
                     <span style={{ flex: '1 1 120px', minWidth: 0 }}>
-                      <span style={{ display: 'block', fontSize: 13.5, fontWeight: 700, color: '#1c2733' }}>{safeDisplayName(review.authorName, locale)}</span>
+                      <span style={{ display: 'block', fontSize: 13.5, fontWeight: 700, color: '#1c2733' }}>{safeDisplayName(review.authorName, locale, tr)}</span>
                       <span style={{ display: 'block', fontFamily: 'monospace', fontSize: 9.5, color: '#a8b5c4' }}>
                         {dateStr}{review.year ? ` · ${review.year}` : ''}
-                        {review.mileage ? ` · ${review.mileage.toLocaleString(locale === 'en' ? 'en-US' : 'he-IL')} ${rl.km}` : ''}
+                        {review.mileage ? ` · ${review.mileage.toLocaleString(locale !== 'he' ? tr('en-US') : 'he-IL')} ${rl.km}` : ''}
                       </span>
                     </span>
                     <span style={{ fontSize: 12.5, color: '#e8a33d', letterSpacing: 1, flexShrink: 0 }}>{starsStr}</span>
                   </div>
 
                   {/* Title */}
-                  {displayTitle && <h3 style={{ fontWeight: 700, fontSize: '0.9375rem', marginBottom: 6, color: '#1c2733', direction: showEn ? 'ltr' : 'rtl', textAlign: showEn ? 'left' : 'right' }}>{displayTitle}</h3>}
+                  {displayTitle && <h3 style={{ fontWeight: 700, fontSize: '0.9375rem', marginBottom: 6, color: '#1c2733', direction: ltr ? 'ltr' : 'rtl', textAlign: ltr ? 'left' : 'right' }}>{displayTitle}</h3>}
 
                   {/* Body */}
-                  <p style={{ color: '#3d4c5c', lineHeight: 1.65, fontSize: 13.5, marginBottom: 10, direction: showEn ? 'ltr' : 'rtl', textAlign: showEn ? 'left' : 'right' }}>
+                  <p style={{ color: '#3d4c5c', lineHeight: 1.65, fontSize: 13.5, marginBottom: 10, direction: ltr ? 'ltr' : 'rtl', textAlign: ltr ? 'left' : 'right' }}>
                     {displayBody}
                   </p>
 
                   {/* Tags row */}
                   <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', marginBottom: 10 }}>
                     {review.year && <span style={{ fontSize: 11, fontWeight: 700, color: '#4a5b6d', background: '#f2f5f8', borderRadius: 999, padding: '3px 9px' }}>{review.year}</span>}
-                    {review.subModel && (locale !== 'en' || !hasHebrew(review.subModel)) && <span style={{ fontSize: 11, fontWeight: 700, color: '#4a5b6d', background: '#f2f5f8', borderRadius: 999, padding: '3px 9px' }}>{review.subModel}</span>}
+                    {review.subModel && (locale === 'he' || !hasHebrew(review.subModel)) && <span style={{ fontSize: 11, fontWeight: 700, color: '#4a5b6d', background: '#f2f5f8', borderRadius: 999, padding: '3px 9px' }}>{review.subModel}</span>}
                     <span style={{ fontSize: 11, fontWeight: 700, color: '#4a5b6d', background: '#f2f5f8', borderRadius: 999, padding: '3px 9px' }}>{t.reviewForm.categories[review.category]}</span>
-                    {showEn && <span style={{ fontSize: 11, fontWeight: 700, color: '#d97706', background: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.35)', borderRadius: 999, padding: '3px 9px' }}>🌐 Translated</span>}
+                    {review.translatedFrom && <span style={{ fontSize: 11, fontWeight: 700, color: '#d97706', background: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.35)', borderRadius: 999, padding: '3px 9px' }}>🌐 {locale !== 'he' ? tr('Translated') : review.translatedFrom === 'ru' ? 'תורגם מרוסית' : 'תורגם'}</span>}
                   </div>
 
                   {/* Images */}
@@ -602,7 +608,7 @@ export default function ReviewList({ reviews, onHelpful, onDislike, visibleCount
                       compact
                       label={rl.share}
                       title={`${review.title || `${review.makeSlug} ${review.modelSlug}`} - CarIssues`}
-                      url={`https://${locale === 'en' ? 'en.carissues.co.il' : 'carissues.co.il'}${vehiclePath(review.makeSlug, review.modelSlug)}#review-${review.id}`}
+                      url={`https://${locale === 'en' ? 'en.carissues.co.il' : locale === 'ru' ? 'carissues.co.il/ru' : 'carissues.co.il'}${vehiclePath(review.makeSlug, review.modelSlug)}#review-${review.id}`}
                     />
                   </div>
 

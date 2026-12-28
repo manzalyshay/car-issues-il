@@ -24,8 +24,8 @@ interface Props {
 export default function HeroMedia({
   images, sketchfabModel, makeSlug, modelSlug, makeNameEn, modelNameEn, yearRange, categoryLabel,
 }: Props) {
-  const { locale } = useLocale();
-  const isEn = locale === 'en';
+  const { tr, locale } = useLocale();
+  const isEn = locale !== 'he';
   const hasFab = sketchfabModel !== null;
   // active: 'fab' | image index
   const [active, setActive] = useState<'fab' | number>(hasFab ? 'fab' : 0);
@@ -131,7 +131,7 @@ export default function HeroMedia({
             background: '#0f1d3d', color: '#fff', fontSize: 12, fontWeight: 700,
             padding: '4px 10px', borderRadius: 999, pointerEvents: 'none',
           }}>
-            {isEn ? '3D · drag to rotate' : 'תלת-ממד · גררו לסיבוב'}
+            {isEn ? tr('3D · drag to rotate') : 'תלת-ממד · גררו לסיבוב'}
           </div>
         )}
 
@@ -163,7 +163,7 @@ export default function HeroMedia({
                 <button
                   key="fab"
                   onClick={() => setActive('fab')}
-                  aria-label={isEn ? '3D model' : 'מודל תלת-ממד'}
+                  aria-label={isEn ? tr('3D model') : 'מודל תלת-ממד'}
                   aria-pressed={isActive}
                   style={{
                     ...tile, background: '#182a54', color: '#fff',
@@ -186,7 +186,7 @@ export default function HeroMedia({
                 <button
                   key="more"
                   onClick={openImagesTab}
-                  aria-label={isEn ? `${item.count} more photos` : `עוד ${item.count} תמונות`}
+                  aria-label={isEn ? tr`${item.count} more photos` : `עוד ${item.count} תמונות`}
                   style={{ ...tile, background: '#3b475f', color: '#fff', fontSize: 15, fontWeight: 700 }}
                 >
                   <span dir="ltr">+{item.count}</span>
@@ -198,7 +198,7 @@ export default function HeroMedia({
               <button
                 key={item.img.id}
                 onClick={() => setActive(item.idx)}
-                aria-label={isEn ? `Photo ${item.idx + 1}` : `תמונה ${item.idx + 1}`}
+                aria-label={isEn ? tr`Photo ${item.idx + 1}` : `תמונה ${item.idx + 1}`}
                 aria-pressed={isActive}
                 style={{ ...tile, background: '#34446b', border: `2px solid ${isActive ? '#2f62e0' : 'transparent'}` }}
               >
@@ -238,7 +238,7 @@ export default function HeroMedia({
           className="hero-media-credit" style={{ fontSize: 12, textDecoration: 'none', justifySelf: 'start' }}
         >
           {isEn
-            ? `3D: Sketchfab · ${sketchfabModel!.author} · ${sketchfabModel!.license}`
+            ? tr`3D: Sketchfab · ${sketchfabModel!.author} · ${sketchfabModel!.license}`
             : `תלת-ממד: Sketchfab · ${sketchfabModel!.author} · ${sketchfabModel!.license}`}
         </a>
       )}

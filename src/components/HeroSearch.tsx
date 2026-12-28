@@ -1,5 +1,6 @@
 'use client';
 
+import { localHref } from '@/lib/i18n';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import type { CarMake } from '@/lib/carsDb';
@@ -18,7 +19,7 @@ export default function HeroSearch() {
   const [db, setDb]           = useState<CarMake[]>([]);
   const inputRef              = useRef<HTMLInputElement>(null);
   const router                = useRouter();
-  const { locale, t }         = useLocale();
+  const { locale, tr, t }     = useLocale();
   const motoDb                = useMotoSearchIndex(locale);
 
   useEffect(() => { fetch('/api/cars').then(r => r.json()).then(setDb); }, []);
@@ -33,32 +34,32 @@ export default function HeroSearch() {
     const models: Result[] = [];
     for (const make of db) {
       if (matches(make.nameHe) || matches(make.nameEn) || matches(make.slug)) {
-        makes.push({ label: locale==='en' ? make.nameEn : make.nameHe, sublabel: `${make.models.length} ${t.search.model}s`, href: `/cars/${make.slug}`, type: 'make', logoUrl: make.logoUrl, nameEn: make.nameEn });
+        makes.push({ label: locale !== 'he' ? make.nameEn : make.nameHe, sublabel: locale === 'he' ? `${make.models.length} דגמים` : tr`${make.models.length} models`, href: `/cars/${make.slug}`, type: 'make', logoUrl: make.logoUrl, nameEn: make.nameEn });
       }
       for (const model of make.models) {
         const combinedHe = `${make.nameHe} ${model.nameHe}`;
         const combinedEn = `${make.nameEn} ${model.nameEn}`;
         if (matches(combinedHe) || matches(combinedEn) || matches(model.nameHe) || matches(model.nameEn) || matches(model.slug)) {
-          models.push({ label: locale==='en' ? combinedEn : combinedHe, sublabel: locale==='en' ? '' : model.nameEn, href: `/cars/${make.slug}/${model.slug}`, type: 'model', logoUrl: make.logoUrl, nameEn: make.nameEn });
+          models.push({ label: locale !== 'he' ? combinedEn : combinedHe, sublabel: locale !== 'he' ? '' : model.nameEn, href: `/cars/${make.slug}/${model.slug}`, type: 'model', logoUrl: make.logoUrl, nameEn: make.nameEn });
         }
       }
     }
     for (const make of motoDb) {
       if (matches(make.nameHe) || matches(make.nameEn) || matches(make.slug)) {
-        makes.push({ label: `${make.nameHe} - אופנועים`, sublabel: `${make.models.length} דגמים`, href: `/motorcycles/${make.slug}`, type: 'make', logoUrl: make.logoUrl, nameEn: make.nameEn });
+        makes.push({ label: locale !== 'he' ? `${make.nameEn} - ${tr('motorcycles')}` : `${make.nameHe} - אופנועים`, sublabel: locale !== 'he' ? tr`${make.models.length} models` : `${make.models.length} דגמים`, href: `/motorcycles/${make.slug}`, type: 'make', logoUrl: make.logoUrl, nameEn: make.nameEn });
       }
       for (const model of make.models) {
         const combinedHe = `${make.nameHe} ${model.nameHe}`;
         if (matches(combinedHe) || matches(`${make.nameEn} ${model.nameEn}`) || matches(model.nameHe) || matches(model.nameEn) || matches(model.slug)) {
-          models.push({ label: combinedHe, sublabel: `אופנוע · ${model.nameEn}`, href: `/motorcycles/${make.slug}/${model.slug}`, type: 'model', logoUrl: make.logoUrl, nameEn: make.nameEn });
+          models.push({ label: locale !== 'he' ? `${make.nameEn} ${model.nameEn}` : combinedHe, sublabel: locale !== 'he' ? tr('Motorcycle') : `אופנוע · ${model.nameEn}`, href: `/motorcycles/${make.slug}/${model.slug}`, type: 'model', logoUrl: make.logoUrl, nameEn: make.nameEn });
         }
       }
     }
     const combined = [...makes.slice(0, 3), ...models].slice(0, 8);
     setResults(combined); setOpen(combined.length > 0); setActive(-1);
-  }, [query, db, motoDb, locale, t.search.model]);
+  }, [query, db, motoDb, locale, tr]);
 
-  const choose = useCallback((href: string) => { setQuery(''); setOpen(false); router.push(href); }, [router]);
+  const choose = useCallback((href: string) => { setQuery(''); setOpen(false); router.push(localHref(locale, href)); }, [router, locale]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (!open) return;
@@ -103,7 +104,7 @@ export default function HeroSearch() {
           tabIndex={-1}
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-          {locale === 'he' ? 'חפש' : 'Search'}
+          {locale === 'he' ? 'חפש' : tr('Search')}
         </button>
       </div>
 

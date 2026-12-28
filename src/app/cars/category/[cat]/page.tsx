@@ -1,8 +1,9 @@
+import { getTr } from '@/lib/tr';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { getAllMakes } from '@/lib/carsDb';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
-import { translations } from '@/lib/translations';
+import { uiStrings } from '@/lib/translationsAll';
 import { dbAll } from '@/lib/db';
 import { getAllAiScores, blendWithOwnerRating } from '@/lib/aiScore';
 import { getAllHeadlineTestAverages } from '@/lib/proReviewScores';
@@ -74,42 +75,44 @@ const CAT_LABELS: Record<string, { he: string; en: string; icon: string; desc_he
 const NAV_CATS = ['suv', 'sedan', 'electric', 'hatchback', 'sports', 'minivan', 'hybrid'];
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const tr = await getTr();
   const { cat } = await params;
   if (!VALID_CATS.includes(cat)) return {};
   const locale = await getHostLocale();
   const base = getBaseUrl(locale);
   const label = CAT_LABELS[cat]!;
   // The root layout's title template appends " | CarIssues".
-  let title = locale === 'en' ? `${label.en} Cars` : `${label.he} בישראל`;
-  let description = locale === 'en' ? label.desc_en : label.desc_he;
+  let title = locale !== 'he' ? tr`${label.en} Cars` : `${label.he} בישראל`;
+  let description = locale !== 'he' ? label.desc_en : label.desc_he;
   if (cat === 'electric') {
     const { year, hub } = await loadEvHub(await getAllMakes().catch(() => []));
     const prices = hub.map((m) => m.stats.priceFrom!).sort((a, b) => a - b);
     const ranges = hub.map((m) => m.stats.rangeMaxKm).filter((v): v is number => v != null);
     const from = prices.length ? `₪${prices[0].toLocaleString('en-US')}` : null;
-    title = locale === 'en'
-      ? `Electric Cars in Israel ${year}: Prices, Range & Problems`
+    title = locale !== 'he'
+      ? tr`Electric Cars in Israel ${year}: Prices, Range & Problems`
       : `רכבים חשמליים בישראל ${year} – מחירים, טווח נסיעה ובעיות`;
-    description = locale === 'en'
-      ? `All ${hub.length} electric cars on sale in Israel${from ? ` from ${from}` : ''}: list prices, WLTP range${ranges.length ? ` up to ${Math.max(...ranges)} km` : ''}, battery size, common problems and owner reviews.`
+    description = locale !== 'he'
+      ? tr`All ${hub.length} electric cars on sale in Israel${from ? tr` from ${from}` : ''}: list prices, WLTP range${ranges.length ? tr` up to ${Math.max(...ranges)} km` : ''}, battery size, common problems and owner reviews.`
       : `כל ${hub.length} הרכבים החשמליים בישראל${from ? ` מ-${from}` : ''}: מחירון, טווח נסיעה WLTP${ranges.length ? ` עד ${Math.max(...ranges)} ק"מ` : ''}, קיבולת סוללה, בעיות נפוצות וחוות דעת בעלים.`;
   }
   return {
     title,
     description,
-    alternates: { canonical: `${base}/cars/category/${cat}`, languages: { he: `https://carissues.co.il/cars/category/${cat}`, en: `https://en.carissues.co.il/cars/category/${cat}`, 'x-default': `https://en.carissues.co.il/cars/category/${cat}` } },
+    alternates: { canonical: `${base}/cars/category/${cat}`, languages: { he: `https://carissues.co.il/cars/category/${cat}`, 'ru-IL': `https://carissues.co.il/ru/cars/category/${cat}`, en: `https://en.carissues.co.il/cars/category/${cat}`, 'x-default': `https://en.carissues.co.il/cars/category/${cat}` } },
   };
 }
 
 export default async function CategoryPage({ params }: Props) {
+  const tr = await getTr();
   const { cat } = await params;
   if (!VALID_CATS.includes(cat)) notFound();
 
   const [locale, makes] = await Promise.all([getHostLocale(), getAllMakes().catch(() => [])]);
-  const isEn = locale === 'en';
+  const isEn = locale !== 'he';
   const label = CAT_LABELS[cat]!;
   const dbCategories = CAT_DB_CATEGORIES[cat]!;
-  const cp = translations[locale].carsPage;
+  const cp = uiStrings(locale).carsPage;
   const ev = cat === 'electric' ? await loadEvHub(makes) : null;
 
   // Fetch review counts, AI scores, verified test scores and 3D models in parallel
@@ -189,7 +192,7 @@ export default async function CategoryPage({ params }: Props) {
   });
 
   const title = ev
-    ? (isEn ? `Electric Cars in Israel ${ev.year}` : `רכבים חשמליים בישראל ${ev.year}`)
+    ? (isEn ? tr`Electric Cars in Israel ${ev.year}` : `רכבים חשמליים בישראל ${ev.year}`)
     : (isEn ? label.en : label.he);
   const base = isEn ? 'https://en.carissues.co.il' : 'https://carissues.co.il';
   const evJsonLd = ev
@@ -206,7 +209,7 @@ export default async function CategoryPage({ params }: Props) {
           })),
         },
         ...(() => {
-          const faqs = evHubFaqs({ models: ev.hub, year: ev.year, fleetAsOf: ev.fleetAsOf, isEn });
+          const faqs = evHubFaqs({ models: ev.hub, year: ev.year, fleetAsOf: ev.fleetAsOf, isEn }, tr);
           return faqs.length
             ? [{
                 '@context': 'https://schema.org',
@@ -264,7 +267,7 @@ export default async function CategoryPage({ params }: Props) {
         </div>
 
         {models.length === 0 ? (
-          <p style={{ color: 'var(--text-muted)' }}>{isEn ? 'No models found.' : 'לא נמצאו דגמים.'}</p>
+          <p style={{ color: 'var(--text-muted)' }}>{isEn ? tr('No models found.') : 'לא נמצאו דגמים.'}</p>
         ) : (
           <CategoryGrid models={isEn ? models.map((m) => ({ ...m, makeNameHe: '', modelNameHe: '' })) : models} isEn={isEn} />
         )}

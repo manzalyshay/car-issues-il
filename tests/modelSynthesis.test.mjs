@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 const src = readFileSync(new URL('../src/lib/modelSynthesis.ts', import.meta.url), 'utf8')
-  .replace(/^import .*$/m, '');
+  .replace(/^import .*$/gm, '');
 const mod = await import(`data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(src))}`);
 const { pickFaultFindings } = mod;
 

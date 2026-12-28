@@ -1,3 +1,4 @@
+import { getTr } from '@/lib/tr';
 import type { KnownIssue } from '@/lib/knownIssuesDb';
 import { knownIssueSourceLabel } from '@/lib/knownIssuesDb';
 import { visibleKnownIssues } from '@/lib/visibleKnownIssues';
@@ -9,7 +10,7 @@ import KnownIssuesList from './KnownIssuesList';
  * What Car? owner surveys, ADAC breakdown statistics, car-press articles), each with its source. Hebrew pages show only
  * issues that have a hand-written Hebrew title, so no English text slips in.
  */
-export default function KnownIssuesSection({ issues, makeName, modelName, isEn, modelYears, year }: {
+export default async function KnownIssuesSection({ issues, makeName, modelName, isEn, modelYears, year }: {
   issues: KnownIssue[];
   makeName: string;
   modelName: string;
@@ -19,6 +20,7 @@ export default function KnownIssuesSection({ issues, makeName, modelName, isEn, 
   /** On a model-year page: only this year's faults. */
   year?: number;
 }) {
+  const tr = await getTr();
   const visible = visibleKnownIssues(issues, isEn).map((i) => ({ ...i, years: issueYears(i.title) }));
   const items = year == null ? visible : visible.filter((i) => !i.years || appliesToYear(i.years, year));
   // A year page with nothing dated to that year has nothing specific to say.
@@ -39,17 +41,17 @@ export default function KnownIssuesSection({ issues, makeName, modelName, isEn, 
   const hasForum = items.some((i) => i.source === 'carsforum');
   const ownerOnly = !hasRecall && !hasTest && !hasDe && !hasIl && !hasForum;
   const sources = (isEn
-    ? [hasIl && 'Israeli press reports', hasForum && 'owner posts on an Israeli car forum', hasUs && 'US safety complaints (NHTSA)', hasUk && 'UK owner surveys', hasDe && 'ADAC breakdown statistics (Germany)', hasTest && 'car-press articles and tests abroad', hasRecall && 'recalls issued abroad']
+    ? [hasIl && tr('Israeli press reports'), hasForum && tr('owner posts on an Israeli car forum'), hasUs && tr('US safety complaints (NHTSA)'), hasUk && tr('UK owner surveys'), hasDe && tr('ADAC breakdown statistics (Germany)'), hasTest && tr('car-press articles and tests abroad'), hasRecall && tr('recalls issued abroad')]
     : [hasIl && 'כתבות באתרי חדשות ורכב בישראל', hasForum && 'דיווחי בעלים בפורום רכב ישראלי', hasUs && 'תלונות לרשות הבטיחות בדרכים בארה״ב (NHTSA)', hasUk && 'סקרי בעלים בבריטניה', hasDe && 'סטטיסטיקת קריאות השירות של ADAC בגרמניה', hasTest && 'כתבות ומבחנים של אתרי רכב בחו״ל', hasRecall && 'ריקולים שפורסמו בחו״ל']
   ).filter(Boolean).join(isEn ? ', ' : ', ');
   const intro = isEn
-    ? `${ownerOnly ? 'The faults owners report most' : 'Faults reported for this model'}${sources ? `, from ${sources}` : ''}.${ownerOnly ? ' These are owner reports, not a manufacturer finding.' : ''}${hasForum ? ' Forum posts describe the experience of single owners, not necessarily a common fault.' : ''}${hasRecall ? ' A recall issued in another country does not necessarily cover cars sold in Israel: check with the importer by VIN.' : ''} The cars sold in Israel may differ.`
+    ? tr`${ownerOnly ? tr('The faults owners report most') : tr('Faults reported for this model')}${sources ? tr`, from ${sources}` : ''}.${ownerOnly ? tr(' These are owner reports, not a manufacturer finding.') : ''}${hasForum ? tr(' Forum posts describe the experience of single owners, not necessarily a common fault.') : ''}${hasRecall ? tr(' A recall issued in another country does not necessarily cover cars sold in Israel: check with the importer by VIN.') : ''} The cars sold in Israel may differ.`
     : `${ownerOnly ? 'התקלות שבעלי רכב מדווחים עליהן הכי הרבה' : 'תקלות שדווחו בדגם הזה'}${sources ? `, לפי ${sources}` : ''}.${ownerOnly ? ' אלה דיווחים של בעלים ולא ממצא של היצרן.' : ''}${hasForum ? ' דיווחים בפורום מתארים ניסיון של בעלי רכב בודדים, ולא בהכרח תקלה נפוצה.' : ''}${hasRecall ? ' ריקול שפורסם במדינה אחרת לא בהכרח חל על הרכבים שנמכרו בישראל, וכדאי לבדוק מול היבואן לפי מספר השלדה.' : ''} הדגמים שנמכרים בישראל עשויים להיות שונים.`;
 
   return (
     <section className="card" aria-labelledby="known-issues-title" style={{ padding: '18px 20px', marginBottom: 20 }}>
       <h2 id="known-issues-title" style={{ margin: '0 0 6px', fontSize: '1.15rem', fontWeight: 800 }}>
-        {isEn ? `Reported faults: ${makeName} ${modelName}${year ? ` ${year}` : ''}` : `תקלות מדווחות ${prefix}${makeName} ${modelName}${year ? ` ${year}` : ''}`}
+        {isEn ? tr`Reported faults: ${makeName} ${modelName}${year ? ` ${year}` : ''}` : `תקלות מדווחות ${prefix}${makeName} ${modelName}${year ? ` ${year}` : ''}`}
       </h2>
       <p style={{ margin: '0 0 14px', fontSize: '0.86rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>
         {intro}

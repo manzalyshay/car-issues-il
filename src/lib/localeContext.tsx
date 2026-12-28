@@ -1,9 +1,16 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { translations } from './translations';
 import { uiStrings } from './translationsAll';
 import type { Locale, Translations } from './translations';
+import { makeTr, type RuStrings, type Tr } from './ru/makeTr';
+
+/**
+ * The Russian strings for tr(). Only src/app/ru/layout.tsx provides them, so visitors of the
+ * Hebrew and English sites never download the dictionary.
+ */
+export const RuStringsContext = createContext<RuStrings | null>(null);
 
 // Domains that force a specific locale - users switch by navigating to the other domain
 const EN_DOMAINS = ['carissues.net', 'en.carissues.co.il'];
@@ -86,6 +93,8 @@ export function LocaleProvider({ children, initialLocale, arabic = false }: {
   );
 }
 
-export function useLocale() {
-  return useContext(LocaleContext);
+export function useLocale(): LocaleContextType & { tr: Tr } {
+  const ctx = useContext(LocaleContext);
+  const strings = useContext(RuStringsContext);
+  return useMemo(() => ({ ...ctx, tr: makeTr(ctx.locale === 'ru' ? strings : null) }), [ctx, strings]);
 }

@@ -3,7 +3,7 @@
 import { localHref } from '@/lib/i18n';
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import type { Vehicle } from '@/lib/vehicleLookup';
 import { detectCountry, westernDigits } from '@/lib/vehicleLookup';
 import { COLOR_EN, FUEL_EN, ORIGIN_EN, translateValue, normalizeOwnership } from '@/lib/vehicleLookupLabels';
@@ -35,7 +35,7 @@ const RU_STRINGS = {
   ownership: 'Владение',
   tires: 'Шины',
   vin: 'VIN',
-  viewModel: 'Отзывы и типичные проблемы (на иврите) →',
+  viewModel: 'Отзывы и типичные проблемы →',
   viewMake: 'Все модели',
   yearPage: 'Год',
   source: 'Данные обновляются раз в сутки',

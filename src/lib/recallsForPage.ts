@@ -6,6 +6,9 @@
  */
 import type { Recall } from '@/app/api/recalls/route';
 import { getIsraeliRecalls, buildWindowOverlaps, IL_FAULT_TYPE_EN, IL_FIX_METHOD_EN } from './israeliRecallsDb';
+import type { Locale } from './translations';
+import { trFor } from './tr';
+import { getRuMap } from './textTranslations';
 import { getRecallsFromCache, cachedRecallYears } from './recallsDb';
 
 /** Stored components can be a full NHTSA path ("A:B:C") - keep the most specific part. */
@@ -15,29 +18,31 @@ const lastSegment = (raw: string | null | undefined): string => {
 };
 
 export async function getRecallsForPage(
-  makeEn: string, modelEn: string, years: number[], locale: 'he' | 'en',
+  makeEn: string, modelEn: string, years: number[], locale: Locale,
 ): Promise<Recall[]> {
-  const isEn = locale === 'en';
+  const isEn = locale !== 'he';
   const [il, us] = await Promise.all([
     getIsraeliRecalls(makeEn, modelEn).catch(() => []),
     getRecallsFromCache(makeEn, modelEn).catch(() => []),
   ]);
+  const ruIl = await getRuMap(() => il.map((r) => r.faultDescription));
+  const tr = trFor(locale);
   // English shows an Israeli notice only once its description is translated, so no Hebrew
   // reaches the English page. recallType stays raw: it is only used for the safety count.
   const ilInRange = (years.length
     ? il.filter((r) => buildWindowOverlaps(r, Math.min(...years), Math.max(...years)))
-    : il).filter((r) => !isEn || r.faultDescriptionEn);
+    : il).filter((r) => !isEn || r.faultDescriptionEn || ruIl?.has(r.faultDescription ?? ''));
   const hasHebrew = (s: string | null) => !!s && /[\u0590-\u05FF]/.test(s);
 
   const ilRows: Recall[] = ilInRange.map((r) => ({
     id: r.id,
     year: null,
     date: '',
-    component: isEn ? (IL_FAULT_TYPE_EN[r.faultType ?? ''] ?? '') : (r.faultType ?? ''),
+    component: isEn ? tr(IL_FAULT_TYPE_EN[r.faultType ?? ''] ?? '') : (r.faultType ?? ''),
     componentEn: IL_FAULT_TYPE_EN[r.faultType ?? ''] ?? '',
-    summary: (isEn ? r.faultDescriptionEn : r.faultDescription) ?? '',
+    summary: (ruIl?.get(r.faultDescription ?? '') ?? (isEn ? r.faultDescriptionEn : r.faultDescription)) ?? '',
     consequence: '',
-    remedy: isEn ? (IL_FIX_METHOD_EN[r.fixMethod ?? ''] ?? '') : (r.fixMethod ?? ''),
+    remedy: isEn ? tr(IL_FIX_METHOD_EN[r.fixMethod ?? ''] ?? '') : (r.fixMethod ?? ''),
     manufacturer: r.manufacturer,
     source: 'il',
     // Importer names are registered in Hebrew; English leaves them out.
@@ -57,6 +62,8 @@ export async function getRecallsForPage(
     .map((c) => ({ c, ys: cachedRecallYears(c, years) }))
     .filter(({ c, ys }) => ys.length > 0 || (c.recall_year == null && !c.model_years));
 
+  const ruUs = await getRuMap(() => usInRange.flatMap(({ c }) => [lastSegment(c.component_en), c.summary_en, c.consequence_en, c.remedy_en]));
+  const inRu = (s: string | null | undefined) => ruUs?.get(s ?? '');
   const usRows: Recall[] = usInRange.map(({ c, ys }) => {
     const compEn = lastSegment(c.component_en);
     return {
@@ -64,11 +71,11 @@ export async function getRecallsForPage(
       year: ys[0] ?? c.recall_year ?? null,
       years: ys,
       date: c.date ?? '',
-      component: isEn ? compEn : (lastSegment(c.component_he) || compEn),
+      component: isEn ? (inRu(compEn) ?? compEn) : (lastSegment(c.component_he) || compEn),
       componentEn: compEn,
-      summary: (isEn ? c.summary_en : (c.summary_he || c.summary_en)) ?? '',
-      consequence: (isEn ? c.consequence_en : (c.consequence_he || c.consequence_en)) ?? '',
-      remedy: (isEn ? c.remedy_en : (c.remedy_he || c.remedy_en)) ?? '',
+      summary: (isEn ? (inRu(c.summary_en) ?? c.summary_en) : (c.summary_he || c.summary_en)) ?? '',
+      consequence: (isEn ? (inRu(c.consequence_en) ?? c.consequence_en) : (c.consequence_he || c.consequence_en)) ?? '',
+      remedy: (isEn ? (inRu(c.remedy_en) ?? c.remedy_en) : (c.remedy_he || c.remedy_en)) ?? '',
       manufacturer: c.manufacturer ?? '',
       source: 'us',
     };

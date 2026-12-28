@@ -1,3 +1,5 @@
+import { isRuTr } from '@/lib/ru/makeTr';
+import { getTr } from '@/lib/tr';
 import type { ExpertReview } from '@/lib/expertReviews';
 import type { ModelRepairCost } from '@/lib/repairCostsDb';
 import type { TrimSpecWithYear } from '@/lib/trimSpecsDb';
@@ -43,11 +45,12 @@ const NO_DATA_PHRASES = [
 const noData = (s: string | null | undefined) =>
   !s || s.trim().length < 40 || NO_DATA_PHRASES.some(p => s.includes(p));
 
-export default function VerdictCard({
+export default async function VerdictCard({
   expertReview, repairCosts, trimSpecs, makeSlug, modelSlug,
   makeNameHe, modelNameHe, makeNameEn, modelNameEn,
   isEn, avgRating, reviewCount, aiScore, proReviewScoreSets, recallCount,
 }: Props) {
+  const tr = await getTr();
   if (!expertReview && avgRating === null && aiScore === null) return null;
 
   // Minimal card when no expert review
@@ -70,12 +73,12 @@ export default function VerdictCard({
           }}>AI</span>
           <div>
             <div style={{ fontSize: 15, fontWeight: 800, letterSpacing: '-0.01em' }}>
-              {isEn ? 'CarIssues Intelligence' : 'CarIssues Intelligence'}
+              {isEn ? tr('CarIssues Intelligence') : 'CarIssues Intelligence'}
             </div>
             <div style={{ fontSize: 12, color: '#66788c' }}>
               {reviewCount > 0
-                ? (isEn ? 'Based on owner reviews' : 'מבוסס על ביקורות בעלים')
-                : (isEn ? 'Limited data available' : 'מידע מוגבל')}
+                ? (isEn ? tr('Based on owner reviews') : 'מבוסס על ביקורות בעלים')
+                : (isEn ? tr('Limited data available') : 'מידע מוגבל')}
             </div>
           </div>
         </div>
@@ -91,7 +94,7 @@ export default function VerdictCard({
                   {isEn ? AI_SCORE_ESTIMATED_EN : AI_SCORE_ESTIMATED_HE}
                 </span>
               )}
-              <ScoreSourcesInfo sets={proReviewScoreSets} isHe={!isEn} />
+              <ScoreSourcesInfo sets={proReviewScoreSets} isHe={!isEn} lang={isRuTr(tr) ? 'ru' : undefined} />
             </div>
           )}
           {avgRating != null && reviewCount > 0 && (
@@ -133,7 +136,7 @@ export default function VerdictCard({
   // When the score sits clearly below the external road tests, say what weighs
   // on the model (its own curated cons and recall record), not why the number is lower.
   const weakPointsNote = isClearlyBelowTests(overallScore, testScoreAvg)
-    ? belowTestsNote({ cons, recallCount, isEn })
+    ? belowTestsNote({ cons, recallCount, isEn, tr })
     : null;
   const ownerScoreLine = (avgRating != null && reviewCount > 0)
     ? (isEn ? formatOwnerScoreEn(avgRating, reviewCount) : formatOwnerScoreHe(avgRating, reviewCount))
@@ -165,12 +168,12 @@ export default function VerdictCard({
   const badgeColor = isHighlyRated ? '#1b7a4b' : isRecommended ? '#1b4f8a' : '#92620a';
   const badgeDot = isHighlyRated ? '#1b9e5f' : isRecommended ? '#2f6fb0' : '#d97706';
   const badgeLabel = curatedData && overallScore == null && reviewCount === 0
-    ? (isEn ? 'Model information' : 'מידע על הדגם')
+    ? (isEn ? tr('Model information') : 'מידע על הדגם')
     : isHighlyRated
-    ? (isEn ? 'Highly Recommended' : 'מומלץ מאוד')
+    ? (isEn ? tr('Highly Recommended') : 'מומלץ מאוד')
     : isRecommended
-      ? (isEn ? 'Recommended' : 'מומלץ')
-      : (isEn ? 'Mixed Reviews' : 'ביקורות מעורבות');
+      ? (isEn ? tr('Recommended') : 'מומלץ')
+      : (isEn ? tr('Mixed Reviews') : 'ביקורות מעורבות');
 
   // curatedData is Hebrew-only Israeli-market curation (no English translation exists),
   // so English leads with the translated Israeli summary, then the global one.
@@ -202,19 +205,19 @@ export default function VerdictCard({
   }
   if (accVals.length) {
     const best = Math.min(...accVals);
-    perfStats.push({ labelHe: '0–100', labelEn: '0–100 km/h', value: `${best.toFixed(1)}`, unit: isEn ? 'sec' : 'שנ׳' });
+    perfStats.push({ labelHe: '0–100', labelEn: '0–100 km/h', value: `${best.toFixed(1)}`, unit: isEn ? tr('sec') : 'שנ׳' });
   }
   if (topVals.length) {
     const best = Math.max(...topVals);
-    perfStats.push({ labelHe: 'מהירות מקס׳', labelEn: 'Top Speed', value: `${best}`, unit: isEn ? 'km/h' : 'קמ"ש' });
+    perfStats.push({ labelHe: 'מהירות מקס׳', labelEn: 'Top Speed', value: `${best}`, unit: isEn ? tr('km/h') : 'קמ"ש' });
   }
   const suppliedConsumption = curatedData?.consumption?.figures ?? [];
   for (const figure of suppliedConsumption) {
     const isFuel = figure.unit === 'km/L';
     const unit = figure.unit === 'km/L'
-      ? (isEn ? 'km/L' : 'ק״מ/ל׳')
+      ? (isEn ? tr('km/L') : 'ק״מ/ל׳')
       : figure.unit === 'kWh/100km'
-        ? (isEn ? 'kWh/100 km' : 'קוט״ש ל-100 ק״מ')
+        ? (isEn ? tr('kWh/100 km') : 'קוט״ש ל-100 ק״מ')
         : figure.unit;
     perfStats.push({
       labelHe: isFuel ? 'צריכת דלק' : 'צריכת חשמל',
@@ -227,17 +230,18 @@ export default function VerdictCard({
   const fcFuel = suppliedConsumption.length ? [] : trimSpecs.filter(t => t.engineType !== 'electric' && t.fuelConsumption != null && t.fuelConsumption! >= 3.0).map(t => t.fuelConsumption!);
   if (fcElectric.length) {
     const avg = fcElectric.reduce((a, b) => a + b, 0) / fcElectric.length;
-    perfStats.push({ labelHe: 'צריכת חשמל', labelEn: 'Energy', value: avg.toFixed(1), unit: isEn ? 'kWh/100km' : 'קוט״ש/100ק"מ' });
+    perfStats.push({ labelHe: 'צריכת חשמל', labelEn: 'Energy', value: avg.toFixed(1), unit: isEn ? tr('kWh/100km') : 'קוט״ש/100ק"מ' });
   }
   if (fcFuel.length) {
     const avgL100 = fcFuel.reduce((a, b) => a + b, 0) / fcFuel.length;
     const kmL = (100 / avgL100).toFixed(1);
-    perfStats.push({ labelHe: 'צריכת דלק', labelEn: 'Fuel Avg', value: kmL, unit: isEn ? 'km/L' : 'ק"מ/ל׳' });
+    perfStats.push({ labelHe: 'צריכת דלק', labelEn: 'Fuel Avg', value: kmL, unit: isEn ? tr('km/L') : 'ק"מ/ל׳' });
   }
-  // Israeli shekel pricing - Hebrew site only.
-  if (!isEn && curatedData?.on_sale_il === true && typeof curatedData.price_from_ils === 'number') {
+  // Israeli shekel pricing - Hebrew and Russian pages.
+  const showIls = !isEn || isRuTr(tr);
+  if (showIls && curatedData?.on_sale_il === true && typeof curatedData.price_from_ils === 'number') {
     perfStats.push({ labelHe: 'מחיר התחלתי', labelEn: 'Starting Price', value: `₪${curatedData.price_from_ils.toLocaleString('he-IL')}`, unit: '' });
-  } else if (!isEn && priceVals.length) {
+  } else if (showIls && priceVals.length) {
     const mn = Math.min(...priceVals), mx = Math.max(...priceVals);
     const fmt = (v: number) => `₪${Math.round(v / 1000)}K`;
     perfStats.push({ labelHe: 'מחיר', labelEn: 'Price', value: mn === mx ? fmt(mn) : `${fmt(mn)}–${fmt(mx)}`, unit: '' });
@@ -269,19 +273,19 @@ export default function VerdictCard({
           }}>AI</span>
           <div>
             <div style={{ fontSize: 15, fontWeight: 800, letterSpacing: '-0.01em', color: '#1c2733' }}>
-              {isEn ? 'CarIssues Intelligence' : 'CarIssues Intelligence'}
+              {isEn ? tr('CarIssues Intelligence') : 'CarIssues Intelligence'}
             </div>
             <div style={{ fontSize: 12, color: '#66788c' }}>
               {curatedData?.on_sale_il === true && reviewCount === 0
-                ? (isEn ? 'Based on tests and official data' : 'מבוסס על מבחנים ונתונים רשמיים')
-                : aiSourceLabel(expertReview, isEn)}
+                ? (isEn ? tr('Based on tests and official data') : 'מבוסס על מבחנים ונתונים רשמיים')
+                : aiSourceLabel(expertReview, isEn, tr)}
             </div>
           </div>
         </div>
         <div style={{ fontSize: 12, color: '#66788c' }}>
           {reviewCount > 0
-            ? (isEn ? `${reviewCount} owner review${reviewCount > 1 ? 's' : ''} on CarIssues` : (reviewCount === 1 ? 'ביקורת בעלים אחת באתר' : `${reviewCount} ביקורות בעלים באתר`))
-            : (isEn ? 'No owner reviews on CarIssues yet' : 'עדיין אין ביקורות בעלים באתר')}
+            ? (isEn ? tr`${reviewCount} owner review${reviewCount > 1 ? 's' : ''} on CarIssues` : (reviewCount === 1 ? 'ביקורת בעלים אחת באתר' : `${reviewCount} ביקורות בעלים באתר`))
+            : (isEn ? tr('No owner reviews on CarIssues yet') : 'עדיין אין ביקורות בעלים באתר')}
         </div>
       </div>
 
@@ -314,7 +318,7 @@ export default function VerdictCard({
                   {isEn ? AI_SCORE_ESTIMATED_EN : AI_SCORE_ESTIMATED_HE}
                 </span>
               )}
-              <ScoreSourcesInfo sets={proReviewScoreSets} isHe={!isEn} />
+              <ScoreSourcesInfo sets={proReviewScoreSets} isHe={!isEn} lang={isRuTr(tr) ? 'ru' : undefined} />
             </div>
           )}
         </div>
@@ -359,17 +363,17 @@ export default function VerdictCard({
       {(perfStats.length > 0 || (!isEn && curatedData?.consumption?.text)) && (
         <div style={{ padding: '12px clamp(16px,3vw,28px)', borderBottom: '1px solid #eef1f5', background: '#fafbfc' }}>
           <div style={{ fontSize: 11.5, fontWeight: 700, color: '#8595a6', letterSpacing: '.06em', textTransform: 'uppercase', marginBottom: 10 }}>
-            {isEn ? 'Performance' : 'נתוני ביצועים'}
+            {isEn ? tr('Performance') : 'נתוני ביצועים'}
           </div>
           {perfStats.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {perfStats.map(({ labelHe, labelEn, value, unit }) => (
-              <div key={isEn ? labelEn : labelHe} style={{
+              <div key={isEn ? tr(labelEn) : labelHe} style={{
                 display: 'flex', flexDirection: 'column', alignItems: 'center',
                 background: '#fff', border: '1px solid #e3e8ee', borderRadius: 10,
                 padding: '8px 14px', minWidth: 72,
               }}>
                 <span style={{ fontSize: 11, color: '#8595a6', fontWeight: 600, marginBottom: 2 }}>
-                  {isEn ? labelEn : labelHe}
+                  {isEn ? tr(labelEn) : labelHe}
                 </span>
                 <span style={{ fontSize: 15, fontWeight: 800, color: '#1c2733', lineHeight: 1.1 }}>
                   {value}
@@ -390,10 +394,10 @@ export default function VerdictCard({
       {/* prosConsNote is Hebrew-only editorial data with no English translation - on EN,
           prefer the real pros/cons list when we have one, and fall back to a generic
           English placeholder (never the Hebrew text) only when both are empty. */}
-      {!isEn && prosConsNote ? (
+      {showIls && prosConsNote ? (
         <div style={{ padding: '12px clamp(16px,3vw,28px)', borderBottom: '1px solid #eef1f5' }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: '#8595a6', marginBottom: 6 }}>
-            יתרונות וחסרונות
+            {isEn ? tr('Pros & Cons') : 'יתרונות וחסרונות'}
           </div>
           <p style={{ margin: 0, fontSize: 13.5, color: '#4a5b6d', lineHeight: 1.6 }}>
             {prosConsNote}
@@ -405,7 +409,7 @@ export default function VerdictCard({
             {pros.length > 0 && (
               <div>
                 <div style={{ fontSize: 13, fontWeight: 700, color: '#1b7a4b', marginBottom: 8 }}>
-                  {isEn ? '+ Pros' : '+ יתרונות'}
+                  {isEn ? tr('+ Pros') : '+ יתרונות'}
                 </div>
                 {pros.slice(0, 5).map((p, i) => (
                   <div key={i} style={{ display: 'flex', gap: 8, fontSize: 13.5, color: '#3d4c5c', padding: '5px 0', lineHeight: 1.4 }}>
@@ -418,7 +422,7 @@ export default function VerdictCard({
             {cons.length > 0 && (
               <div>
                 <div style={{ fontSize: 13, fontWeight: 700, color: '#b23b2e', marginBottom: 8 }}>
-                  {isEn ? '− Cons' : '− חסרונות'}
+                  {isEn ? tr('− Cons') : '− חסרונות'}
                 </div>
                 {cons.slice(0, 5).map((c, i) => (
                   <div key={i} style={{ display: 'flex', gap: 8, fontSize: 13.5, color: '#3d4c5c', padding: '5px 0', lineHeight: 1.4 }}>
@@ -433,10 +437,10 @@ export default function VerdictCard({
       ) : isEn && prosConsNote ? (
         <div style={{ padding: '12px clamp(16px,3vw,28px)', borderBottom: '1px solid #eef1f5' }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: '#8595a6', marginBottom: 6 }}>
-            Pros & Cons
+            {tr('Pros & Cons')}
           </div>
           <p style={{ margin: 0, fontSize: 13.5, color: '#4a5b6d', lineHeight: 1.6 }}>
-            Not enough verified data to summarize pros and cons for this model.
+            {tr('Not enough verified data to summarize pros and cons for this model.')}
           </p>
         </div>
       ) : null}

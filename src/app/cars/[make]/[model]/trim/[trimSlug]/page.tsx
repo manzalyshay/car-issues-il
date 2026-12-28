@@ -1,6 +1,7 @@
+import { getTr } from '@/lib/tr';
 import { trimNameEn, trimValueLabel, driveKey, engineKey, transmissionKey } from '@/lib/trimLabels';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { notFound } from 'next/navigation';
 import { getMakeBySlug, getModelBySlug } from '@/lib/carsDb';
 import { getAllTrimSpecs, getIsraeliTrimHistory, type TrimSpecWithYear } from '@/lib/trimSpecsDb';
@@ -9,7 +10,7 @@ import { visibleKnownIssues } from '@/lib/visibleKnownIssues';
 import { issueYears } from '@/lib/issueYears';
 import { faultFitsTrim, yearsLabel } from '@/lib/usedBuyerFacts';
 import { TRIM_FEATURES } from '@/data/cars';
-import { getHostLocale } from '@/lib/hostLocale';
+import { getBaseUrl, getHostLocale } from '@/lib/hostLocale';
 import { carShareImages } from '@/lib/ogShare';
 
 export const revalidate = 900; // cache 15 minutes
@@ -67,6 +68,7 @@ function titleYears(rows: TrimSpecWithYear[], fallback: number): string {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const tr = await getTr();
   const { make: makeSlug, model: modelSlug, trimSlug } = await params;
   const [locale, make, model, trims, history] = await Promise.all([
     getHostLocale(),
@@ -82,26 +84,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // Share image: the newest year. Title and description: every year the trim was sold.
   const year = trim.modelYear ?? model.years[0];
   const yearsStr = titleYears(trimYears(history, trim.name), year);
-  const isEn = locale === 'en';
+  const isEn = locale !== 'he';
   // Trim names are often Hebrew (Israeli price list): English pages show the translation
   const trimName = isEn ? trimNameEn(trim.name) : trim.name;
   const url = isEn
     ? `https://en.carissues.co.il/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}`
     : `https://carissues.co.il/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}`;
 
-  const images = await carShareImages({ makeSlug, modelSlug, year }, isEn ? 'en' : 'he', `${make.nameEn} ${model.nameEn}`);
-  const trimLangs = { he: `https://carissues.co.il/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}`, en: `https://en.carissues.co.il/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}`, 'x-default': `https://en.carissues.co.il/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}` };
+  const images = await carShareImages({ makeSlug, modelSlug, year }, locale, `${make.nameEn} ${model.nameEn}`);
+  const trimLangs = { he: `https://carissues.co.il/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}`, 'ru-IL': `https://carissues.co.il/ru/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}`, en: `https://en.carissues.co.il/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}`, 'x-default': `https://en.carissues.co.il/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}` };
   if (isEn) {
-    const hpStr = trim.engineHp ? ` · ${trim.engineHp} hp` : '';
+    const hpStr = trim.engineHp ? tr` · ${trim.engineHp} hp` : '';
     return {
-      title: `${make.nameEn} ${model.nameEn} ${trimName} ${yearsStr} - Specs & Features`,
+      title: tr`${make.nameEn} ${model.nameEn} ${trimName} ${yearsStr} - Specs & Features`,
       // carissues.net trim pages are bare spec sheets (the Israeli price and reviews live on
       // the Hebrew site): not indexed, links still followed. The .co.il trim pages are unchanged.
       robots: { index: false, follow: true },
-      description: `Full specs for ${make.nameEn} ${model.nameEn} ${trimName} ${yearsStr}.${hpStr} Technology, safety, and comfort features.`,
+      description: tr`Full specs for ${make.nameEn} ${model.nameEn} ${trimName} ${yearsStr}.${hpStr} Technology, safety, and comfort features.`,
       alternates: { canonical: url, languages: trimLangs },
       openGraph: {
-        title: `${make.nameEn} ${model.nameEn} ${trimName} | CarIssues`,
+        title: tr`${make.nameEn} ${model.nameEn} ${trimName} | CarIssues`,
         description: `${make.nameEn} ${model.nameEn} ${trimName} ${year}${hpStr}`,
         url,
         images,
@@ -133,6 +135,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function TrimPage({ params }: Props) {
+  const tr = await getTr();
   const { make: makeSlug, model: modelSlug, trimSlug } = await params;
 
   const [locale, make, model, trims, history, knownIssues] = await Promise.all([
@@ -149,7 +152,7 @@ export default async function TrimPage({ params }: Props) {
   const trim = trims.find(t => toTrimSlug(t.name) === trimSlug);
   if (!trim) notFound();
 
-  const isEn = locale === 'en';
+  const isEn = locale !== 'he';
   const trimName = isEn ? trimNameEn(trim.name) : trim.name;
   const makeName = isEn ? make.nameEn : make.nameHe;
   const modelName = isEn ? model.nameEn : model.nameHe;
@@ -161,16 +164,15 @@ export default async function TrimPage({ params }: Props) {
     .filter((i) => faultFitsTrim(i.title, issueYears(i.title), { years: soldYears.length ? soldYears : [year], engine: engineKey(trim.engineType), engineCc: trim.engineCc }))
     .slice(0, 6);
   // The price column only when some year has a sourced list price (a column of dashes says nothing).
-  const showYearPrices = !isEn && yearRows.some((t) => t.priceIls);
+  const showIls = locale !== 'en';
+  const showYearPrices = showIls && yearRows.some((t) => t.priceIls);
   const yearsText = soldYears.length > 1 ? yearsLabel(soldYears) : String(year);
   const trimIndex = trims.findIndex(t => t.id === trim.id);
   const prevTrim = trimIndex > 0 ? trims[trimIndex - 1] : null;
   const nextTrim = trimIndex < trims.length - 1 ? trims[trimIndex + 1] : null;
   const FEATURE_GROUPS = isEn ? FEATURE_GROUPS_EN : FEATURE_GROUPS_HE;
 
-  const pageUrl = isEn
-    ? `https://en.carissues.co.il/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}`
-    : `https://carissues.co.il/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}`;
+  const pageUrl = `${getBaseUrl(locale)}/cars/${makeSlug}/${modelSlug}/trim/${trimSlug}`;
   // Google rejects a Product without offers, review or aggregateRating (Search Console
   // "product snippets" critical issue). Trims have no owner reviews, so a Product is only
   // emitted when the trim has a sourced list price; otherwise the page is a plain WebPage.
@@ -178,9 +180,9 @@ export default async function TrimPage({ params }: Props) {
   const isEv = trim.engineType === 'electric';
   const evRangeKm = isEv ? trim.evRangeKm : undefined;
   const trimDescription = isEn
-    ? `${make.nameEn} ${model.nameEn} ${trimName} ${year} - ${evRangeKm ? `${evRangeKm} km WLTP range, ` : ''}specs, features and equipment`
+    ? tr`${make.nameEn} ${model.nameEn} ${trimName} ${year} - ${evRangeKm ? tr`${evRangeKm} km WLTP range, ` : ''}specs, features and equipment`
     : `${make.nameHe} ${model.nameHe} גימור ${trimName} ${year} - ${evRangeKm ? `טווח WLTP ${evRangeKm} ק"מ, ` : ''}מפרט ציוד ומחיר`;
-  const jsonLd = !isEn && trim.priceIls
+  const jsonLd = showIls && trim.priceIls
     ? {
         '@context': 'https://schema.org',
         '@type': 'Product',
@@ -210,20 +212,20 @@ export default async function TrimPage({ params }: Props) {
   const evKwh100 = isEv && trim.fuelConsumption && trim.fuelConsumption >= 8 && trim.fuelConsumption <= 40 ? trim.fuelConsumption : null;
   if (isEn) {
     const engineEn = trimValueLabel(trim.engineType, engineKey(trim.engineType), ENGINE_TYPE_EN, 'en');
-    if (engineEn) specs.push({ label: 'Engine Type', value: engineEn });
-    if (trim.engineCc) specs.push({ label: 'Displacement', value: `${trim.engineCc} cc` });
-    if (trim.engineHp) specs.push({ label: 'Power', value: `${trim.engineHp} hp` });
+    if (engineEn) specs.push({ label: tr('Engine Type'), value: engineEn });
+    if (trim.engineCc) specs.push({ label: tr('Displacement'), value: tr`${trim.engineCc} cc` });
+    if (trim.engineHp) specs.push({ label: tr('Power'), value: tr`${trim.engineHp} hp` });
     const transmissionEn = trimValueLabel(trim.transmission, transmissionKey(trim.transmission), TRANSMISSION_EN, 'en');
-    if (transmissionEn) specs.push({ label: 'Transmission', value: transmissionEn });
+    if (transmissionEn) specs.push({ label: tr('Transmission'), value: transmissionEn });
     const driveEn = trimValueLabel(trim.drive, driveKey(trim.drive), DRIVE_EN, 'en');
-    if (driveEn) specs.push({ label: 'Drive', value: driveEn });
+    if (driveEn) specs.push({ label: tr('Drive'), value: driveEn });
     const seatsEn = trimValueLabel(trim.seats, trim.seats ?? null, SEATS_EN, 'en');
-    if (seatsEn) specs.push({ label: 'Upholstery', value: seatsEn });
-    if (trim.seatCount) specs.push({ label: 'Seats', value: String(trim.seatCount) });
-    if (trim.screenSize) specs.push({ label: 'Multimedia Screen', value: `${trim.screenSize}"` });
-    if (trim.evRangeKm) specs.push({ label: isEv ? 'Range (WLTP)' : 'Electric range (WLTP)', value: `${trim.evRangeKm} km` });
-    if (trim.batteryKwh) specs.push({ label: 'Battery', value: `${trim.batteryKwh} kWh` });
-    if (isEv && evKwh100) specs.push({ label: 'Energy use', value: `${evKwh100} kWh/100 km` });
+    if (seatsEn) specs.push({ label: tr('Upholstery'), value: seatsEn });
+    if (trim.seatCount) specs.push({ label: tr('Seats'), value: String(trim.seatCount) });
+    if (trim.screenSize) specs.push({ label: tr('Multimedia Screen'), value: `${trim.screenSize}"` });
+    if (trim.evRangeKm) specs.push({ label: isEv ? tr('Range (WLTP)') : tr('Electric range (WLTP)'), value: tr`${trim.evRangeKm} km` });
+    if (trim.batteryKwh) specs.push({ label: tr('Battery'), value: tr`${trim.batteryKwh} kWh` });
+    if (isEv && evKwh100) specs.push({ label: tr('Energy use'), value: tr`${evKwh100} kWh/100 km` });
   } else {
     if (trim.engineType) specs.push({ label: 'סוג מנוע', value: ENGINE_TYPE_HE[trim.engineType] ?? trim.engineType });
     if (trim.engineCc) specs.push({ label: 'נפח מנוע', value: `${trim.engineCc} סמ"ק` });
@@ -248,27 +250,27 @@ export default async function TrimPage({ params }: Props) {
 
         {/* Breadcrumb */}
         <nav style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: 24, flexWrap: 'wrap' }}>
-          <Link href="/" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>{isEn ? 'Home' : 'בית'}</Link>
+          <Link href="/" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>{isEn ? tr('Home') : 'בית'}</Link>
           <span>›</span>
-          <Link href="/cars" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>{isEn ? 'Makes' : 'יצרנים'}</Link>
+          <Link href="/cars" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>{isEn ? tr('Makes') : 'יצרנים'}</Link>
           <span>›</span>
           <Link href={`/cars/${make.slug}`} style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>{makeName}</Link>
           <span>›</span>
           <Link href={`/cars/${make.slug}/${model.slug}`} style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>{modelName}</Link>
           <span>›</span>
-          <span style={{ color: 'var(--text)' }}>{isEn ? 'Trim' : 'גימור'} {trimName}</span>
+          <span style={{ color: 'var(--text)' }}>{isEn ? tr('Trim') : 'גימור'} {trimName}</span>
         </nav>
 
         {/* Title */}
         <h1 style={{ fontSize: '1.75rem', fontWeight: 700, marginBottom: 8 }}>
-          {makeName} {modelName} - {isEn ? 'Trim' : 'גימור'} {trimName}
+          {makeName} {modelName} - {isEn ? tr('Trim') : 'גימור'} {trimName}
         </h1>
         <p style={{ color: 'var(--text-muted)', marginBottom: 32 }}>
-          {make.nameEn} {model.nameEn} {trimName} · {soldYears.length > 1 ? (isEn ? 'Model years' : 'שנות דגם') : (isEn ? 'Model year' : 'דגם')} {yearsText}
+          {make.nameEn} {model.nameEn} {trimName} · {soldYears.length > 1 ? (isEn ? tr('Model years') : 'שנות דגם') : (isEn ? tr('Model year') : 'דגם')} {yearsText}
         </p>
 
-        {/* Price - Israeli shekel list price, Hebrew site only */}
-        {!isEn && trim.priceIls && (
+        {/* Price - Israeli shekel list price, Hebrew and Russian pages */}
+        {showIls && trim.priceIls && (
           <div style={{
             background: 'var(--surface-2)',
             border: '2px solid var(--accent)',
@@ -278,7 +280,7 @@ export default async function TrimPage({ params }: Props) {
             display: 'inline-flex',
             flexDirection: 'column',
           }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: 4 }}>{isEn ? 'Suggested retail price' : 'מחיר מומלץ לצרכן'}</span>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: 4 }}>{isEn ? tr('Suggested retail price') : 'מחיר מומלץ לצרכן'}</span>
             <span style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--accent)' }}>
               ₪{trim.priceIls.toLocaleString('he-IL')}
             </span>
@@ -287,7 +289,7 @@ export default async function TrimPage({ params }: Props) {
 
         {/* Specs grid */}
         <section style={{ marginBottom: 36 }}>
-          <h2 style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: 16 }}>{isEn ? 'Technical Specifications' : 'מפרט טכני'}</h2>
+          <h2 style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: 16 }}>{isEn ? tr('Technical Specifications') : 'מפרט טכני'}</h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>
             {specs.map(s => (
               <div key={s.label} style={{ background: 'var(--surface-2)', borderRadius: 10, padding: '12px 16px' }}>
@@ -302,11 +304,11 @@ export default async function TrimPage({ params }: Props) {
         {evRangeKm && (
           <section style={{ marginBottom: 36 }}>
             <h2 style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: 12 }}>
-              {isEn ? `${makeName} ${modelName} ${trimName} range` : `טווח נסיעה של ${makeName} ${modelName} ${trimName}`}
+              {isEn ? tr`${makeName} ${modelName} ${trimName} range` : `טווח נסיעה של ${makeName} ${modelName} ${trimName}`}
             </h2>
             <p style={{ color: 'var(--text-muted)', lineHeight: 1.7, margin: 0 }}>
               {isEn
-                ? `Under the WLTP test, the ${makeName} ${modelName} ${trimName} has a range of ${evRangeKm} km on a full charge${trim.batteryKwh ? ` from a ${trim.batteryKwh} kWh battery` : ''}${evKwh100 ? `, using ${evKwh100} kWh per 100 km` : ''}. Real-world range depends on speed, temperature and air-conditioning use, and at highway speeds it is usually below the WLTP figure.`
+                ? tr`Under the WLTP test, the ${makeName} ${modelName} ${trimName} has a range of ${evRangeKm} km on a full charge${trim.batteryKwh ? tr` from a ${trim.batteryKwh} kWh battery` : ''}${evKwh100 ? tr`, using ${evKwh100} kWh per 100 km` : ''}. Real-world range depends on speed, temperature and air-conditioning use, and at highway speeds it is usually below the WLTP figure.`
                 : `לפי תקן WLTP, ${/^[A-Za-z0-9]/.test(makeName) ? 'ל-' : 'ל'}${makeName} ${modelName} בגימור ${trimName} טווח נסיעה של ${evRangeKm} ק"מ בטעינה מלאה${trim.batteryKwh ? `, מסוללה בקיבולת ${trim.batteryKwh} קוט"ש` : ''}${evKwh100 ? `, וצריכת חשמל של ${evKwh100} קוט"ש ל-100 ק"מ` : ''}. הטווח בפועל משתנה לפי המהירות, הטמפרטורה והשימוש במיזוג, ובנסיעה בינעירונית מהירה הוא נמוך בדרך כלל מנתון ה-WLTP.`}
             </p>
           </section>
@@ -316,15 +318,15 @@ export default async function TrimPage({ params }: Props) {
         {yearRows.length > 1 && (
           <section style={{ marginBottom: 36 }}>
             <h2 style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: 12 }}>
-              {isEn ? `${trimName}: model years sold in Israel` : `${trimName}: שנות הדגם שנמכרו בישראל`}
+              {isEn ? tr`${trimName}: model years sold in Israel` : `${trimName}: שנות הדגם שנמכרו בישראל`}
             </h2>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.92rem' }}>
               <thead>
                 <tr style={{ textAlign: isEn ? 'left' : 'right', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                  <th style={{ padding: '6px 8px', fontWeight: 600 }}>{isEn ? 'Model year' : 'שנת דגם'}</th>
+                  <th style={{ padding: '6px 8px', fontWeight: 600 }}>{isEn ? tr('Model year') : 'שנת דגם'}</th>
                   {showYearPrices && <th style={{ padding: '6px 8px', fontWeight: 600 }}>מחיר מחירון כחדש</th>}
-                  <th style={{ padding: '6px 8px', fontWeight: 600 }}>{isEn ? 'Power' : 'הספק'}</th>
-                  <th style={{ padding: '6px 8px', fontWeight: 600 }}>{isEn ? 'Declared consumption' : 'צריכה מוצהרת'}</th>
+                  <th style={{ padding: '6px 8px', fontWeight: 600 }}>{isEn ? tr('Power') : 'הספק'}</th>
+                  <th style={{ padding: '6px 8px', fontWeight: 600 }}>{isEn ? tr('Declared consumption') : 'צריכה מוצהרת'}</th>
                 </tr>
               </thead>
               <tbody>
@@ -337,8 +339,8 @@ export default async function TrimPage({ params }: Props) {
                         <Link href={`/cars/${make.slug}/${model.slug}/${t.modelYear}`} style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>{t.modelYear}</Link>
                       </td>
                       {showYearPrices && <td style={{ padding: '8px' }}>{t.priceIls ? `₪${t.priceIls.toLocaleString('he-IL')}` : '—'}</td>}
-                      <td style={{ padding: '8px' }}>{t.engineHp ? (isEn ? `${t.engineHp} hp` : `${t.engineHp} כ"ס`) : '—'}</td>
-                      <td style={{ padding: '8px' }}>{kmL ? (isEn ? `${kmL} km/L` : `${kmL} ק"מ לליטר`) : '—'}</td>
+                      <td style={{ padding: '8px' }}>{t.engineHp ? (isEn ? tr`${t.engineHp} hp` : `${t.engineHp} כ"ס`) : '—'}</td>
+                      <td style={{ padding: '8px' }}>{kmL ? (isEn ? tr`${kmL} km/L` : `${kmL} ק"מ לליטר`) : '—'}</td>
                     </tr>
                   );
                 })}
@@ -346,7 +348,7 @@ export default async function TrimPage({ params }: Props) {
             </table>
             <p style={{ margin: '8px 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
               {isEn
-                ? 'From the Israeli price lists of each year.'
+                ? tr('From the Israeli price lists of each year.')
                 : `לפי מחירוני הדגם בישראל בכל שנה.${showYearPrices ? ' מחיר מוצג רק כשיש לו מקור מתועד.' : ''}`}
             </p>
           </section>
@@ -356,11 +358,11 @@ export default async function TrimPage({ params }: Props) {
         {trimFaults.length > 0 && (
           <section style={{ marginBottom: 36 }}>
             <h2 style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: 8 }}>
-              {isEn ? `Faults reported for the ${modelName} of these years` : `תקלות שדווחו ב${modelName} של השנים האלה`}
+              {isEn ? tr`Faults reported for the ${modelName} of these years` : `תקלות שדווחו ב${modelName} של השנים האלה`}
             </h2>
             <p style={{ margin: '0 0 12px', fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>
               {isEn
-                ? `Faults the sources date to model years ${yearsText} and that fit this trim's engine. Reported abroad; the cars sold in Israel may differ.`
+                ? tr`Faults the sources date to model years ${yearsText} and that fit this trim's engine. Reported abroad; the cars sold in Israel may differ.`
                 : `תקלות שהמקורות משייכים לשנות הדגם ${yearsText} ושמתאימות למנוע של הגימור הזה. דווחו בחו״ל; הדגמים שנמכרו בישראל עשויים להיות שונים.`}
             </p>
             <ul style={{ margin: 0, paddingInlineStart: 18, display: 'flex', flexDirection: 'column', gap: 8, lineHeight: 1.55 }}>
@@ -368,7 +370,7 @@ export default async function TrimPage({ params }: Props) {
                 <li key={f.id}>
                   {f.label}{' '}
                   <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                    ({isEn ? 'source: ' : 'מקור: '}
+                    ({isEn ? tr('source: ') : 'מקור: '}
                     {f.sourceUrl
                       ? <a href={f.sourceUrl} target="_blank" rel="noopener nofollow" style={{ color: 'var(--accent)' }}><bdi>{knownIssueSourceLabel(f.source)}</bdi></a>
                       : <bdi>{knownIssueSourceLabel(f.source)}</bdi>})
@@ -377,7 +379,7 @@ export default async function TrimPage({ params }: Props) {
               ))}
             </ul>
             <Link href={`/cars/${make.slug}/${model.slug}/issues`} style={{ display: 'inline-block', marginTop: 10, color: 'var(--accent)', fontWeight: 700, textDecoration: 'none', fontSize: '0.9rem' }}>
-              {isEn ? `All ${modelName} faults and recalls →` : `כל התקלות והריקולים של ${modelName} ←`}
+              {isEn ? tr`All ${modelName} faults and recalls →` : `כל התקלות והריקולים של ${modelName} ←`}
             </Link>
           </section>
         )}
@@ -417,7 +419,7 @@ export default async function TrimPage({ params }: Props) {
           return (
             <section style={{ marginBottom: 28 }}>
               <h2 style={{ fontSize: '1.05rem', fontWeight: 600, marginBottom: 12, color: 'var(--text-muted)' }}>
-                {isEn ? 'Not included in this trim' : 'לא כלול בגימור זה'}
+                {isEn ? tr('Not included in this trim') : 'לא כלול בגימור זה'}
               </h2>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 {missing.map(k => (
@@ -443,7 +445,7 @@ export default async function TrimPage({ params }: Props) {
 
         {/* All trims nav */}
         <section style={{ marginTop: 40, paddingTop: 24, borderTop: '1px solid var(--border)' }}>
-          <h2 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 16 }}>{isEn ? `All ${modelName} Trims` : `כל גימורי ${modelName}`}</h2>
+          <h2 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 16 }}>{isEn ? tr`All ${modelName} Trims` : `כל גימורי ${modelName}`}</h2>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {trims.map(t => {
               const slug = toTrimSlug(t.name);
@@ -464,7 +466,7 @@ export default async function TrimPage({ params }: Props) {
                   }}
                 >
                   {isEn ? trimNameEn(t.name) : t.name}
-                  {!isEn && t.priceIls && (
+                  {showIls && t.priceIls && (
                     <span style={{ fontSize: '0.75rem', opacity: 0.8, marginRight: 6 }}>
                       ₪{Math.round(t.priceIls / 1000)}K
                     </span>
@@ -479,12 +481,12 @@ export default async function TrimPage({ params }: Props) {
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 32 }}>
           {prevTrim ? (
             <Link href={`/cars/${make.slug}/${model.slug}/trim/${toTrimSlug(prevTrim.name)}`} style={{ color: 'var(--accent)', textDecoration: 'none', fontSize: '0.9rem' }}>
-              ← {isEn ? 'Trim' : 'גימור'} {isEn ? trimNameEn(prevTrim.name) : prevTrim.name}
+              ← {isEn ? tr('Trim') : 'גימור'} {isEn ? trimNameEn(prevTrim.name) : prevTrim.name}
             </Link>
           ) : <span />}
           {nextTrim ? (
             <Link href={`/cars/${make.slug}/${model.slug}/trim/${toTrimSlug(nextTrim.name)}`} style={{ color: 'var(--accent)', textDecoration: 'none', fontSize: '0.9rem' }}>
-              {isEn ? 'Trim' : 'גימור'} {isEn ? trimNameEn(nextTrim.name) : nextTrim.name} →
+              {isEn ? tr('Trim') : 'גימור'} {isEn ? trimNameEn(nextTrim.name) : nextTrim.name} →
             </Link>
           ) : <span />}
         </div>
@@ -495,7 +497,7 @@ export default async function TrimPage({ params }: Props) {
             href={`/cars/${make.slug}/${model.slug}`}
             style={{ color: 'var(--text-muted)', textDecoration: 'none', fontSize: '0.9rem' }}
           >
-            ← {isEn ? `Back to ${makeName} ${modelName}` : `חזרה ל${makeName} ${modelName}`}
+            ← {isEn ? tr`Back to ${makeName} ${modelName}` : `חזרה ל${makeName} ${modelName}`}
           </Link>
         </div>
 

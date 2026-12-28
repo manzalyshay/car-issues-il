@@ -1,5 +1,6 @@
 'use client';
 
+import { localHref } from '@/lib/i18n';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import type { CarMake } from '@/lib/carsDb';
@@ -20,8 +21,8 @@ export default function SearchBox({ fullWidth = false, compact = false }: { full
   const [carDatabase, setCarDatabase] = useState<CarMake[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const router   = useRouter();
-  const { locale, t } = useLocale();
-  const isEn = locale === 'en';
+  const { tr, locale, t } = useLocale();
+  const isEn = locale !== 'he';
   const motoDatabase = useMotoSearchIndex(locale);
 
   useEffect(() => {
@@ -37,7 +38,7 @@ export default function SearchBox({ fullWidth = false, compact = false }: { full
     for (const make of carDatabase) {
       if (matches(make.nameHe) || matches(make.nameEn) || matches(make.slug)) {
         const makeName = isEn ? make.nameEn : make.nameHe;
-        const allModels = isEn ? 'All Models' : 'כל הדגמים';
+        const allModels = isEn ? tr('All Models') : 'כל הדגמים';
         found.push({ label: `${makeName} - ${allModels}`, href: `/cars/${make.slug}`, type: 'make' });
       }
       for (const model of make.models) {
@@ -52,11 +53,11 @@ export default function SearchBox({ fullWidth = false, compact = false }: { full
     }
     for (const make of motoDatabase) {
       if (matches(make.nameHe) || matches(make.nameEn) || matches(make.slug)) {
-        found.push({ label: `${make.nameHe} - אופנועים`, href: `/motorcycles/${make.slug}`, type: 'make' });
+        found.push({ label: isEn ? `${make.nameEn} - ${tr('motorcycles')}` : `${make.nameHe} - אופנועים`, href: `/motorcycles/${make.slug}`, type: 'make' });
       }
       for (const model of make.models) {
         if (matches(`${make.nameHe} ${model.nameHe}`) || matches(`${make.nameEn} ${model.nameEn}`) || matches(model.nameHe) || matches(model.nameEn) || matches(model.slug)) {
-          found.push({ label: `🏍️ ${make.nameHe} ${model.nameHe}`, href: `/motorcycles/${make.slug}/${model.slug}`, type: 'model' });
+          found.push({ label: isEn ? `🏍️ ${make.nameEn} ${model.nameEn}` : `🏍️ ${make.nameHe} ${model.nameHe}`, href: `/motorcycles/${make.slug}/${model.slug}`, type: 'model' });
         }
       }
     }
@@ -67,7 +68,7 @@ export default function SearchBox({ fullWidth = false, compact = false }: { full
   const choose = (href: string) => {
     setQuery('');
     setOpen(false);
-    router.push(href);
+    router.push(localHref(locale, href));
   };
 
   if (compact && !expanded) {

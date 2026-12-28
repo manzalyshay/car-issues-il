@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { useLocale } from '@/lib/localeContext';
 import { useUsdRate } from '@/lib/usdRateContext';
 
@@ -21,12 +21,12 @@ export default function TcoCalculator() {
   const { t, locale } = useLocale();
   const RATE = useUsdRate();
   const tc = t.tcoPage;
-  const isEn = locale === 'en';
-  const fmt = (ils: number) => isEn
+  const isUsd = locale === 'en';
+  const fmt = (ils: number) => isUsd
     ? `$${Math.round(ils / RATE).toLocaleString('en-US')}`
     : `₪${Math.round(ils).toLocaleString('he-IL')}`;
-  const toDisplay = (ils: number) => isEn ? Math.round(ils / RATE) : Math.round(ils);
-  const toIls = (val: number) => isEn ? val * RATE : val;
+  const toDisplay = (ils: number) => isUsd ? Math.round(ils / RATE) : Math.round(ils);
+  const toIls = (val: number) => isUsd ? val * RATE : val;
   const [carPrice, setCarPrice] = useState(120000);
   const [carAge, setCarAge] = useState(0);
   const [kmYear, setKmYear] = useState(18000);
@@ -108,8 +108,8 @@ export default function TcoCalculator() {
             </select>
           </div>
           <div>
-            <label style={labelStyle}>{tc.carPrice} ({isEn ? '$' : '₪'})</label>
-            <input type="number" style={inputStyle} value={toDisplay(carPrice)} min={isEn ? 5000 : 20000} max={isEn ? 220000 : 800000} step={isEn ? 1000 : 5000}
+            <label style={labelStyle}>{tc.carPrice} ({isUsd ? '$' : '₪'})</label>
+            <input type="number" style={inputStyle} value={toDisplay(carPrice)} min={isUsd ? 5000 : 20000} max={isUsd ? 220000 : 800000} step={isUsd ? 1000 : 5000}
               onChange={e => setCarPrice(toIls(Number(e.target.value)))} />
           </div>
           <div>
@@ -134,18 +134,18 @@ export default function TcoCalculator() {
         <h2 style={{ fontSize: '1rem', fontWeight: 700, margin: '0 0 18px' }}>{tc.annualCosts}</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16 }}>
           <div>
-            <label style={labelStyle}>{tc.insurance} ({isEn ? '$' : '₪'})</label>
-            <input type="number" style={inputStyle} value={toDisplay(insurance)} min={isEn ? 300 : 1000} max={isEn ? 8000 : 30000} step={isEn ? 50 : 100}
+            <label style={labelStyle}>{tc.insurance} ({isUsd ? '$' : '₪'})</label>
+            <input type="number" style={inputStyle} value={toDisplay(insurance)} min={isUsd ? 300 : 1000} max={isUsd ? 8000 : 30000} step={isUsd ? 50 : 100}
               onChange={e => setInsurance(toIls(Number(e.target.value)))} />
           </div>
           <div>
-            <label style={labelStyle}>{tc.service} ({isEn ? '$' : '₪'})</label>
-            <input type="number" style={inputStyle} value={toDisplay(service)} min={isEn ? 150 : 500} max={isEn ? 5500 : 20000} step={isEn ? 25 : 100}
+            <label style={labelStyle}>{tc.service} ({isUsd ? '$' : '₪'})</label>
+            <input type="number" style={inputStyle} value={toDisplay(service)} min={isUsd ? 150 : 500} max={isUsd ? 5500 : 20000} step={isUsd ? 25 : 100}
               onChange={e => setService(toIls(Number(e.target.value)))} />
           </div>
           <div>
-            <label style={labelStyle}>{tc.registration} ({isEn ? '$' : '₪'})</label>
-            <input type="number" style={inputStyle} value={toDisplay(registration)} min={isEn ? 150 : 500} max={isEn ? 1400 : 5000} step={isEn ? 25 : 100}
+            <label style={labelStyle}>{tc.registration} ({isUsd ? '$' : '₪'})</label>
+            <input type="number" style={inputStyle} value={toDisplay(registration)} min={isUsd ? 150 : 500} max={isUsd ? 1400 : 5000} step={isUsd ? 25 : 100}
               onChange={e => setRegistration(toIls(Number(e.target.value)))} />
           </div>
           <div>
@@ -211,10 +211,10 @@ export default function TcoCalculator() {
         </div>
         <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 12, marginBottom: 0 }}>
           {tc.footnote
-            .replace('{p}', isEn ? (FUEL_PRICES.petrol / RATE).toFixed(2) : String(FUEL_PRICES.petrol))
-            .replace('{d}', isEn ? (FUEL_PRICES.diesel / RATE).toFixed(2) : String(FUEL_PRICES.diesel))
-            .replace('{h}', isEn ? (FUEL_PRICES.hybrid / RATE).toFixed(2) : String(FUEL_PRICES.hybrid))
-            .replace('{e}', isEn ? (FUEL_PRICES.electric / RATE).toFixed(2) : String(FUEL_PRICES.electric))
+            .replace('{p}', isUsd ? (FUEL_PRICES.petrol / RATE).toFixed(2) : String(FUEL_PRICES.petrol))
+            .replace('{d}', isUsd ? (FUEL_PRICES.diesel / RATE).toFixed(2) : String(FUEL_PRICES.diesel))
+            .replace('{h}', isUsd ? (FUEL_PRICES.hybrid / RATE).toFixed(2) : String(FUEL_PRICES.hybrid))
+            .replace('{e}', isUsd ? (FUEL_PRICES.electric / RATE).toFixed(2) : String(FUEL_PRICES.electric))
           }{' '}
           <Link href="/repairs" style={{ color: 'var(--text-muted)' }}>{tc.repairCostsLink}</Link>.
         </p>

@@ -1,7 +1,9 @@
 'use client';
 
+import type { Tr } from '@/lib/ru/makeTr';
+import { useLocale } from '@/lib/localeContext';
 import { useState, useCallback, useRef, useEffect } from 'react';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { newsPath } from '@/lib/newsSlug';
 import type { CarNewsItem } from '@/lib/carNews';
 import { sizedImageUrl } from '@/lib/imageSizing';
@@ -14,16 +16,17 @@ const SOURCE_LABELS: Record<string, string> = {
   cartube: 'CarTube',
 };
 
-function timeAgo(iso: string | null, isHe: boolean): string {
+function timeAgo(iso: string | null, isHe: boolean, tr: Tr): string {
   if (!iso) return '';
   const h = Math.floor((Date.now() - new Date(iso).getTime()) / 3600000);
-  if (h < 1) return isHe ? 'לפני פחות משעה' : 'less than an hour ago';
-  if (h < 24) return isHe ? `לפני ${h} שעות` : `${h}h ago`;
+  if (h < 1) return isHe ? 'לפני פחות משעה' : tr('less than an hour ago');
+  if (h < 24) return isHe ? `לפני ${h} שעות` : tr`${h}h ago`;
   const d = Math.floor(h / 24);
-  return isHe ? `לפני ${d} ימים` : `${d}d ago`;
+  return isHe ? `לפני ${d} ימים` : tr`${d}d ago`;
 }
 
 export default function NewsGrid({ news, isHe }: { news: (CarNewsItem & { href?: string })[]; isHe: boolean }) {
+  const { tr } = useLocale();
   const [shown, setShown] = useState(Math.min(PAGE, news.length));
   const sentinelRef = useRef<HTMLDivElement>(null);
 
@@ -65,7 +68,7 @@ export default function NewsGrid({ news, isHe }: { news: (CarNewsItem & { href?:
               )}
               <div style={{ padding: '14px 16px', flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ fontSize: '0.72rem', color: 'var(--text-faint)' }}>{timeAgo(item.published_at, isHe)}</span>
+                  <span style={{ fontSize: '0.72rem', color: 'var(--text-faint)' }}>{timeAgo(item.published_at, isHe, tr)}</span>
                 </div>
                 <div style={{ fontWeight: 700, fontSize: '0.9rem', lineHeight: 1.4, color: 'var(--text)' }}>
                   {(isHe ? (item.title_he ?? item.title_en) : (item.title_en ?? item.title_he))?.replace(/אחד מה-SUV החשמליים החזקים שהושקו אי פעם/g, 'מבין רכבי ה-SUV החשמליים החזקים שהוצגו השנה').replace(/[—–]/g, '-')}
@@ -76,7 +79,7 @@ export default function NewsGrid({ news, isHe }: { news: (CarNewsItem & { href?:
                   </p>
                 )}
                 {isHe && item.id.startsWith('b70e9563ca') && <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>המחקר נערך בארה״ב, והנתונים אינם מתייחסים לישראל.</span>}
-                <span style={{ marginTop: 'auto', paddingTop: 6, fontSize: '0.7rem', color: 'var(--text-faint)' }}>{isHe ? `מקור: ${SOURCE_LABELS[item.source] ?? item.source}` : `Source: ${SOURCE_LABELS[item.source] ?? item.source}`}</span>
+                <span style={{ marginTop: 'auto', paddingTop: 6, fontSize: '0.7rem', color: 'var(--text-faint)' }}>{isHe ? `מקור: ${SOURCE_LABELS[item.source] ?? item.source}` : tr`Source: ${SOURCE_LABELS[item.source] ?? item.source}`}</span>
               </div>
             </div>
           </Link>
@@ -109,7 +112,7 @@ export default function NewsGrid({ news, isHe }: { news: (CarNewsItem & { href?:
               className="btn"
               style={{ padding: '10px 24px', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--bg-card)', cursor: 'pointer', fontWeight: 700, fontSize: '0.875rem' }}
             >
-              {isHe ? 'טען עוד' : 'Load more'}
+              {isHe ? 'טען עוד' : tr('Load more')}
             </button>
           </div>
         </>

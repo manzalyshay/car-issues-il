@@ -1,4 +1,6 @@
 'use client';
+import { useLocale } from '@/lib/localeContext';
+import type { Tr } from '@/lib/ru/makeTr';
 import { useState, useEffect, useRef } from 'react';
 import type { Recall } from '@/app/api/recalls/route';
 import { ilRecallYears, usRecallYears } from '@/lib/recallYears';
@@ -21,6 +23,7 @@ function barColor(count: number) {
 }
 
 export default function RecallsBarChart({ makeEn, modelEn, years, isEn }: Props) {
+  const { tr, locale } = useLocale();
   const [recalls, setRecalls] = useState<Recall[]>([]);
   const [loading, setLoading] = useState(true);
   const [hoveredYear, setHoveredYear] = useState<number | null>(null);
@@ -40,7 +43,7 @@ export default function RecallsBarChart({ makeEn, modelEn, years, isEn }: Props)
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    const params = new URLSearchParams({ make: makeEn, model: modelEn, locale: isEn ? 'en' : 'he' });
+    const params = new URLSearchParams({ make: makeEn, model: modelEn, locale });
     // Israeli notices (data.gov.il) next to the US ones, on both sites
     params.set('il', '1');
     if (years?.length) params.set('years', years.join(','));
@@ -59,9 +62,9 @@ export default function RecallsBarChart({ makeEn, modelEn, years, isEn }: Props)
   if (loading) {
     return (
       <div ref={containerRef} style={{ overflow: 'hidden', borderRadius: 16, border: '1px solid #e4e9f2', background: '#fff', width: '100%', height: '100%' }}>
-        {header(isEn)}
+        {header(tr, isEn)}
         <div style={{ textAlign: 'center', color: '#5b6a86', fontSize: '0.875rem', padding: '32px 20px' }}>
-          {isEn ? 'Loading recall data...' : 'טוען נתוני ריקולים...'}
+          {isEn ? tr('Loading recall data...') : 'טוען נתוני ריקולים...'}
         </div>
       </div>
     );
@@ -125,7 +128,7 @@ export default function RecallsBarChart({ makeEn, modelEn, years, isEn }: Props)
 
   return (
     <div ref={containerRef} style={{ overflow: 'hidden', borderRadius: 16, border: '1px solid #e4e9f2', background: '#fff', width: '100%', height: '100%' }}>
-      {header(isEn, hasIl)}
+      {header(tr, isEn, hasIl)}
 
       <div style={{ padding: '16px 20px 12px' }}>
         <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', display: 'block', overflow: 'visible', direction: 'ltr' }}>
@@ -234,16 +237,16 @@ export default function RecallsBarChart({ makeEn, modelEn, years, isEn }: Props)
                   {hasIl ? (
                     <>
                       <text x={ttX + ttW / 2} y={ttY + 33} textAnchor="middle" fontSize={11} fill="#93c5fd" fontWeight={700} fontFamily="system-ui,sans-serif">
-                        {`${isEn ? 'Israel' : 'ישראל'}: ${ilByYear.get(hoveredYear) ?? 0}`}
+                        {`${isEn ? tr('Israel') : 'ישראל'}: ${ilByYear.get(hoveredYear) ?? 0}`}
                       </text>
                       <text x={ttX + ttW / 2} y={ttY + 50} textAnchor="middle" fontSize={11} fill="#fdba74" fontWeight={700} fontFamily="system-ui,sans-serif">
-                        {`${isEn ? 'US' : 'ארה״ב'}: ${usByYear.get(hoveredYear) ?? 0}`}
+                        {`${isEn ? tr('US') : 'ארה״ב'}: ${usByYear.get(hoveredYear) ?? 0}`}
                       </text>
                     </>
                   ) : (
                     <text x={ttX + ttW / 2} y={ttY + 33} textAnchor="middle"
                       fontSize={11} fill={barColor(count)} fontWeight={700} fontFamily="system-ui,sans-serif">
-                      {count} {isEn ? (count === 1 ? 'recall' : 'recalls') : count === 1 ? 'ריקול' : 'ריקולים'}
+                      {isEn ? tr`${count} recall${count === 1 ? '' : 's'}` : `${count} ${count === 1 ? 'ריקול' : 'ריקולים'}`}
                     </text>
                   )}
                 </g>
@@ -255,10 +258,10 @@ export default function RecallsBarChart({ makeEn, modelEn, years, isEn }: Props)
         {/* Legend */}
         <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 10, fontSize: 11.5, color: '#5b6a86' }}>
           {(hasIl ? [
-            { color: IL_COLOR, label: isEn ? 'Israel (Ministry of Transport)' : 'ישראל (משרד התחבורה)' },
-            { color: US_COLOR, label: isEn ? 'US (NHTSA)' : 'ארה״ב (NHTSA)' },
+            { color: IL_COLOR, label: isEn ? tr('Israel (Ministry of Transport)') : 'ישראל (משרד התחבורה)' },
+            { color: US_COLOR, label: isEn ? tr('US (NHTSA)') : 'ארה״ב (NHTSA)' },
           ] : [
-            { color: '#f59e0b', label: isEn ? '1–2 recalls' : '1–2 ריקולים' },
+            { color: '#f59e0b', label: isEn ? tr('1–2 recalls') : '1–2 ריקולים' },
             { color: '#f97316', label: isEn ? '3–4' : '3–4' },
             { color: '#dc2626', label: isEn ? '5+' : '5+' },
           ]).map(({ color, label }) => (
@@ -277,15 +280,15 @@ export default function RecallsBarChart({ makeEn, modelEn, years, isEn }: Props)
         }}>
           {isEn
             ? (hasIl || ilTotal > 0
-              ? `${ilTotal} Israeli and ${usTotal} US recalls · most in ${worstYear} (${countByYear.get(worstYear)})`
-              : `${totalRecalls} total recall${totalRecalls !== 1 ? 's' : ''} · most in ${worstYear} (${countByYear.get(worstYear)})`)
+              ? tr`${ilTotal} Israeli and ${usTotal} US recalls · most in ${worstYear} (${countByYear.get(worstYear)})`
+              : tr`${totalRecalls} total recall${totalRecalls !== 1 ? 's' : ''} · most in ${worstYear} (${countByYear.get(worstYear)})`)
             : hasIl || ilTotal > 0
               ? `${ilTotal} קריאות שירות בישראל ו-${usTotal} בארה״ב · שנת הדגם עם הכי הרבה: ${worstYear} (${countByYear.get(worstYear)})`
               : `סה"כ ${totalRecalls === 1 ? 'ריקול אחד' : `${totalRecalls} ריקולים`} · שנה עם הכי הרבה: ${worstYear} (${countByYear.get(worstYear)})`}
           {isEn && hasIl && (
             <div style={{ marginTop: 6, fontSize: 11.5, color: '#5b6a86', lineHeight: 1.5 }}>
-              An Israeli notice counts in every model year of its production window, so one notice can appear in several years.
-              {ilUnplaced > 0 ? ` ${ilUnplaced === 1 ? 'One notice' : `${ilUnplaced} notices`} with a wide or unknown production window ${ilUnplaced === 1 ? 'is' : 'are'} not shown in the chart.` : ''}
+              {tr('An Israeli notice counts in every model year of its production window, so one notice can appear in several years.')}
+              {ilUnplaced > 0 ? (ilUnplaced === 1 ? tr(' One notice with a wide or unknown production window is not shown in the chart.') : tr` ${ilUnplaced} notices with a wide or unknown production window are not shown in the chart.`) : ''}
             </div>
           )}
           {!isEn && hasIl && (
@@ -300,7 +303,7 @@ export default function RecallsBarChart({ makeEn, modelEn, years, isEn }: Props)
   );
 }
 
-function header(isEn: boolean, withIl = false) {
+function header(tr: Tr, isEn: boolean, withIl = false) {
   return (
     <div style={{
       padding: '16px 18px',
@@ -308,9 +311,9 @@ function header(isEn: boolean, withIl = false) {
       borderBottom: '1px solid #eef2f9',
     }}>
       <span style={{ fontSize: 15, fontWeight: 700, color: '#0d1b2f' }}>
-        {isEn ? 'Recalls by Model Year' : 'ריקולים לפי שנת דגם'}
+        {isEn ? tr('Recalls by Model Year') : 'ריקולים לפי שנת דגם'}
       </span>
-      <span style={{ fontSize: 12, color: '#5b6a86' }}>{withIl ? (isEn ? 'Israel & US' : 'ישראל וארה״ב') : (isEn ? 'US' : 'ארה״ב')}</span>
+      <span style={{ fontSize: 12, color: '#5b6a86' }}>{withIl ? (isEn ? tr('Israel & US') : 'ישראל וארה״ב') : (isEn ? tr('US') : 'ארה״ב')}</span>
     </div>
   );
 }

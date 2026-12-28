@@ -1,8 +1,8 @@
 /**
  * The home page for all three languages: carissues.co.il (he), carissues.net (en) and
  * carissues.co.il/ru (ru). src/app/page.tsx and src/app/ru/page.tsx both render this.
- * The Russian page gets only what exists in Russian: the plate search, the stats and the
- * Russian comparison pages (no news, model cards, reviews or ticker).
+ * The Russian page gets the same sections: the "En" fields carry Russian text there, and news
+ * and Hebrew recall notices appear once translated (see lib/textTranslations.ts).
  */
 import { newsPath } from '@/lib/newsSlug';
 import { getAllMakes } from '@/lib/carsDb';
@@ -16,13 +16,14 @@ import HomeClient from '@/components/HomeClient';
 import EnglishVersionBanner from '@/components/EnglishVersionBanner';
 import { resolvePairs } from '@/lib/comparePairs';
 import { TOP_COMPARE_PAIRS } from '@/data/top-compare-pairs';
-import { RU_COMPARE_PAIRS } from '@/data/ru-compare-pairs';
 import { getValidatedRepairReports } from '@/lib/repairReports';
 import { getHomeIssues } from '@/lib/homeIssues';
 import { getImagesForCar } from '@/lib/carImages';
 import { sizedImageUrl } from '@/lib/imageSizing';
 import type { Locale } from '@/lib/i18n';
 import { getUsdRate } from '@/lib/usdRate';
+import { trFor } from '@/lib/tr';
+import { getTranslations, writtenIn } from '@/lib/textTranslations';
 
 const HERO_MIN_IMAGES = 3;
 const HERO_REAR_TITLE = /\b(?:rear|back|heck)\b/i;
@@ -123,7 +124,17 @@ async function getRecentReviews(limit = 3, locale?: string) {
     `SELECT * FROM reviews ${where} ORDER BY created_at DESC LIMIT ?`, limit,
   );
 
-  return rows.map((r) => ({
+  if (locale === 'ru') {
+    // Russian page: title_en/body_en carry the Russian text (English until it is translated).
+    const ru = await getTranslations('ru', rows.flatMap((r) => [r.title, r.body]));
+    for (const r of rows) {
+      const own = writtenIn(`${r.title} ${r.body}`) === 'ru';
+      const body = own ? r.body : ru.get(r.body);
+      if (body) { r.body_en = body; r.title_en = own ? r.title : (ru.get(r.title) ?? ''); }
+    }
+  }
+
+  return rows.filter((r) => locale !== 'ru' || r.body_en).map((r) => ({
     ...r,
     href: vehiclePath(r.make_slug, r.model_slug),
     ...(lookup.get(`${r.make_slug}/${r.model_slug}`) ?? { makeHe: r.make_slug, modelHe: r.model_slug, makeEn: r.make_slug, modelEn: r.model_slug, logoUrl: '' }),
@@ -151,7 +162,8 @@ const REPAIR_KEY_EN: Record<string, string> = {
   service_15k: '15,000 km service',
 };
 
-async function getTickerItems(): Promise<TickerItem[]> {
+async function getTickerItems(locale: Locale): Promise<TickerItem[]> {
+  const tr = trFor(locale);
   const usdRate = await getUsdRate();
   const makes = await getAllMakes().catch(() => []);
   const lookup = new Map<string, { makeHe: string; modelHe: string; makeEn: string; modelEn: string }>();
@@ -164,10 +176,12 @@ async function getTickerItems(): Promise<TickerItem[]> {
       'SELECT make_slug, model_slug, year, rating FROM reviews ORDER BY created_at DESC LIMIT 6',
     ).catch(() => []),
     getValidatedRepairReports(20).catch(() => []),
-    dbAll<{ make: string; model: string; component_he: string }>(
-      "SELECT make, model, component_he FROM recalls_cache WHERE component_he IS NOT NULL AND component_he NOT LIKE '%:%' AND make NOT LIKE 'moto-%' ORDER BY ROWID DESC LIMIT 4",
+    dbAll<{ make: string; model: string; component_he: string; component_en: string | null }>(
+      "SELECT make, model, component_he, component_en FROM recalls_cache WHERE component_he IS NOT NULL AND component_he NOT LIKE '%:%' AND make NOT LIKE 'moto-%' ORDER BY ROWID DESC LIMIT 4",
     ).catch(() => []),
   ]);
+
+  const ruComponents = locale === 'ru' ? await getTranslations('ru', recalls.map((r) => r.component_en)) : null;
 
   const items: TickerItem[] = [];
 
@@ -187,11 +201,11 @@ async function getTickerItems(): Promise<TickerItem[]> {
     const info = lookup.get(`${r.make_slug}/${r.model_slug}`);
     if (!info) continue;
     const costHe = `₪${r.cost_ils.toLocaleString()}`;
-    const costEn = `$${Math.round(r.cost_ils / usdRate).toLocaleString()}`;
+    const costEn = locale === 'ru' ? costHe : `$${Math.round(r.cost_ils / usdRate).toLocaleString()}`;
     items.push({
       code: 'תיקון', codeEn: 'REPAIR', isRecall: false,
       textHe: `${info.makeHe} ${info.modelHe} · ${r.repair_name_he} ${costHe}`,
-      textEn: `${info.makeEn} ${info.modelEn} · ${REPAIR_KEY_EN[r.repair_key] ?? 'Repair'} ${costEn}`,
+      textEn: `${info.makeEn} ${info.modelEn} · ${tr(REPAIR_KEY_EN[r.repair_key] ?? 'Repair')} ${costEn}`,
       color: '#6fd9a0',
     });
   }
@@ -206,7 +220,9 @@ async function getTickerItems(): Promise<TickerItem[]> {
     items.push({
       code: 'ריקול', codeEn: 'RECALL', isRecall: true,
       textHe: `ריקול · ${makeHe} ${modelHe} · ${component}`,
-      textEn: `Recall · ${makeEn} ${modelEn} · ${component}`,
+      textEn: ruComponents
+        ? [`${tr('Recall')} · ${makeEn} ${modelEn}`, ruComponents.get(r.component_en ?? '')].filter(Boolean).join(' · ')
+        : `Recall · ${makeEn} ${modelEn} · ${component}`,
       color: '#ff9b8d',
     });
   }
@@ -222,16 +238,16 @@ async function getTickerItems(): Promise<TickerItem[]> {
 }
 
 export default async function HomePage({ locale }: { locale: Locale }) {
-  if (locale === 'ru') return <RuHome />;
+  const he = locale === 'he';
   const [allMakes, topRanked, recentReviews, tickerItems, news, reviewTotal, recallTotal, homeIssues] = await Promise.all([
     getAllMakes().catch(() => []),
     getTopRanked(3).catch(() => []),
     getRecentReviews(3, locale).catch(() => []),
-    getTickerItems().catch(() => []),
+    getTickerItems(locale).catch(() => []),
     getLatestNews(4, 0, locale).catch(() => []),
     dbFirst<{ count: number }>('SELECT COUNT(*) AS count FROM reviews').then(r => r?.count ?? 0).catch(() => 0),
     countRecalls(),
-    getHomeIssues(locale === 'en' ? 'en' : 'he').catch(() => []),
+    getHomeIssues(locale).catch(() => []),
   ]);
 
   // Client component props get serialized into the page HTML - strip the other
@@ -249,27 +265,27 @@ export default async function HomePage({ locale }: { locale: Locale }) {
   // allMakes/models carry Hebrew names + other Hebrew-only fields (country, trims)
   // that HomeClient never renders on the English site but that still get
   // serialized into the page HTML as client component props - strip them for EN.
-  const makesForClient = locale === 'en'
+  const makesForClient = !he
     ? allMakes.map((m) => ({ ...m, nameHe: '', country: '', models: m.models.map((mm) => ({ ...mm, nameHe: '', trims: undefined, activeVehiclesIl: undefined, activeVehiclesIlAsOf: undefined })) }))
     : allMakes;
 
   const topPairs = resolvePairs(allMakes, TOP_COMPARE_PAIRS).slice(0, 6).map((p) => ({
     href: p.path,
-    aHe: locale === 'en' ? '' : `${p.a.make.nameHe} ${p.a.model.nameHe}`, aEn: `${p.a.make.nameEn} ${p.a.model.nameEn}`,
-    bHe: locale === 'en' ? '' : `${p.b.make.nameHe} ${p.b.model.nameHe}`, bEn: `${p.b.make.nameEn} ${p.b.model.nameEn}`,
+    aHe: !he ? '' : `${p.a.make.nameHe} ${p.a.model.nameHe}`, aEn: `${p.a.make.nameEn} ${p.a.model.nameEn}`,
+    bHe: !he ? '' : `${p.b.make.nameHe} ${p.b.model.nameHe}`, bEn: `${p.b.make.nameEn} ${p.b.model.nameEn}`,
   }));
 
   // Same RSC-payload-leak concern as news/makes above - these all carry raw
   // Hebrew fields (makeHe/modelHe/textHe/title/body) regardless of locale.
-  const topRankedForClient = locale === 'en'
+  const topRankedForClient = !he
     ? topRanked.map((c) => ({ ...c, makeHe: '', modelHe: '' }))
     : topRanked;
-  const recentReviewsForClient = locale === 'en'
-    // Motorcycle pages are Hebrew-only
-    ? recentReviews.filter((r) => !isMotoKey(r.make_slug)).map((r) => ({ ...r, makeHe: '', modelHe: '', title: r.title_en ?? '', body: r.body_en ?? '', author: 'Anonymous', sub_model: undefined }))
+  const recentReviewsForClient = !he
+    // The English site has no motorcycle pages
+    ? recentReviews.filter((r) => locale === 'ru' || !isMotoKey(r.make_slug)).map((r) => ({ ...r, makeHe: '', modelHe: '', title: r.title_en ?? '', body: r.body_en ?? '', author: 'Anonymous', sub_model: undefined }))
     : recentReviews;
-  const tickerItemsForClient = locale === 'en'
-    ? tickerItems.map((t) => ({ ...t, code: t.codeEn, textHe: '' }))
+  const tickerItemsForClient = !he
+    ? tickerItems.map((t) => ({ ...t, code: trFor(locale)(t.codeEn), textHe: '' }))
     : tickerItems;
 
   return (
@@ -296,17 +312,3 @@ export default async function HomePage({ locale }: { locale: Locale }) {
 const countRecalls = () => dbFirst<{ count: number }>(
   'SELECT (SELECT COUNT(*) FROM recalls_cache) + (SELECT COUNT(*) FROM recalls_il) AS count',
 ).then(r => r?.count ?? 0).catch(() => 0);
-
-/** Russian home data: makes (Latin names only), recall count and the Russian comparison pages. */
-async function RuHome() {
-  const [allMakes, recallTotal] = await Promise.all([getAllMakes().catch(() => []), countRecalls()]);
-  const makesForClient = allMakes.map((m) => ({ ...m, nameHe: '', country: '', models: m.models.map((mm) => ({ ...mm, nameHe: '', trims: undefined, activeVehiclesIl: undefined, activeVehiclesIlAsOf: undefined })) }));
-  const topPairs = resolvePairs(allMakes, RU_COMPARE_PAIRS).map((p) => ({
-    href: `/ru${p.path}`, aHe: '', bHe: '',
-    aEn: `${p.a.make.nameEn} ${p.a.model.nameEn}`, bEn: `${p.b.make.nameEn} ${p.b.model.nameEn}`,
-  }));
-  return (
-    // eslint-disable-next-line react-hooks/purity -- server render time (see HomePage above)
-    <HomeClient allMakes={makesForClient} topRanked={[]} recentReviews={[]} tickerItems={[]} initialNews={[]} topPairs={topPairs} reviewTotal={0} recallTotal={recallTotal} renderedAt={Date.now()} />
-  );
-}

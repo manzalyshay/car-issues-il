@@ -1,4 +1,5 @@
 'use client';
+import { useLocale } from '@/lib/localeContext';
 import { useState } from 'react';
 import { appliesToYear, type YearSpan } from '@/lib/issueYears';
 
@@ -20,9 +21,10 @@ export default function KnownIssuesList({ items, years, fixedYear, isEn }: {
   fixedYear?: number;
   isEn: boolean;
 }) {
+  const { tr } = useLocale();
   const [picked, setPicked] = useState<number | null>(null);
   const year = fixedYear ?? picked;
-  const fmt = (n: number) => n.toLocaleString(isEn ? 'en-US' : 'he-IL');
+  const fmt = (n: number) => n.toLocaleString(isEn ? tr('en-US') : 'he-IL');
   const dated = year == null ? items : items.filter((i) => appliesToYear(i.years, year));
   const undated = year == null ? [] : items.filter((i) => !i.years);
   const showButtons = fixedYear == null && years.length > 1 && items.some((i) => i.years);
@@ -34,9 +36,9 @@ export default function KnownIssuesList({ items, years, fixedYear, isEn }: {
           <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>{i.label}</div>
           <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
             {i.reportCount != null && i.reportCount > 0 && (
-              <>{isEn ? `${fmt(i.reportCount)} complaints · ` : `${fmt(i.reportCount)} תלונות · `}</>
+              <>{isEn ? tr`${fmt(i.reportCount)} complaints · ` : `${fmt(i.reportCount)} תלונות · `}</>
             )}
-            {isEn ? 'Source: ' : 'מקור: '}
+            {isEn ? tr('Source: ') : 'מקור: '}
             {i.sourceUrl ? (
               <a href={i.sourceUrl} target="_blank" rel="noopener nofollow" style={{ color: 'var(--accent)' }}>
                 <bdi>{i.sourceLabel}</bdi>
@@ -51,7 +53,7 @@ export default function KnownIssuesList({ items, years, fixedYear, isEn }: {
   return (
     <>
       {showButtons && (
-        <div role="group" aria-label={isEn ? 'Filter faults by model year' : 'סינון תקלות לפי שנת דגם'}
+        <div role="group" aria-label={isEn ? tr('Filter faults by model year') : 'סינון תקלות לפי שנת דגם'}
           style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
           {[null, ...years].map((y) => (
             <button key={y ?? 'all'} type="button" aria-pressed={picked === y} onClick={() => setPicked(y)}
@@ -60,7 +62,7 @@ export default function KnownIssuesList({ items, years, fixedYear, isEn }: {
                 background: picked === y ? 'var(--accent)' : 'var(--surface)', color: picked === y ? '#fff' : 'var(--text)',
                 border: `1px solid ${picked === y ? 'var(--accent)' : 'var(--border-strong)'}`,
               }}>
-              {y ?? (isEn ? 'All years' : 'כל השנים')}
+              {y ?? (isEn ? tr('All years') : 'כל השנים')}
             </button>
           ))}
         </div>
@@ -68,13 +70,13 @@ export default function KnownIssuesList({ items, years, fixedYear, isEn }: {
       <div aria-live="polite">
         {dated.length > 0 ? list(dated) : (
           <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-            {isEn ? `We have no documented faults for model year ${year}.` : `אין אצלנו תקלות מתועדות לשנת ${year}.`}
+            {isEn ? tr`We have no documented faults for model year ${year}.` : `אין אצלנו תקלות מתועדות לשנת ${year}.`}
           </p>
         )}
         {undated.length > 0 && (
           <>
             <h3 style={{ margin: '16px 0 8px', fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-muted)' }}>
-              {isEn ? 'The source does not say which years' : 'המקור לא מציין לאילו שנים'}
+              {isEn ? tr('The source does not say which years') : 'המקור לא מציין לאילו שנים'}
             </h3>
             {list(undated)}
           </>

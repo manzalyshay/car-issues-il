@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import type { ArticleFinding } from '@/lib/modelSynthesis';
 import type { Recall } from '@/app/api/recalls/route';
 import { useLocale } from '@/lib/localeContext';
@@ -32,7 +32,7 @@ const pageBtn: React.CSSProperties = {
 };
 
 export default function RecallsSection({ makeEn, modelEn, year, years, initialRecalls, intro, articleFindings, hideDiagram }: Props) {
-  const { t, locale } = useLocale();
+  const { tr, t, locale } = useLocale();
   const rc = t.recalls;
   const isHe = locale === 'he';
 
@@ -69,7 +69,7 @@ export default function RecallsSection({ makeEn, modelEn, year, years, initialRe
       try { list = await load(locale); } catch { /* fall through to English */ }
       // The Hebrew path depends on translation; if it fails or returns no US rows,
       // add the English US list (same source the recalls chart uses).
-      if (locale !== 'en' && !list.some(r => r.source !== 'il')) {
+      if (locale === 'he' && !list.some(r => r.source !== 'il')) {
         try {
           const en = await load('en');
           list = [...list, ...en.map(r => ({ ...r, source: 'us' as const }))];
@@ -136,7 +136,7 @@ export default function RecallsSection({ makeEn, modelEn, year, years, initialRe
           <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
             {isHe
               ? `${ilCount} ${ilCount === 1 ? 'ישראלי' : 'ישראליים'}, ${usCount} ${usCount === 1 ? 'אמריקאי' : 'אמריקאים'}`
-              : `${ilCount} Israeli, ${usCount} US`}
+              : tr`${ilCount} Israeli, ${usCount} US`}
           </span>
         )}
         {!loading && recalls.length > 0 && (
@@ -146,7 +146,7 @@ export default function RecallsSection({ makeEn, modelEn, year, years, initialRe
             rel="noopener noreferrer"
             style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textDecoration: 'none', border: '1px solid var(--border)', borderRadius: 6, padding: '2px 8px', whiteSpace: 'nowrap', flexShrink: 0, marginInlineStart: 'auto' }}
           >
-            {isHe ? '‹/› הטמע' : '‹/› Embed'}
+            {isHe ? '‹/› הטמע' : tr('‹/› Embed')}
           </a>
         )}
       </div>
@@ -189,7 +189,7 @@ export default function RecallsSection({ makeEn, modelEn, year, years, initialRe
               : rc.noneFound}
           </p>
           <p style={{ margin: '8px 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-            {isHe ? 'אין ריקולים רשומים לרכב זה.' : 'No recalls on record for this vehicle.'}
+            {isHe ? 'אין ריקולים רשומים לרכב זה.' : tr('No recalls on record for this vehicle.')}
           </p>
         </div>
       )}
@@ -198,9 +198,9 @@ export default function RecallsSection({ makeEn, modelEn, year, years, initialRe
       {!loading && ilCount > 0 && usCount > 0 && (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
           {([
-            ['all', isHe ? `הכול (${recalls.length})` : `All (${recalls.length})`],
-            ['il', isHe ? `בישראל (${ilCount})` : `Israel (${ilCount})`],
-            ['us', isHe ? `בחו״ל (${usCount})` : `Abroad (${usCount})`],
+            ['all', isHe ? `הכול (${recalls.length})` : tr`All (${recalls.length})`],
+            ['il', isHe ? `בישראל (${ilCount})` : tr`Israel (${ilCount})`],
+            ['us', isHe ? `בחו״ל (${usCount})` : tr`Abroad (${usCount})`],
           ] as const).map(([key, label]) => (
             <button
               key={key}
@@ -223,7 +223,7 @@ export default function RecallsSection({ makeEn, modelEn, year, years, initialRe
       {articleFindings && articleFindings.length > 0 && filterSource === 'all' && (
         <div style={{ margin: '0 0 20px', padding: '12px 16px', border: '1px solid var(--border)', borderRadius: 12, background: 'var(--bg-muted)' }}>
           <h3 style={{ margin: '0 0 8px', fontSize: '0.9rem', fontWeight: 800 }}>
-            {isHe ? 'חולשות שעלו במבחני דרכים' : 'Weaknesses found in road tests'}
+            {isHe ? 'חולשות שעלו במבחני דרכים' : tr('Weaknesses found in road tests')}
           </h3>
           <ul style={{ margin: 0, paddingInlineStart: 18, display: 'flex', flexDirection: 'column', gap: 6, fontSize: '0.875rem', lineHeight: 1.6 }}>
             {articleFindings.map((f) => (
@@ -249,7 +249,7 @@ export default function RecallsSection({ makeEn, modelEn, year, years, initialRe
               background: 'rgba(220,38,38,0.04)', border: '1px solid rgba(220,38,38,0.12)',
             }}>
               <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#dc2626', textTransform: 'uppercase', letterSpacing: '.05em', alignSelf: 'center', marginInlineEnd: 4 }}>
-                {isHe ? 'מרוכזים ב:' : 'Top areas:'}
+                {isHe ? 'מרוכזים ב:' : tr('Top areas:')}
               </span>
               {componentCounts.map(([zone, cnt]) => (
                 <span key={zone} style={{
@@ -345,10 +345,10 @@ export default function RecallsSection({ makeEn, modelEn, year, years, initialRe
                           background: 'rgba(37,99,235,0.08)', color: '#1d4ed8',
                           padding: '1px 7px', borderRadius: 4,
                         }}>
-                          {isHe ? 'ישראל' : 'Israel'}
-                          {r.ilRecallYear ? ` · ${isHe ? 'הודעה' : 'notice'} ${r.ilRecallYear}` : ''}
+                          {isHe ? 'ישראל' : tr('Israel')}
+                          {r.ilRecallYear ? ` · ${isHe ? 'הודעה' : tr('notice')} ${r.ilRecallYear}` : ''}
                           {(r.buildBegin || r.buildEnd)
-                            ? ` · ${isHe ? 'ייצור' : 'built'} ${(r.buildBegin ?? '').slice(0, 4)}–${(r.buildEnd ?? '').slice(0, 4)}`
+                            ? ` · ${isHe ? 'ייצור' : tr('built')} ${(r.buildBegin ?? '').slice(0, 4)}–${(r.buildEnd ?? '').slice(0, 4)}`
                             : ''}
                         </span>
                       )}
@@ -358,7 +358,7 @@ export default function RecallsSection({ makeEn, modelEn, year, years, initialRe
                           background: 'var(--bg-muted)', color: 'var(--text-muted)',
                           padding: '1px 7px', borderRadius: 4,
                         }}>
-                          {isHe ? 'ארה״ב' : 'US'}
+                          {isHe ? 'ארה״ב' : tr('US')}
                         </span>
                       )}
                       <span style={{ fontSize: '0.6rem', color: 'var(--text-muted)', fontFamily: 'monospace', opacity: 0.5 }}>
@@ -419,7 +419,7 @@ export default function RecallsSection({ makeEn, modelEn, year, years, initialRe
                     {r.source === 'il' && r.importer && (
                       <div>
                         <div style={{ fontSize: '0.65rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                          {isHe ? 'יבואן' : 'Importer'}
+                          {isHe ? 'יבואן' : tr('Importer')}
                         </div>
                         <p style={{ margin: 0, fontSize: '0.875rem', lineHeight: 1.65 }}>{r.importer}</p>
                       </div>
@@ -432,7 +432,7 @@ export default function RecallsSection({ makeEn, modelEn, year, years, initialRe
                           rel="noopener noreferrer"
                           style={{ fontSize: '0.8125rem', color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}
                         >
-                          {isHe ? 'פרטים נוספים ←' : 'More details ←'}
+                          {isHe ? 'פרטים נוספים ←' : tr('More details ←')}
                         </a>
                       ))
                       : (
@@ -453,13 +453,13 @@ export default function RecallsSection({ makeEn, modelEn, year, years, initialRe
 
           {/* Pages */}
           {pageCount > 1 && (
-            <nav aria-label={isHe ? 'עמודי ריקולים' : 'Recall pages'} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap', marginTop: 16 }}>
+            <nav aria-label={isHe ? 'עמודי ריקולים' : tr('Recall pages')} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap', marginTop: 16 }}>
               <button
                 onClick={() => goToPage(currentPage - 1)}
                 disabled={currentPage === 1}
                 style={{ ...pageBtn, opacity: currentPage === 1 ? 0.4 : 1, cursor: currentPage === 1 ? 'default' : 'pointer' }}
               >
-                {isHe ? 'הקודם' : 'Previous'}
+                {isHe ? 'הקודם' : tr('Previous')}
               </button>
               {Array.from({ length: pageCount }, (_, i) => i + 1).map(n => (
                 <button
@@ -476,12 +476,12 @@ export default function RecallsSection({ makeEn, modelEn, year, years, initialRe
                 disabled={currentPage === pageCount}
                 style={{ ...pageBtn, opacity: currentPage === pageCount ? 0.4 : 1, cursor: currentPage === pageCount ? 'default' : 'pointer' }}
               >
-                {isHe ? 'הבא' : 'Next'}
+                {isHe ? 'הבא' : tr('Next')}
               </button>
               <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginInlineStart: 6 }}>
                 {isHe
                   ? `${(currentPage - 1) * PAGE_SIZE + 1}–${Math.min(currentPage * PAGE_SIZE, filtered.length)} מתוך ${filtered.length}`
-                  : `${(currentPage - 1) * PAGE_SIZE + 1}–${Math.min(currentPage * PAGE_SIZE, filtered.length)} of ${filtered.length}`}
+                  : tr`${(currentPage - 1) * PAGE_SIZE + 1}–${Math.min(currentPage * PAGE_SIZE, filtered.length)} of ${filtered.length}`}
               </span>
             </nav>
           )}

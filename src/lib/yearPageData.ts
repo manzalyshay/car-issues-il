@@ -9,6 +9,8 @@
  */
 import { VERIFIED_PRICE_SQL } from '@/lib/trimSpecsDb';
 import { dbAll } from './db';
+import type { Locale } from './translations';
+import { getRuMap } from './textTranslations';
 import { staticHebrewTitle } from './translateCache';
 
 const MIN_PLAUSIBLE_PRICE_ILS = 20000;
@@ -61,7 +63,7 @@ function trimKey(name: string): string {
 }
 
 export async function getYearPageData(
-  makeSlug: string, modelSlug: string, year: number, locale: 'he' | 'en', latestYear?: number | null,
+  makeSlug: string, modelSlug: string, year: number, locale: Locale, latestYear?: number | null,
 ): Promise<YearPageData> {
   const [rows, gens] = await Promise.all([
     dbAll<{ model_year: number; name: string; engine_hp: number | null; engine_type: string | null; price_ils: number | null }>(
@@ -109,8 +111,9 @@ export async function getYearPageData(
        GROUP BY title ORDER BY unranked, r, COUNT(*) DESC LIMIT 12`,
       makeSlug, modelSlug, fromYear, start - 1,
     ).catch(() => []);
+    const ru = await getRuMap(() => issues.map((i) => i.title));
     const shown = issues
-      .map((i) => ({ ...i, text: locale === 'he' ? staticHebrewTitle(i.title) : i.title }))
+      .map((i) => ({ ...i, text: locale === 'he' ? staticHebrewTitle(i.title) : (ru?.get(i.title) ?? i.title) }))
       .filter((i): i is typeof i & { text: string } => !!i.text)
       .slice(0, 5);
     if (shown.length) {

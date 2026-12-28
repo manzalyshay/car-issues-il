@@ -1,4 +1,5 @@
-import Link from 'next/link';
+import { getTr } from '@/lib/tr';
+import Link from '@/components/LocaleLink';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { getMakeBySlug, getModelBySlug, getCategoryLabel, getSimilarModels, getAllMakes } from '@/lib/carsDb';
 import { comparePairsForModel } from '@/lib/comparePairs';
@@ -10,7 +11,9 @@ import { getTrimSpecs, getReviewTrimsByYear, getIsraeliTrimHistory } from '@/lib
 import { getImportEstimate, importEstimateText } from '@/lib/importEstimate';
 import EstimatedPrice from '@/components/EstimatedPrice';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
-import { translations } from '@/lib/translations';
+import { uiStrings } from '@/lib/translationsAll';
+import { localHref } from '@/lib/i18n';
+import { getRuMap } from '@/lib/textTranslations';
 import { getModelRepairCosts } from '@/lib/repairCostsDb';
 import StarRating from '@/components/StarRating';
 import MakeLogo from '@/components/MakeLogo';
@@ -53,6 +56,7 @@ interface ViewProps {
 }
 
 export default async function ModelPageView({ makeSlug, modelSlug, initialTab, view = 'model' }: ViewProps) {
+  const tr = await getTr();
   const issuesView = view === 'issues';
   const [locale, make, model] = await Promise.all([
     getHostLocale(),
@@ -66,7 +70,7 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
     const guessedModel = make.models.find(
       (m) => m.slug.replace(/-/g, '') === modelSlug.replace(/-/g, ''),
     );
-    if (guessedModel) permanentRedirect(`/cars/${make.slug}/${guessedModel.slug}${issuesView ? '/issues' : ''}`);
+    if (guessedModel) permanentRedirect(localHref(locale, `/cars/${make.slug}/${guessedModel.slug}${issuesView ? '/issues' : ''}`));
     notFound();
   }
 
@@ -120,7 +124,7 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
     ? allReviews.reduce((s, r) => s + r.rating, 0) / allReviews.length
     : null;
 
-  const isEn = locale === 'en';
+  const isEn = locale !== 'he';
   // Personal-import estimate, only for models with no Israeli list price (shown with "*")
   // A model discontinued in Israel (on_sale_il false) shows its last Israeli price and,
   // if it is still built abroad, a personal-import estimate too.
@@ -135,16 +139,18 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
     ? Math.min(...pricedTrims.filter(t => listPriceYear == null || t.modelYear === listPriceYear || t.modelYear == null).map(t => t.priceIls!))
     : null;
   const importEstimate = hasListPrice ? null : await getImportEstimate(makeSlug, modelSlug).catch(() => null);
-  const importEstimateUi = importEstimate ? importEstimateText(importEstimate, !isEn) : null;
-  const cp = translations[locale].carPage;
+  const importEstimateUi = importEstimate ? importEstimateText(importEstimate, !isEn, tr) : null;
+  const cp = uiStrings(locale).carPage;
+  // Curated notes are written in Hebrew; the Russian page shows them once translated.
+  const statusNote = isEn ? (await getRuMap(() => [curatedModelData?.status_note]))?.get(curatedModelData?.status_note ?? '') : curatedModelData?.status_note;
   const makeName = isEn ? make.nameEn : make.nameHe;
   const modelName = isEn ? model.nameEn : model.nameHe;
   // Client component props are serialized into the page HTML regardless of what's
   // actually rendered - never ship Hebrew-only fields to the English site.
   const makeNameHeForClient = isEn ? '' : make.nameHe;
   const modelNameHeForClient = isEn ? '' : model.nameHe;
-  const safetyHeForClient = isEn ? null : expertReview?.safetyHe;
-  const techComfortHeForClient = isEn ? null : expertReview?.techComfortHe;
+  const safetyHeForClient = locale === 'en' ? null : expertReview?.safetyHe;
+  const techComfortHeForClient = locale === 'en' ? null : expertReview?.techComfortHe;
   // ReviewList already hides Hebrew-only reviews on EN (no bodyEn) and shows the
   // translated text/an anonymized author - but the raw Hebrew title/body/author
   // still rode along in the client payload regardless. Strip it at the source.
@@ -155,7 +161,7 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
         ...r,
         title: r.titleEn ?? '',
         body: r.bodyEn ?? '',
-        authorName: /[֐-׿]/.test(r.authorName) ? 'Anonymous' : r.authorName,
+        authorName: /[֐-׿]/.test(r.authorName) ? tr('Anonymous') : r.authorName,
         subModel: r.subModel && /[֐-׿]/.test(r.subModel) ? undefined : r.subModel,
       }))
     : allReviews;
@@ -166,16 +172,16 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
     : model.years.length === 1 ? `${model.years[0]}` : '';
 
   // Key-fact tiles in the hero.
-  const countryName = translations[locale].carsPage.countryNames[make.country] ?? make.country;
+  const countryName = uiStrings(locale).carsPage.countryNames[make.country] ?? make.country;
   const heroStats: { label: string; note?: string; value: string; ltr?: boolean }[] = [];
   if (model.activeVehiclesIl != null && model.activeVehiclesIl > 0) {
     const asOf = model.activeVehiclesIlAsOf
-      ? new Date(`${model.activeVehiclesIlAsOf}T12:00:00Z`).toLocaleDateString(isEn ? 'en-US' : 'he-IL', { month: 'short', year: 'numeric', timeZone: 'Asia/Jerusalem' })
-      : (isEn ? 'Oct 2026' : 'אוק׳ 2026');
-    heroStats.push({ label: isEn ? 'On the road in Israel' : 'בכביש בישראל', note: `(${asOf})`, value: model.activeVehiclesIl.toLocaleString(isEn ? 'en-US' : 'he-IL') });
+      ? new Date(`${model.activeVehiclesIlAsOf}T12:00:00Z`).toLocaleDateString(isEn ? tr('en-US') : 'he-IL', { month: 'short', year: 'numeric', timeZone: 'Asia/Jerusalem' })
+      : (isEn ? tr('Oct 2026') : 'אוק׳ 2026');
+    heroStats.push({ label: isEn ? tr('On the road in Israel') : 'בכביש בישראל', note: `(${asOf})`, value: model.activeVehiclesIl.toLocaleString(isEn ? tr('en-US') : 'he-IL') });
   }
-  if (yearRange) heroStats.push({ label: isEn ? 'Model years' : 'שנות ייצור', value: yearRange.replace('-', '–'), ltr: true });
-  heroStats.push({ label: isEn ? 'Type · Country' : 'סוג · ארץ ייצור', value: `${getCategoryLabel(model.category, locale)} · ${countryName}` });
+  if (yearRange) heroStats.push({ label: isEn ? tr('Model years') : 'שנות ייצור', value: yearRange.replace('-', '–'), ltr: true });
+  heroStats.push({ label: isEn ? tr('Type · Country') : 'סוג · ארץ ייצור', value: `${getCategoryLabel(model.category, locale)} · ${countryName}` });
 
   // 3D model relevance: year-aware lookup already handles year_from/year_to entries;
   // fall back to name-based check for legacy entries
@@ -195,15 +201,15 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
 
   const issuesSubtitle = [
     ilSummary.total > 0 && (isEn
-      ? `${ilSummary.total} Israeli recall${ilSummary.total === 1 ? '' : 's'}`
+      ? tr`${ilSummary.total} Israeli recall${ilSummary.total === 1 ? '' : 's'}`
       : ilSummary.total === 1 ? 'קריאת שירות אחת בישראל' : `${ilSummary.total} קריאות שירות בישראל`),
     usRecallCount > 0 && (isEn
-      ? `${usRecallCount} US recall${usRecallCount === 1 ? '' : 's'}`
+      ? tr`${usRecallCount} US recall${usRecallCount === 1 ? '' : 's'}`
       : `${usRecallCount === 1 ? 'ריקול אחד' : `${usRecallCount} ריקולים`} בארה״ב`),
   ].filter(Boolean).join(' · ');
   // Summary paragraph of the problems tab: recall counts only, all from official records.
   const recallsIntro = (ilSummary.total > 0 || usRecallCount > 0)
-    ? buildIssuesIntro({ makeName, modelName, il: ilSummary, usRecallCount, cons: [] }, locale)
+    ? buildIssuesIntro({ makeName, modelName, il: ilSummary, usRecallCount, cons: [] }, locale, tr)
     : undefined;
 
   return (
@@ -216,10 +222,10 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
           {/* Info column */}
           <div className="model-hero-info" style={{ flex: '1 1 420px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'clamp(16px,1.6vw,20px)' }}>
             {/* Breadcrumb inside hero */}
-            <nav aria-label={isEn ? 'Breadcrumb' : 'פירורי לחם'} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#aab6d4', flexWrap: 'wrap', direction: isEn ? 'ltr' : 'rtl' }}>
-              <Link href="/" style={{ color: '#aab6d4', textDecoration: 'none' }}>{translations[locale].carsPage.home}</Link>
+            <nav aria-label={isEn ? tr('Breadcrumb') : 'פירורי לחם'} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#aab6d4', flexWrap: 'wrap', direction: isEn ? 'ltr' : 'rtl' }}>
+              <Link href="/" style={{ color: '#aab6d4', textDecoration: 'none' }}>{uiStrings(locale).carsPage.home}</Link>
               <span aria-hidden="true">{isEn ? '›' : '‹'}</span>
-              <Link href="/cars" style={{ color: '#aab6d4', textDecoration: 'none' }}>{translations[locale].carsPage.makes}</Link>
+              <Link href="/cars" style={{ color: '#aab6d4', textDecoration: 'none' }}>{uiStrings(locale).carsPage.makes}</Link>
               <span aria-hidden="true">{isEn ? '›' : '‹'}</span>
               <Link href={`/cars/${make.slug}`} style={{ color: '#aab6d4', textDecoration: 'none' }}>{makeName}</Link>
               <span aria-hidden="true">{isEn ? '›' : '‹'}</span>
@@ -227,7 +233,7 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
                 <>
                   <Link href={`/cars/${make.slug}/${model.slug}`} style={{ color: '#aab6d4', textDecoration: 'none' }}>{modelName}</Link>
                   <span aria-hidden="true">{isEn ? '›' : '‹'}</span>
-                  <span style={{ color: '#fff', whiteSpace: 'nowrap' }}>{isEn ? 'Problems & recalls' : 'תקלות וריקולים'}</span>
+                  <span style={{ color: '#fff', whiteSpace: 'nowrap' }}>{isEn ? tr('Problems & recalls') : 'תקלות וריקולים'}</span>
                 </>
               ) : (
                 <span style={{ color: '#fff', whiteSpace: 'nowrap' }}>{modelName}</span>
@@ -237,11 +243,11 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               <h1 style={{ fontFamily: 'Heebo,sans-serif', fontWeight: 800, fontSize: 'clamp(32px,3.4vw,48px)', lineHeight: 1.08, margin: 0, color: '#fff' }}>
                 {isEn ? `${make.nameEn} ${model.nameEn}` : `${make.nameHe} ${model.nameHe}`}
-                {issuesView && (isEn ? ' - Common Problems & Recalls' : ' - תקלות נפוצות וריקולים')}
+                {issuesView && (isEn ? tr(' - Common Problems & Recalls') : ' - תקלות נפוצות וריקולים')}
               </h1>
               {!issuesView && (
                 <p style={{ margin: 0, fontSize: 'clamp(15px,1.3vw,18px)', color: '#c3cde3' }}>
-                  {isEn ? 'Common problems and owner reviews' : <>בעיות נפוצות וחוות דעת בעלים · <span dir="ltr">{make.nameEn} {model.nameEn}</span></>}
+                  {isEn ? tr('Common problems and owner reviews') : <>בעיות נפוצות וחוות דעת בעלים · <span dir="ltr">{make.nameEn} {model.nameEn}</span></>}
                 </p>
               )}
               {issuesView && issuesSubtitle && <p style={{ margin: 0, fontSize: 15, color: '#c3cde3' }}>{issuesSubtitle}</p>}
@@ -269,46 +275,46 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
                 )}
                 {avgRating !== null && avgRating >= 4 && (
                   <span style={{ fontSize: 12, fontWeight: 700, color: '#0d1b2f', background: '#3ddc84', padding: '4px 11px', borderRadius: 999 }}>
-                    {isEn ? 'Recommended' : 'מומלץ'}
+                    {isEn ? tr('Recommended') : 'מומלץ'}
                   </span>
                 )}
                 {allReviews.length > 0 && (
                   <span style={{ fontSize: 14, color: '#aab6d4' }}>
-                    {allReviews.length} {isEn ? 'owner reviews' : 'ביקורות בעלים'}
+                    {isEn ? tr`${allReviews.length} owner reviews` : `${allReviews.length} ביקורות בעלים`}
                   </span>
                 )}
               </div>
             )}
 
             {model.activeVehiclesIl === 0 && curatedModelData?.on_sale_il !== false && !hasListPrice && (
-              <div style={{ fontSize: 14, color: '#f0a050' }}>{isEn ? 'Not currently sold in Israel' : 'לא משווק כיום בישראל'}</div>
+              <div style={{ fontSize: 14, color: '#f0a050' }}>{isEn ? tr('Not currently sold in Israel') : 'לא משווק כיום בישראל'}</div>
             )}
-            {!isEn && curatedModelData?.on_sale_il === false && curatedModelData.status_note && (
-              <div style={{ fontSize: 14, color: '#f0a050', fontWeight: 700 }}>{curatedModelData.status_note}</div>
+            {locale !== 'en' && curatedModelData?.on_sale_il === false && statusNote && (
+              <div style={{ fontSize: 14, color: '#f0a050', fontWeight: 700 }}>{statusNote}</div>
             )}
-            {!isEn && typeof curatedModelData?.on_sale_il === 'boolean' && typeof curatedModelData.price_from_ils === 'number' && (
-              <div style={{ fontSize: 14, color: '#aab6d4' }} title={curatedModelData.price_note ?? undefined}>
-                {curatedModelData.on_sale_il ? 'החל מ-' : 'מחיר אחרון בישראל: '}
+            {locale !== 'en' && typeof curatedModelData?.on_sale_il === 'boolean' && typeof curatedModelData.price_from_ils === 'number' && (
+              <div style={{ fontSize: 14, color: '#aab6d4' }} title={isEn ? undefined : curatedModelData.price_note ?? undefined}>
+                {curatedModelData.on_sale_il ? (isEn ? tr('From ') : 'החל מ-') : (isEn ? tr('Last price in Israel: ') : 'מחיר אחרון בישראל: ')}
                 <span style={{ color: '#fff', fontWeight: 700 }}>
-                  {`${curatedModelData.price_from_ils.toLocaleString('he-IL')} ₪`}
+                  {`${curatedModelData.price_from_ils.toLocaleString(isEn ? tr('en-US') : 'he-IL')} ₪`}
                 </span>
                 {typeof curatedModelData.price_year === 'number' && (
-                  <span style={{ fontSize: 11, opacity: 0.7 }}>{` (מחירון ${curatedModelData.price_year})`}</span>
+                  <span style={{ fontSize: 11, opacity: 0.7 }}>{isEn ? tr` (${curatedModelData.price_year} price list)` : ` (מחירון ${curatedModelData.price_year})`}</span>
                 )}
               </div>
             )}
 
-            {!isEn && listPriceFrom !== null && (
+            {locale !== 'en' && listPriceFrom !== null && (
               <div style={{ fontSize: 14, color: '#aab6d4' }}>
-                {'החל מ-'}
-                <span style={{ color: '#fff', fontWeight: 700 }}>{`${listPriceFrom.toLocaleString('he-IL')} ₪`}</span>
-                {listPriceYear !== null && <span style={{ fontSize: 11, opacity: 0.7 }}>{` (מחירון ${listPriceYear})`}</span>}
+                {isEn ? tr('From ') : 'החל מ-'}
+                <span style={{ color: '#fff', fontWeight: 700 }}>{`${listPriceFrom.toLocaleString(isEn ? tr('en-US') : 'he-IL')} ₪`}</span>
+                {listPriceYear !== null && <span style={{ fontSize: 11, opacity: 0.7 }}>{isEn ? tr` (${listPriceYear} price list)` : ` (מחירון ${listPriceYear})`}</span>}
               </div>
             )}
 
             {importEstimateUi && (
               <div style={{ fontSize: 14, color: '#aab6d4' }}>
-                {isEn ? 'Estimated personal import: ' : 'הערכה ליבוא אישי: '}
+                {isEn ? tr('Estimated personal import: ') : 'הערכה ליבוא אישי: '}
                 <EstimatedPrice label={importEstimateUi.label} title={importEstimateUi.title} lines={importEstimateUi.lines}
                   source={importEstimateUi.source} style={{ color: '#fff', fontWeight: 700 }} />
               </div>
@@ -327,8 +333,8 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
                 style={{ height: 48, padding: '0 18px', border: '1px solid #3a4c78', borderRadius: 12, background: 'transparent', color: '#fff', fontWeight: 700, fontSize: 15, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', boxSizing: 'border-box' }}
               >
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 3h5v5M21 3l-7 7M8 21H3v-5M3 21l7-7" /></svg>
-                <span className="hero-compare-short">{isEn ? 'Compare' : 'השוואה'}</span>
-                <span className="hero-compare-long">{isEn ? 'Compare with another model' : 'השוואה לדגם אחר'}</span>
+                <span className="hero-compare-short">{isEn ? tr('Compare') : 'השוואה'}</span>
+                <span className="hero-compare-long">{isEn ? tr('Compare with another model') : 'השוואה לדגם אחר'}</span>
               </Link>
               <SharePopup title={`${makeName} ${modelName}: ${cp.shareTitle}`} url={`${getBaseUrl(locale)}/cars/${make.slug}/${model.slug}`} dark iconOnly />
             </div>
@@ -367,11 +373,11 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
               '@context': 'https://schema.org',
               '@type': 'BreadcrumbList',
               itemListElement: [
-                { '@type': 'ListItem', position: 1, name: isEn ? 'Home' : 'בית', item: getBaseUrl(locale) },
-                { '@type': 'ListItem', position: 2, name: isEn ? 'Makes' : 'יצרנים', item: `${getBaseUrl(locale)}/cars` },
+                { '@type': 'ListItem', position: 1, name: isEn ? tr('Home') : 'בית', item: getBaseUrl(locale) },
+                { '@type': 'ListItem', position: 2, name: isEn ? tr('Makes') : 'יצרנים', item: `${getBaseUrl(locale)}/cars` },
                 { '@type': 'ListItem', position: 3, name: makeName, item: `${getBaseUrl(locale)}/cars/${make.slug}` },
                 { '@type': 'ListItem', position: 4, name: modelName, item: `${getBaseUrl(locale)}/cars/${make.slug}/${model.slug}` },
-                { '@type': 'ListItem', position: 5, name: isEn ? 'Problems & recalls' : 'תקלות וריקולים', item: `${getBaseUrl(locale)}/cars/${make.slug}/${model.slug}/issues` },
+                { '@type': 'ListItem', position: 5, name: isEn ? tr('Problems & recalls') : 'תקלות וריקולים', item: `${getBaseUrl(locale)}/cars/${make.slug}/${model.slug}/issues` },
               ],
             }),
           }}
@@ -415,13 +421,13 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
           const chip: React.CSSProperties = { padding: '5px 11px', borderRadius: 20, fontSize: '0.8rem', color: 'var(--accent)', textDecoration: 'none', border: '1px solid var(--accent)', whiteSpace: 'nowrap' };
           const label: React.CSSProperties = { fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)', marginInlineEnd: 4 };
           return (
-            <nav aria-label={isEn ? 'Quick links' : 'קישורים מהירים'} className="card" style={{ padding: '14px 16px', marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <nav aria-label={isEn ? tr('Quick links') : 'קישורים מהירים'} className="card" style={{ padding: '14px 16px', marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
               {problemItems.length > 0 && (
                 <div style={{ fontSize: '0.86rem', lineHeight: 1.6 }}>
-                  <span style={label}>{isEn ? 'Problems and drawbacks owners mention:' : 'בעיות וחסרונות שבעלים מציינים:'}</span>
+                  <span style={label}>{isEn ? tr('Problems and drawbacks owners mention:') : 'בעיות וחסרונות שבעלים מציינים:'}</span>
                   {problemItems.join(' · ')}{' '}
                   <Link href={`/cars/${make.slug}/${model.slug}/issues`} style={{ color: 'var(--accent)', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}>
-                    {isEn ? 'All common problems →' : 'כל הבעיות הנפוצות ←'}
+                    {isEn ? tr('All common problems →') : 'כל הבעיות הנפוצות ←'}
                   </Link>
                 </div>
               )}
@@ -434,7 +440,7 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
               )}
               {topCompares.length > 0 && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-                  <span style={label}>{isEn ? 'Popular comparisons:' : 'השוואות פופולריות:'}</span>
+                  <span style={label}>{isEn ? tr('Popular comparisons:') : 'השוואות פופולריות:'}</span>
                   {/* Ordered by Search Console clicks (comparePairsForModel). Full pair names as
                       anchor text - the same wording people search for ("X מול Y"). */}
                   {topCompares.map((pair) => {
@@ -442,7 +448,7 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
                     return (
                       <Link key={`qc-${other.key}`} href={pair.path} style={chip}>
                         {isEn
-                          ? `${model.nameEn} vs ${other.make.nameEn} ${other.model.nameEn}`
+                          ? tr`${model.nameEn} vs ${other.make.nameEn} ${other.model.nameEn}`
                           : `${model.nameHe} מול ${other.make.nameHe} ${other.model.nameHe}`}
                       </Link>
                     );
@@ -504,7 +510,7 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
           />
         </div>
 
-        {!issuesView && <MakeServiceBox makeSlug={make.slug} isEn={isEn} />}
+        {!issuesView && <MakeServiceBox makeSlug={make.slug} locale={locale} />}
 
         {/* ── FAQ ── */}
         <ModelFaq
@@ -607,7 +613,7 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
                             <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600 }}>{rating.toFixed(1)}</span>
                           </div>
                         ) : (
-                          <span style={{ fontSize: '0.67rem', color: 'var(--text-faint)' }}>{isEn ? 'No reviews yet' : 'אין ביקורות'}</span>
+                          <span style={{ fontSize: '0.67rem', color: 'var(--text-faint)' }}>{isEn ? tr('No reviews yet') : 'אין ביקורות'}</span>
                         )}
                       </div>
                     </div>
@@ -622,7 +628,7 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
                 href={`/cars?category=${model.category}`}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, padding: '7px 16px', borderRadius: 20, border: '1px solid var(--accent)' }}
               >
-                {isEn ? 'View all in category' : 'כל הרכבים בקטגוריה'}
+                {isEn ? tr('View all in category') : 'כל הרכבים בקטגוריה'}
                 <span style={{ fontSize: '1rem' }}>→</span>
               </Link>
             </div>
@@ -672,7 +678,7 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
                 modelNameEn: model.nameEn,
                 category: model.category,
                 isEn,
-              });
+              }, tr);
               return {
                 '@context': 'https://schema.org',
                 '@graph': [
@@ -689,11 +695,11 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
                   {
                     '@type': 'BreadcrumbList',
                     itemListElement: [
-                      { '@type': 'ListItem', position: 1, name: isEn ? 'Home' : 'בית', item: base },
-                      { '@type': 'ListItem', position: 2, name: isEn ? 'Makes' : 'יצרנים', item: `${base}/cars` },
+                      { '@type': 'ListItem', position: 1, name: isEn ? tr('Home') : 'בית', item: base },
+                      { '@type': 'ListItem', position: 2, name: isEn ? tr('Makes') : 'יצרנים', item: `${base}/cars` },
                       { '@type': 'ListItem', position: 3, name: makeName, item: `${base}/cars/${make.slug}` },
                       { '@type': 'ListItem', position: 4, name: modelName, item: `${base}/cars/${make.slug}/${model.slug}` },
-                      ...(issuesView ? [{ '@type': 'ListItem', position: 5, name: isEn ? 'Problems & recalls' : 'תקלות וריקולים', item: `${base}/cars/${make.slug}/${model.slug}/issues` }] : []),
+                      ...(issuesView ? [{ '@type': 'ListItem', position: 5, name: isEn ? tr('Problems & recalls') : 'תקלות וריקולים', item: `${base}/cars/${make.slug}/${model.slug}/issues` }] : []),
                     ],
                   },
                   ...(!issuesView && faqs.length > 0 ? [{
@@ -712,7 +718,7 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
       </CarSidebarLayout>
 
       {/* The problems view opens on its own tab, so the box sits below the tabs there. */}
-      {issuesView && !isEn && MAKE_SERVICE_INFO[make.slug] && <div className="container" style={{ paddingTop: 8 }}><MakeServiceBox makeSlug={make.slug} isEn={isEn} /></div>}
+      {issuesView && locale !== 'en' && MAKE_SERVICE_INFO[make.slug] && <div className="container" style={{ paddingTop: 8 }}><MakeServiceBox makeSlug={make.slug} locale={locale} /></div>}
 
       <ReviewNudge
         makeSlug={makeSlug}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from '@/lib/localeContext';
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import type { RaceCar } from '@/lib/dragRace';
@@ -22,6 +23,7 @@ function Frame({ children }: { children: React.ReactNode }) {
 }
 
 export default function DragRaceLazy({ a, b, isEn }: Props) {
+  const { tr } = useLocale();
   const [open, setOpen] = useState(false);
   if (open) return <DragRace a={a} b={b} isEn={isEn} />;
   return (
@@ -38,7 +40,7 @@ export default function DragRaceLazy({ a, b, isEn }: Props) {
           fontWeight: 800, fontSize: 16,
         }}
       >
-        🏁 {isEn ? 'Race them' : 'למרוץ'}
+        🏁 {isEn ? tr('Race them') : 'למרוץ'}
       </button>
     </Frame>
   );
