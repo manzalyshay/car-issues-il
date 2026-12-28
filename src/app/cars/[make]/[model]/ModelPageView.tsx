@@ -6,7 +6,7 @@ import { getReviewsForModel, getAverageRating } from '@/lib/reviewsDb';
 import ReviewNudge from '@/components/ReviewNudge';
 import { findCarModel } from '@/lib/sketchfab';
 import { getExpertReviews } from '@/lib/expertReviews';
-import { getTrimSpecs, getReviewTrimsByYear } from '@/lib/trimSpecsDb';
+import { getTrimSpecs, getReviewTrimsByYear, getIsraeliTrimHistory } from '@/lib/trimSpecsDb';
 import { getImportEstimate, importEstimateText } from '@/lib/importEstimate';
 import EstimatedPrice from '@/components/EstimatedPrice';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
@@ -40,6 +40,7 @@ import { ownerAggregateRating } from '@/lib/ownerRating';
 import MakeServiceBox from '@/components/MakeServiceBox';
 import { getKnownIssues } from '@/lib/knownIssuesDb';
 import KnownIssuesSection from './KnownIssuesSection';
+import UsedBuyerGuide from '@/components/UsedBuyerGuide';
 import { MAKE_SERVICE_INFO } from '@/data/make-service-info';
 
 
@@ -112,6 +113,9 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
   const comparePairs = comparePairsForModel(await getAllMakes().catch(() => []), makeSlug, modelSlug, 6);
   const expertReview = expertReviewsList[0] ?? null;
   const curatedModelData = expertReview?.curatedModelData ?? null;
+  // Models no longer sold in Israel get a "buying used" summary above the reviews.
+  const usedOnly = !issuesView && curatedModelData?.on_sale_il === false;
+  const trimHistory = usedOnly ? await getIsraeliTrimHistory(makeSlug, modelSlug) : [];
   const avgRating = allReviews.length
     ? allReviews.reduce((s, r) => s + r.rating, 0) / allReviews.length
     : null;
@@ -449,6 +453,24 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
           );
         })()}
 
+        {usedOnly && (
+          <UsedBuyerGuide
+            isEn={isEn}
+            makeSlug={make.slug}
+            modelSlug={model.slug}
+            makeName={makeName}
+            modelName={modelName}
+            modelYears={model.years}
+            activeVehicles={model.activeVehiclesIl ?? null}
+            activeVehiclesAsOf={model.activeVehiclesIlAsOf ?? null}
+            trims={trimHistory}
+            il={ilSummary}
+            knownIssues={knownIssues}
+            roadTest={articleFindings}
+            reviewCount={allReviews.length}
+          />
+        )}
+
         {/* ── Owner reviews - write review at top ── */}
         <div id="reviews" style={{ paddingTop: 0 }}>
           <ModelReviewsSection
@@ -508,6 +530,7 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
             makeEn={make.nameEn}
             modelEn={model.nameEn}
             isEn={isEn}
+            modelYears={model.years}
           />
           <RecallsBarChart
             makeEn={make.nameEn}

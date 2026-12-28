@@ -165,6 +165,22 @@ export async function getAllTrimSpecs(makeSlug: string, modelSlug: string): Prom
 }
 
 /**
+ * Every Israeli trim row of a model, one per (name, model year), oldest year first: the
+ * year-by-year history behind the "versions sold in Israel" list and the trim pages' year table.
+ */
+export async function getIsraeliTrimHistory(makeSlug: string, modelSlug: string): Promise<TrimSpecWithYear[]> {
+  try {
+    const rows = await dbAll(
+      'SELECT * FROM car_trims WHERE make_slug = ? AND model_slug = ? AND is_israel = 1 ORDER BY model_year IS NULL, model_year, sort_order',
+      makeSlug, modelSlug,
+    );
+    return rows.map(rowToTrimSpec);
+  } catch {
+    return [];
+  }
+}
+
+/**
  * Israeli trim names per model year, for the review form's "version" picker: the
  * owner picks the year first, then only that year's trims are offered (a 2019 owner
  * must not be shown a 2025-only version).

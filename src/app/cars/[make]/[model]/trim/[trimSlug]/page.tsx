@@ -3,7 +3,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getMakeBySlug, getModelBySlug } from '@/lib/carsDb';
-import { getAllTrimSpecs } from '@/lib/trimSpecsDb';
+import { getAllTrimSpecs, getIsraeliTrimHistory, type TrimSpecWithYear } from '@/lib/trimSpecsDb';
+import { getKnownIssues, knownIssueSourceLabel } from '@/lib/knownIssuesDb';
+import { visibleKnownIssues } from '@/lib/visibleKnownIssues';
+import { issueYears } from '@/lib/issueYears';
+import { faultFitsTrim, yearsLabel } from '@/lib/usedBuyerFacts';
 import { TRIM_FEATURES } from '@/data/cars';
 import { getHostLocale } from '@/lib/hostLocale';
 import { carShareImages } from '@/lib/ogShare';
@@ -44,19 +48,40 @@ function toTrimSlug(name: string) {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
+/**
+ * The model years this trim name was sold in Israel (one car_trims row per name and year), e.g.
+ * Corolla "EXCITE" 2019-2022. The page used to name only the newest year, so "Excite 2022" was
+ * all it said about a trim most buyers now meet as a 2019-2021 car.
+ */
+function trimYears(history: TrimSpecWithYear[], name: string): TrimSpecWithYear[] {
+  const seen = new Set<number>();
+  return history
+    .filter((t) => t.name === name && t.modelYear != null && !seen.has(t.modelYear) && !!seen.add(t.modelYear))
+    .sort((a, b) => a.modelYear! - b.modelYear!);
+}
+
+/** Title year: "2019-2022" for a trim sold over several years, else its one year. */
+function titleYears(rows: TrimSpecWithYear[], fallback: number): string {
+  if (rows.length < 2) return String(rows[0]?.modelYear ?? fallback);
+  return `${rows[0].modelYear}-${rows[rows.length - 1].modelYear}`;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { make: makeSlug, model: modelSlug, trimSlug } = await params;
-  const [locale, make, model, trims] = await Promise.all([
+  const [locale, make, model, trims, history] = await Promise.all([
     getHostLocale(),
     getMakeBySlug(makeSlug),
     getModelBySlug(makeSlug, modelSlug),
     getAllTrimSpecs(makeSlug, modelSlug).catch(() => []),
+    getIsraeliTrimHistory(makeSlug, modelSlug),
   ]);
   if (!make || !model) return {};
   const trim = trims.find(t => toTrimSlug(t.name) === trimSlug);
   if (!trim) return {};
 
+  // Share image: the newest year. Title and description: every year the trim was sold.
   const year = trim.modelYear ?? model.years[0];
+  const yearsStr = titleYears(trimYears(history, trim.name), year);
   const isEn = locale === 'en';
   // Trim names are often Hebrew (Israeli price list): English pages show the translation
   const trimName = isEn ? trimNameEn(trim.name) : trim.name;
@@ -69,11 +94,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (isEn) {
     const hpStr = trim.engineHp ? ` · ${trim.engineHp} hp` : '';
     return {
-      title: `${make.nameEn} ${model.nameEn} ${trimName} ${year} - Specs & Features`,
+      title: `${make.nameEn} ${model.nameEn} ${trimName} ${yearsStr} - Specs & Features`,
       // carissues.net trim pages are bare spec sheets (the Israeli price and reviews live on
       // the Hebrew site): not indexed, links still followed. The .co.il trim pages are unchanged.
       robots: { index: false, follow: true },
-      description: `Full specs for ${make.nameEn} ${model.nameEn} ${trimName} ${year}.${hpStr} Technology, safety, and comfort features.`,
+      description: `Full specs for ${make.nameEn} ${model.nameEn} ${trimName} ${yearsStr}.${hpStr} Technology, safety, and comfort features.`,
       alternates: { canonical: url, languages: trimLangs },
       openGraph: {
         title: `${make.nameEn} ${model.nameEn} ${trimName} | CarIssues`,
@@ -94,9 +119,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     : '';
   return {
     title: evRange
-      ? `${make.nameHe} ${model.nameHe} ${trimName} ${year} – טווח ${evRange} ק"מ, מפרט ומחיר`
-      : `${make.nameHe} ${model.nameHe} ${trimName} ${year} – מפרט, ציוד ומחיר`,
-    description: `מפרט מלא של ${make.nameHe} ${model.nameHe} גימור ${trimName} ${year}.${evStr}${hpStr}${priceStr}. ציוד, בטיחות, נוחות וטכנולוגיה.`,
+      ? `${make.nameHe} ${model.nameHe} ${trimName} ${yearsStr} – טווח ${evRange} ק"מ, מפרט ומחיר`
+      : `${make.nameHe} ${model.nameHe} ${trimName} ${yearsStr} – מפרט, ציוד ומחיר`,
+    description: `מפרט מלא של ${make.nameHe} ${model.nameHe} גימור ${trimName} ${yearsStr}.${evStr}${hpStr}${priceStr}. ציוד, בטיחות, נוחות וטכנולוגיה.`,
     alternates: { canonical: url, languages: trimLangs },
     openGraph: {
       title: `${make.nameHe} ${model.nameHe} ${trimName} | CarIssues IL`,
@@ -110,11 +135,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function TrimPage({ params }: Props) {
   const { make: makeSlug, model: modelSlug, trimSlug } = await params;
 
-  const [locale, make, model, trims] = await Promise.all([
+  const [locale, make, model, trims, history, knownIssues] = await Promise.all([
     getHostLocale(),
     getMakeBySlug(makeSlug),
     getModelBySlug(makeSlug, modelSlug),
     getAllTrimSpecs(makeSlug, modelSlug).catch(() => []),
+    getIsraeliTrimHistory(makeSlug, modelSlug),
+    getKnownIssues(makeSlug, modelSlug, 60).catch(() => []),
   ]);
 
   if (!make || !model) notFound();
@@ -127,6 +154,15 @@ export default async function TrimPage({ params }: Props) {
   const makeName = isEn ? make.nameEn : make.nameHe;
   const modelName = isEn ? model.nameEn : model.nameHe;
   const year = trim.modelYear ?? model.years[0];
+  const yearRows = trimYears(history, trim.name);
+  const soldYears = yearRows.map((t) => t.modelYear!);
+  // Reported faults that fit this trim's years and engine (see faultFitsTrim), with their sources.
+  const trimFaults = visibleKnownIssues(knownIssues, isEn)
+    .filter((i) => faultFitsTrim(i.title, issueYears(i.title), { years: soldYears.length ? soldYears : [year], engine: engineKey(trim.engineType), engineCc: trim.engineCc }))
+    .slice(0, 6);
+  // The price column only when some year has a sourced list price (a column of dashes says nothing).
+  const showYearPrices = !isEn && yearRows.some((t) => t.priceIls);
+  const yearsText = soldYears.length > 1 ? yearsLabel(soldYears) : String(year);
   const trimIndex = trims.findIndex(t => t.id === trim.id);
   const prevTrim = trimIndex > 0 ? trims[trimIndex - 1] : null;
   const nextTrim = trimIndex < trims.length - 1 ? trims[trimIndex + 1] : null;
@@ -228,7 +264,7 @@ export default async function TrimPage({ params }: Props) {
           {makeName} {modelName} - {isEn ? 'Trim' : 'גימור'} {trimName}
         </h1>
         <p style={{ color: 'var(--text-muted)', marginBottom: 32 }}>
-          {make.nameEn} {model.nameEn} {trimName} · {isEn ? 'Model year' : 'דגם'} {year}
+          {make.nameEn} {model.nameEn} {trimName} · {soldYears.length > 1 ? (isEn ? 'Model years' : 'שנות דגם') : (isEn ? 'Model year' : 'דגם')} {yearsText}
         </p>
 
         {/* Price - Israeli shekel list price, Hebrew site only */}
@@ -273,6 +309,76 @@ export default async function TrimPage({ params }: Props) {
                 ? `Under the WLTP test, the ${makeName} ${modelName} ${trimName} has a range of ${evRangeKm} km on a full charge${trim.batteryKwh ? ` from a ${trim.batteryKwh} kWh battery` : ''}${evKwh100 ? `, using ${evKwh100} kWh per 100 km` : ''}. Real-world range depends on speed, temperature and air-conditioning use, and at highway speeds it is usually below the WLTP figure.`
                 : `לפי תקן WLTP, ${/^[A-Za-z0-9]/.test(makeName) ? 'ל-' : 'ל'}${makeName} ${modelName} בגימור ${trimName} טווח נסיעה של ${evRangeKm} ק"מ בטעינה מלאה${trim.batteryKwh ? `, מסוללה בקיבולת ${trim.batteryKwh} קוט"ש` : ''}${evKwh100 ? `, וצריכת חשמל של ${evKwh100} קוט"ש ל-100 ק"מ` : ''}. הטווח בפועל משתנה לפי המהירות, הטמפרטורה והשימוש במיזוג, ובנסיעה בינעירונית מהירה הוא נמוך בדרך כלל מנתון ה-WLTP.`}
             </p>
+          </section>
+        )}
+
+        {/* Model years this trim was sold, with the list price and declared consumption of each */}
+        {yearRows.length > 1 && (
+          <section style={{ marginBottom: 36 }}>
+            <h2 style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: 12 }}>
+              {isEn ? `${trimName}: model years sold in Israel` : `${trimName}: שנות הדגם שנמכרו בישראל`}
+            </h2>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.92rem' }}>
+              <thead>
+                <tr style={{ textAlign: isEn ? 'left' : 'right', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+                  <th style={{ padding: '6px 8px', fontWeight: 600 }}>{isEn ? 'Model year' : 'שנת דגם'}</th>
+                  {showYearPrices && <th style={{ padding: '6px 8px', fontWeight: 600 }}>מחיר מחירון כחדש</th>}
+                  <th style={{ padding: '6px 8px', fontWeight: 600 }}>{isEn ? 'Power' : 'הספק'}</th>
+                  <th style={{ padding: '6px 8px', fontWeight: 600 }}>{isEn ? 'Declared consumption' : 'צריכה מוצהרת'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {yearRows.map((t) => {
+                  const kmL = t.engineType !== 'electric' && t.fuelConsumption && t.fuelConsumption >= 2 && t.fuelConsumption <= 20
+                    ? Math.round((100 / t.fuelConsumption) * 10) / 10 : null;
+                  return (
+                    <tr key={t.id} style={{ borderTop: '1px solid var(--border)' }}>
+                      <td style={{ padding: '8px' }}>
+                        <Link href={`/cars/${make.slug}/${model.slug}/${t.modelYear}`} style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>{t.modelYear}</Link>
+                      </td>
+                      {showYearPrices && <td style={{ padding: '8px' }}>{t.priceIls ? `₪${t.priceIls.toLocaleString('he-IL')}` : '—'}</td>}
+                      <td style={{ padding: '8px' }}>{t.engineHp ? (isEn ? `${t.engineHp} hp` : `${t.engineHp} כ"ס`) : '—'}</td>
+                      <td style={{ padding: '8px' }}>{kmL ? (isEn ? `${kmL} km/L` : `${kmL} ק"מ לליטר`) : '—'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <p style={{ margin: '8px 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+              {isEn
+                ? 'From the Israeli price lists of each year.'
+                : `לפי מחירוני הדגם בישראל בכל שנה.${showYearPrices ? ' מחיר מוצג רק כשיש לו מקור מתועד.' : ''}`}
+            </p>
+          </section>
+        )}
+
+        {/* Faults reported for the years and engine of this trim */}
+        {trimFaults.length > 0 && (
+          <section style={{ marginBottom: 36 }}>
+            <h2 style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: 8 }}>
+              {isEn ? `Faults reported for the ${modelName} of these years` : `תקלות שדווחו ב${modelName} של השנים האלה`}
+            </h2>
+            <p style={{ margin: '0 0 12px', fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>
+              {isEn
+                ? `Faults the sources date to model years ${yearsText} and that fit this trim's engine. Reported abroad; the cars sold in Israel may differ.`
+                : `תקלות שהמקורות משייכים לשנות הדגם ${yearsText} ושמתאימות למנוע של הגימור הזה. דווחו בחו״ל; הדגמים שנמכרו בישראל עשויים להיות שונים.`}
+            </p>
+            <ul style={{ margin: 0, paddingInlineStart: 18, display: 'flex', flexDirection: 'column', gap: 8, lineHeight: 1.55 }}>
+              {trimFaults.map((f) => (
+                <li key={f.id}>
+                  {f.label}{' '}
+                  <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                    ({isEn ? 'source: ' : 'מקור: '}
+                    {f.sourceUrl
+                      ? <a href={f.sourceUrl} target="_blank" rel="noopener nofollow" style={{ color: 'var(--accent)' }}><bdi>{knownIssueSourceLabel(f.source)}</bdi></a>
+                      : <bdi>{knownIssueSourceLabel(f.source)}</bdi>})
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <Link href={`/cars/${make.slug}/${model.slug}/issues`} style={{ display: 'inline-block', marginTop: 10, color: 'var(--accent)', fontWeight: 700, textDecoration: 'none', fontSize: '0.9rem' }}>
+              {isEn ? `All ${modelName} faults and recalls →` : `כל התקלות והריקולים של ${modelName} ←`}
+            </Link>
           </section>
         )}
 
