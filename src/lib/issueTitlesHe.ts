@@ -1035,4 +1035,8 @@ export const ISSUE_TITLES_HE: Record<string, string> = {
   "Hybrid: Engine Warning Light Comes On And Goes Off By Itself, One Owner Reports (2020)": "היברידית: נורת מנוע שנדלקת ונכבית מעצמה, לפי דיווח של בעל רכב (2020)",
   "Brake Lights May Stay Off When Slowing In One-Pedal (I-Pedal) Mode, Software Fix (US Service Campaign, 2022-2023)": "אורות הבלם עלולים לא להידלק בהאטה במצב I-Pedal, התיקון בעדכון תוכנה (קמפיין שירות בארה״ב, 2022-2023)",
   "Brake Lights May Stay Off When Slowing In One-Pedal (I-Pedal) Mode, Software Fix (US Service Campaign, 2022)": "אורות הבלם עלולים לא להידלק בהאטה במצב I-Pedal, התיקון בעדכון תוכנה (קמפיין שירות בארה״ב, 2022)",
+  "Front Camera And Radar Fault That Comes And Goes, One Owner Reports (2020)": "תקלה שבאה והולכת במצלמה הקדמית וברדאר, לפי דיווח של בעל רכב (2020)",
+  "Rust Found On A Brake Caliper, One Owner Reports (2019)": "חלודה שהתגלתה בקליפר של הבלמים, לפי דיווח של בעל רכב (2019)",
+  "Cranks But Does Not Always Start, Code B27D1-00, One Owner Reports (2019)": "לא תמיד מניע, עם קוד תקלה B27D1-00, לפי דיווח של בעל רכב (2019)",
+  "Engine Warning Light, Shaking And No More Than 40 km/h, One Owner Reports (2018)": "נורת מנוע, רעידות ומהירות של עד 40 קמ״ש בלבד, לפי דיווח של בעל רכב (2018)",
 };
