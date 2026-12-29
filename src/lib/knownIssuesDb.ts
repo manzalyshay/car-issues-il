@@ -60,10 +60,18 @@ export async function getKnownIssues(makeSlug: string, modelSlug: string, limit 
   }
 }
 
-/** Readable name of a known issue source. Israeli sites have a Hebrew name on Hebrew pages and a Latin one elsewhere. */
-const LATIN_LABELS: Record<string, string> = { overdrive: 'Overdrive', carsforum: 'Carsforum', ice: 'Ice', walla: 'Walla', calcalist: 'Calcalist' };
+/** Israeli sources whose name is shown in Hebrew, spelled for English and Russian pages. */
+const HEBREW_SOURCES_EN: Record<string, string> = {
+  overdrive: 'Overdrive',
+  carsforum: 'CarsForum.co.il',
+  ice: 'Ice.co.il',
+  walla: 'Walla Cars',
+  calcalist: 'Calcalist',
+};
 
-export function knownIssueSourceLabel(source: string, latin = false): string {
+/** Human-readable label for a known issue source identifier. isEn = any page that is not Hebrew. */
+export function knownIssueSourceLabel(source: string, isEn = false): string {
+  if (isEn && HEBREW_SOURCES_EN[source]) return HEBREW_SOURCES_EN[source];
   const labels: Record<string, string> = {
     carcomplaints: 'CarComplaints.com',
     nhtsa: 'NHTSA',
@@ -122,5 +130,5 @@ export function knownIssueSourceLabel(source: string, latin = false): string {
     mlit: 'MLIT (Japan)',
   };
   const key = source?.toLowerCase();
-  return (latin ? LATIN_LABELS[key] : undefined) ?? labels[key] ?? source ?? 'Unknown';
+  return labels[key] ?? source ?? 'Unknown';
 }
