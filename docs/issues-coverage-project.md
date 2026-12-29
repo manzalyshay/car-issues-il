@@ -86,4 +86,4 @@ The recalls found for Kia Cerato, VW Tayron and Mitsubishi Pajero Sport cover ca
 
 ## When a deploy fails on fonts
 
-The build downloads its fonts from Google. If it stops with "next/font/google queries have exactly one entry", the download failed, not our code (seen 2026-12-28; the same commit built fine elsewhere). Run the deploy again. Do not apply the prepared SQL until a deploy succeeds: the Hebrew titles must be live first.
+The build downloads its fonts from Google. If it stops with "next/font/google queries have exactly one entry", the download failed, not our code (4 of the last 50 deploys). The deploy retries the build up to 3 times for this error only. If all 3 fail, run the deploy again. Do not apply the prepared SQL until a deploy succeeds: the Hebrew titles must be live first.
