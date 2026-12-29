@@ -1,7 +1,7 @@
 -- 12 owner reports from rounds 13-14 of the lists Shay supplied on 2026-12-28 (17 items). The forum was not opened by us.
 -- Left out: unclear fan behaviour (Ceed), things that can be normal (i10 stop-start and ticking after switch-off, Mazda3 lane warning sound),
 -- and a service reminder that was not reset (Mazda3).
--- Prepared 2026-12-28. NOT APPLIED: needs Shay's approval, and the code with the Hebrew titles live first.
+-- APPLIED to production 2026-12-29 (approved by Shay): 12 rows, total 1902.
 -- ROLLBACK: DELETE FROM known_issues WHERE scraped_at = '2026-12-28 23:50:00';
 
 INSERT INTO known_issues (id, make_slug, model_slug, model_year, title, category, rank, report_count, avg_cost_usd, avg_mileage, source, source_url, scraped_at) VALUES ('carsforum-toyota-corolla-691729', 'toyota', 'corolla', NULL, 'Hybrid Station Wagon: Hybrid Battery Fault That Came Back After Repairs, One Owner Reports (2020)', 'hybrid', 240, NULL, NULL, NULL, 'carsforum', 'https://carsforum.co.il/topic/691729-%D7%AA%D7%A7%D7%9C%D7%AA-%D7%A1%D7%95%D7%9C%D7%9C%D7%94-%D7%94%D7%99%D7%91%D7%A8%D7%99%D7%93%D7%99%D7%AA-%D7%A7%D7%95%D7%A8%D7%95%D7%9C%D7%94-%D7%94%D7%99%D7%99%D7%91%D7%A8%D7%99%D7%93-%D7%A1%D7%98%D7%99%D7%99%D7%A9%D7%9F-2020/', '2026-12-28 23:50:00');
