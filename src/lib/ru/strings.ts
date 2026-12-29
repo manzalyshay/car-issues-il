@@ -538,7 +538,7 @@ export const RU_STRINGS: RuStrings = {
   'Recalls in Israel (Ministry of Transport) and the US (NHTSA) for the model years on this site. A US recall does not always apply to the version sold in Israel.': 'Отзывные кампании в Израиле (Министерство транспорта) и США (NHTSA) для модельных лет, представленных на сайте. Кампания в США не всегда касается версии, которая продаётся в Израиле.',
   '{0} Israeli, {1} US': '{0} в Израиле, {1} в США',
   '‹/› Embed': '‹/› Встроить',
-  'No recalls on record for this vehicle.': 'Для этого автомобиля отзывных кампаний не зарегистрировано.',
+  'Checked the Israeli Ministry of Transport and US (NHTSA) recall databases - no recalls found for this model.': 'Проверены базы отзывных кампаний Министерства транспорта Израиля и США (NHTSA) - для этой модели отзывов не найдено.',
   'All ({0})': 'Все ({0})',
   'Israel ({0})': 'Израиль ({0})',
   'Abroad ({0})': 'За рубежом ({0})',
