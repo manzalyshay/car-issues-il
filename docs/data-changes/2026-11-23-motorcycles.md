@@ -73,3 +73,45 @@ Rollback:
 DELETE FROM recalls_cache_models WHERE make LIKE 'moto-%';
 DELETE FROM recalls_cache WHERE make LIKE 'moto-%';
 ```
+
+## 2026-12-28: more registry codes matched, 12 new bikes, Talaria (NOT APPLIED)
+
+SQL: `scripts/data-changes/2026-12-28-moto-registry-matches.sql` (rollback:
+`2026-12-28-moto-registry-matches-rollback.sql`), then `2026-12-28-moto-photos.sql` (rollback in its header).
+Built from a fresh registry download (194,564 two-wheelers): matched rows 131,649, up from 118,768.
+`seed.py` now upserts instead of DELETE + INSERT, so re-running it keeps `leading_image_url`
+(the old SQL would have wiped all 70 main photos). `fleet.py` can also match by VIN prefix (`vins`),
+for factory codes shared by several bikes. Both SQL files were run on a copy of the D1 rows; the rollback
+restores them exactly.
+
+Sources for the codes: Louis bike database (type codes per model), owner manuals (SYM type codes),
+sibling registry rows with the same VIN prefix that name the bike, and engine size / tyre sizes / years.
+
+Codes added to existing bikes:
+- Honda PCX 125: JF83 and WW125* (JF47/JF57/JF64, Louis "PCX 125 JF64-JF83"). Vision 110: JF67 (rows named NSC110).
+  Forza 125: JF69. CB500X: PC59 (rows named CB500XAH). X-ADV: ADV750H (VIN RC95). Africa Twin: CRF1000 / SD04 / SD06
+  (the 2016-19 CRF1000L, same nameplate).
+- Yamaha MT-07: RM17, RM18, RM33, RM34 (Louis "MT-07 Euro 5 RM33-34"). MT-09: RN69, RN87 (Louis), and RN43 by VIN
+  JYARN435 / JYARN43T. The MT-07 / MT-09 name patterns now skip "TRACER" rows, which they used to count.
+- SYM Joyride: LJ30W / LJ = Joyride 300 (278 cc, 110/70-16 front), trim 300 added.
+- Kawasaki Z900 ("Z900 ABS"), Versys 650 ("VERSYS 650 ABS"), Versys 1000 (KLZ1000). KTM 390 Adventure: JGJ40.
+
+New bikes (counts as of 2026-12-28):
+- Honda Forza 250 (MF14, MF16; Italy-built, sold here as 250, walla.co.il review) 989; Rebel 500 (PC56, CMX500) 400.
+- Yamaha Tracer 9 / 900 (RN70 per Louis, RN57, RN43 by VIN JYARN438) 634; Tracer 7 / 700 (RM14, RM15, RM30, RM31,
+  Louis) 919; YZF-R7 (RM39, RM40, Louis) 309; XMAX 250 (2007-17, rows named X-MAX 250) 891.
+- SYM ADX (TE30 = ADX 300, Louis code TEA30; TE12 = ADX 125) 1,114; Jet X (XHB3, XH12; manual "XH12W Jet X") 929;
+  Symphony (XBA3 rows named Symphony ST, AZ12W = Symphony SR per manual) 493.
+- New brand Talaria (registry "תאלאריה"): Komodo (TL6000GY; Komodo is the TL6000, 21/18 wheels) 1,071;
+  XXX (TL2500, VIN R73TL2E0) 472; Sting R MX4 (TL4000, VIN R73TL4E0, 19/19 wheels) 369.
+  No logo, no recall make (none in recalls_il).
+
+Photos: 28 Wikimedia Commons photos for 9 of the new bikes, checked by eye, CC BY / CC BY-SA. None usable for
+XMAX 250 (Commons only has the 2017+ body), Talaria XXX and Sting R MX4 (the "Sting X" photo is another bike).
+Still none on Commons for Sur-Ron Ultra Bee, XMAX 400, CFMOTO 450MT and 800MT. The Commons API and Openverse
+rate-limited this machine, so category pages were read directly.
+
+Not matched, not sure enough (largest groups): SYM XEA3 708 (maybe X-Pro 125), FDA12 573, LU 552 (399 cc, maybe
+ADX TG 400), LY30 469, AEA3 221 (maybe Crox 125), FY12, HV12W VS125, Mio FSA2 / HU10W; Yamaha SEK8 (India, 125 cc),
+RN83 / RN90 / RN99 (890 cc), RH12 / RH21 (R3 or MT-03 share the code); Husqvarna TE/FE (brand not on the site);
+Honda PC62 / PC63 (CBR500R / CB500F, not on the site yet), SC84 (probably NT1100). Run `fleet.py` for the full list.
