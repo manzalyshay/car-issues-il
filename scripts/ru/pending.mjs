@@ -37,11 +37,17 @@ export const KINDS = {
     (r) => [r.g, ...[r.p, r.c, r.v, r.n].flatMap((x) => parse(x)), ...parse(r.s).map((x) => x.note_en)]),
   moto: expert('t.summary_he s, t.pros, t.cons, t.model_data_json d', (r) => [r.s, ...parse(r.pros), ...parse(r.cons), ...(JSON.parse(r.d || '{}').areas ?? []).map((a) => a.label)], `t.make_slug LIKE 'moto-%'`),
   news: col(`SELECT title_en t, body_en b FROM car_news WHERE hidden IS NULL OR hidden = 0 ORDER BY published_at DESC`, (r) => [r.t, r.b]),
+  // No page shows the per-year rows, in any language, so these two can wait.
   year_proscons: expert('t.pros, t.cons', (r) => [...parse(r.pros), ...parse(r.cons)], `t.year IS NOT NULL AND t.make_slug NOT LIKE 'moto-%'`),
   year_summaries: expert('t.local_summary_he l, t.global_summary_he g', (r) => [r.l, r.g], `t.year IS NOT NULL AND t.make_slug NOT LIKE 'moto-%'`),
   // NHTSA component names, whole ("A:B:C") the last part and the first, which pages show.
   components: col('SELECT DISTINCT component_en c FROM recalls_cache', (r) => [r.c, r.c?.split(':').at(-1).trim(), r.c?.split(':')[0].split(',')[0].trim()]),
-  recalls_us: col(`SELECT summary_en b, consequence_en c, remedy_en d FROM recalls_cache ORDER BY date DESC`, (r) => [r.b, r.c, r.d]),
+  // Busiest models in Israel first, then newest (dates are stored as DD/MM/YYYY).
+  recalls_us: col(`SELECT c.summary_en b, c.consequence_en c, c.remedy_en d FROM recalls_cache c
+    LEFT JOIN (SELECT l.id, MAX(m.active_vehicles_il) n FROM recalls_cache_models l
+      JOIN car_makes k ON lower(k.name_en) = l.make JOIN car_models m ON m.make_slug = k.slug AND lower(m.name_en) = l.model
+      GROUP BY l.id) x ON x.id = c.id
+    ORDER BY COALESCE(x.n, 0) DESC, substr(c.date, 7, 4) || substr(c.date, 4, 2) || substr(c.date, 1, 2) DESC`, (r) => [r.b, r.c, r.d]),
   // Owner reviews are shown in the reader's language, marked as translated.
   reviews: col(`SELECT title, body FROM reviews ORDER BY created_at DESC`, (r) => [r.title, r.body].filter((s) => s && !RU.test(s))),
   reviews_to_he: col(`SELECT title, body FROM reviews ORDER BY created_at DESC`, (r) => [r.title, r.body].filter((s) => s && RU.test(s) && !HE.test(s))),
