@@ -1,6 +1,6 @@
 -- Four more Israeli road tests linked without a score, from the same list. auto.co.il refuses automated reading:
 -- a link plus the tested version. Search results confirmed MG3 (137598) and Stonic; Deepal S05 and Niro rest on the list.
--- Prepared 2026-12-28. NOT APPLIED: needs Shay's approval.
+-- Approved by Shay and APPLIED 2026-12-28, after the code went live.
 -- ROLLBACK: UPDATE pro_review_scores SET sources = (SELECT json_group_array(json(value)) FROM json_each(sources)
 --   WHERE json_extract(value, '$.evidence') IS NOT 'linked road test, no score, 2026-12-28 b') WHERE id IN (766,836,1048,842);
 

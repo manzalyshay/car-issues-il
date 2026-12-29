@@ -191,11 +191,11 @@ function ComparePageInner({ showHeader = true }: { showHeader?: boolean }) {
       let cons: string[] = exp?.cons ?? [];
 
       if (locale !== 'he') {
-        // Prefer pre-translated EN fields from DB
-        if (exp?.prosEn?.some(Boolean))  pros         = exp.prosEn;
-        if (exp?.consEn?.some(Boolean))  cons         = exp.consEn;
-        if (exp?.localSummaryEn)         localSummary  = exp.localSummaryEn;
-        if (exp?.globalSummaryEn)        globalSummary = exp.globalSummaryEn;
+        // The En fields carry the page language; where empty, nothing is shown (never the Hebrew).
+        pros = exp?.prosEn ?? [];
+        cons = exp?.consEn ?? [];
+        localSummary = exp?.localSummaryEn ?? null;
+        globalSummary = exp?.globalSummaryEn ?? null;
         if (!localSummary && !globalSummary && exp?.summaryEn) localSummary = exp.summaryEn;
       }
 

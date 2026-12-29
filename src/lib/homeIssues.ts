@@ -72,7 +72,7 @@ export async function getHomeIssues(locale: Locale): Promise<HomeIssue[]> {
   const synth = await dbAll<{ make_slug: string; model_slug: string; weaknesses: string }>(
     `SELECT make_slug, model_slug, weaknesses FROM model_synthesis ORDER BY RANDOM() LIMIT ${TESTS_WANTED * 2}`,
   ).catch(() => []);
-  const tests: HomeIssue[] = [];
+  let tests: HomeIssue[] = [];
   const seenModels = new Set<string>();
   for (const row of synth) {
     const key = `${row.make_slug}/${row.model_slug}`;
@@ -116,9 +116,10 @@ export async function getHomeIssues(locale: Locale): Promise<HomeIssue[]> {
 
   const ru = await getRuMap(() => [...tests, ...recalls].map((i) => i.title));
   if (ru) {
-    for (const i of [...tests, ...recalls]) i.title = ru.get(i.title) ?? i.title;
-    // A Hebrew notice without a Russian translation is left out of the Russian page.
-    recalls = recalls.filter((r) => !/[\u05D0-\u05EA]/.test(r.title));
+    // An item without a Russian translation is left out of the Russian page.
+    tests = tests.filter((i) => ru.has(i.title));
+    recalls = recalls.filter((i) => ru.has(i.title));
+    for (const i of [...tests, ...recalls]) i.title = ru.get(i.title)!;
   }
 
   for (const r of recalls) r.title = cleanText(r.title);

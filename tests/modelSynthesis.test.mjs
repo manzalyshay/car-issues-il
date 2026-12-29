@@ -30,3 +30,10 @@ test('English text for the English site', () => {
   assert.equal(f.text, 'Firm suspension on rough roads');
   assert.doesNotMatch(f.text, /[֐-׿]/);
 });
+
+test('the Russian site shows only findings that have Russian text', () => {
+  assert.deepEqual(pickFaultFindings(stored, 'ru'), []);
+  const [f, ...rest] = pickFaultFindings([{ ...stored[0], text_ru: 'Жёсткая подвеска' }, ...stored], 'ru');
+  assert.equal(f.text, 'Жёсткая подвеска');
+  assert.equal(rest.length, 0);
+});

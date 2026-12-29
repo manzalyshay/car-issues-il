@@ -125,12 +125,12 @@ async function getRecentReviews(limit = 3, locale?: string) {
   );
 
   if (locale === 'ru') {
-    // Russian page: title_en/body_en carry the Russian text (English until it is translated).
+    // Russian page: title_en/body_en carry the Russian text; an untranslated review is left out.
     const ru = await getTranslations('ru', rows.flatMap((r) => [r.title, r.body]));
     for (const r of rows) {
       const own = writtenIn(`${r.title} ${r.body}`) === 'ru';
       const body = own ? r.body : ru.get(r.body);
-      if (body) { r.body_en = body; r.title_en = own ? r.title : (ru.get(r.title) ?? ''); }
+      r.body_en = body ?? null; r.title_en = own ? r.title : (ru.get(r.title) ?? '');
     }
   }
 

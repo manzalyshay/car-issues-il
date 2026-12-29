@@ -43,7 +43,7 @@ export async function getExternalScores(makeSlug: string, modelSlug: string, isE
   const ru = await getRuMap(() => rows.map(r => r.generation_en));
   return rows.map(r => ({
     score: r.score,
-    generation: (isEn ? (ru?.get(r.generation_en ?? '') ?? r.generation_en) : r.generation) ?? r.generation,
+    generation: ru ? (ru.get(r.generation_en ?? '') ?? null) : (isEn ? r.generation_en : null) ?? r.generation,
     years: r.years,
     sources: parseJson<Record<string, unknown>[]>(r.sources, []).map(s => ({
       site: String(s.site ?? ''),
@@ -148,19 +148,21 @@ export async function getProReviewScoreSets(makeSlug: string, modelSlug: string,
     })).filter(s => s.site),
   })).filter(r => r.sources.length > 0);
 
-  // On Russian pages the English fields carry the Russian text (English where untranslated).
+  // On Russian pages the English fields carry the Russian text; untranslated text is left out.
+  // The Hebrew lists get the same text, since the score card falls back to them when a list is empty.
   const ru = await getRuMap(() => sets.flatMap(s => [
     s.generationEn, ...s.powertrainsEn, ...s.caveatsEn, ...s.testedVariantsEn, ...s.notApplicableEn, ...s.sources.map(x => x.noteEn),
   ]), locale);
   if (!ru) return sets;
-  const t = <T extends string | null | undefined>(x: T): T => ((x && ru.get(x)) || x) as T;
+  const t = (x: string | null | undefined) => ru.get(x ?? '');
+  const both = (xs: string[]) => xs.flatMap(x => ru.get(x) ?? []);
   return sets.map(s => ({
     ...s,
-    generationEn: t(s.generationEn),
-    powertrainsEn: s.powertrainsEn.map(t),
-    caveatsEn: s.caveatsEn.map(t),
-    testedVariantsEn: s.testedVariantsEn.map(t),
-    notApplicableEn: s.notApplicableEn.map(t),
-    sources: s.sources.map(x => ({ ...x, noteEn: t(x.noteEn) })),
+    generation: t(s.generationEn) ?? null, generationEn: t(s.generationEn) ?? null,
+    powertrains: both(s.powertrainsEn), powertrainsEn: both(s.powertrainsEn),
+    caveats: both(s.caveatsEn), caveatsEn: both(s.caveatsEn),
+    testedVariants: both(s.testedVariantsEn), testedVariantsEn: both(s.testedVariantsEn),
+    notApplicable: both(s.notApplicableEn), notApplicableEn: both(s.notApplicableEn),
+    sources: s.sources.map(x => ({ ...x, note: t(x.noteEn), noteEn: t(x.noteEn) })),
   }));
 }

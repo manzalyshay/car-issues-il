@@ -3,9 +3,10 @@
 
   python3 -I scripts/moto/seed.py COUNTS_JSON OUT.sql
 
-COUNTS_JSON is the counts.json written by scripts/moto/fleet.py. The SQL replaces both
-tables' rows (DELETE + INSERT), so re-running after editing models.json is safe.
-Rollback: DELETE FROM moto_models; DELETE FROM moto_makes;
+COUNTS_JSON is the counts.json written by scripts/moto/fleet.py. The SQL upserts both
+tables (INSERT ... ON CONFLICT DO UPDATE), so re-running after editing models.json is safe
+and keeps columns filled by other scripts (leading_image_url). Bikes removed from
+models.json are not deleted; delete them by hand.
 """
 import datetime, json, os, sys
 
@@ -50,12 +51,17 @@ def main():
             f"({q(mo['make'])}, {q(mo['slug'])}, {q(mo['he'])}, {q(mo['en'])}, {q(mo['category'])}, "
             f"{q(json.dumps(c['years'], separators=(',', ':')))}, {q(json.dumps(mo.get('trims', [])))}, {q(cc[0])}, {q(cc[1])}, "
             f"{q(json.dumps(mo.get('recall', [])))}, {q(c['count'])}, {q(as_of)}, {i})")
-    sql = ('DELETE FROM moto_models;\nDELETE FROM moto_makes;\n'
-           'INSERT INTO moto_makes (slug, name_he, name_en, country, logo_url, recall_makes, sort_order) VALUES\n'
-           + ',\n'.join(make_rows) + ';\n'
+    sql = ('INSERT INTO moto_makes (slug, name_he, name_en, country, logo_url, recall_makes, sort_order) VALUES\n'
+           + ',\n'.join(make_rows) + '\nON CONFLICT(slug) DO UPDATE SET name_he = excluded.name_he, '
+           'name_en = excluded.name_en, country = excluded.country, logo_url = excluded.logo_url, '
+           'recall_makes = excluded.recall_makes, sort_order = excluded.sort_order;\n'
            'INSERT INTO moto_models (make_slug, slug, name_he, name_en, category, years, trims, cc_min, cc_max, '
            'recall_patterns, active_vehicles_il, active_vehicles_il_as_of, sort_order) VALUES\n'
-           + ',\n'.join(model_rows) + ';\n')
+           + ',\n'.join(model_rows) + '\nON CONFLICT(make_slug, slug) DO UPDATE SET name_he = excluded.name_he, '
+           'name_en = excluded.name_en, category = excluded.category, years = excluded.years, trims = excluded.trims, '
+           'cc_min = excluded.cc_min, cc_max = excluded.cc_max, recall_patterns = excluded.recall_patterns, '
+           'active_vehicles_il = excluded.active_vehicles_il, '
+           'active_vehicles_il_as_of = excluded.active_vehicles_il_as_of, sort_order = excluded.sort_order;\n')
     open(sys.argv[2], 'w').write(sql)
     print(f'{len(spec["makes"])} makes, {len(models)} models -> {sys.argv[2]}')
 

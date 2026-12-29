@@ -113,7 +113,7 @@ export async function getYearPageData(
     ).catch(() => []);
     const ru = await getRuMap(() => issues.map((i) => i.title));
     const shown = issues
-      .map((i) => ({ ...i, text: locale === 'he' ? staticHebrewTitle(i.title) : (ru?.get(i.title) ?? i.title) }))
+      .map((i) => ({ ...i, text: locale === 'he' ? staticHebrewTitle(i.title) : (ru ? ru.get(i.title) : i.title) }))
       .filter((i): i is typeof i & { text: string } => !!i.text)
       .slice(0, 5);
     if (shown.length) {

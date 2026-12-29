@@ -9,8 +9,10 @@ export interface KnownIssue {
   makeSlug: string;
   modelSlug: string;
   title: string;
-  /** Russian title, on Russian pages once translated. */
+  /** Russian title, set on Russian pages, which list only translated issues. */
   titleRu?: string;
+  /** Car system, e.g. "engine"; groups the list on the issues page. */
+  category: string | null;
   modelYear: number | null;
   source: string;
   sourceUrl: string | null;
@@ -27,7 +29,7 @@ export interface KnownIssue {
 export async function getKnownIssues(makeSlug: string, modelSlug: string, limit = 10, year?: number, locale?: string): Promise<KnownIssue[]> {
   try {
     const rows = await dbAll<Record<string, unknown>>(
-      `SELECT id, make_slug, model_slug, title, model_year, source, source_url, rank, report_count
+      `SELECT id, make_slug, model_slug, title, category, model_year, source, source_url, rank, report_count
        FROM known_issues
        WHERE make_slug = ? AND model_slug = ?
        ORDER BY rank IS NULL, rank
@@ -39,6 +41,7 @@ export async function getKnownIssues(makeSlug: string, modelSlug: string, limit 
       makeSlug: r.make_slug as string,
       modelSlug: r.model_slug as string,
       title: r.title as string,
+      category: (r.category as string | null) ?? null,
       modelYear: r.model_year as number | null,
       source: r.source as string,
       sourceUrl: r.source_url as string | null,
@@ -48,9 +51,10 @@ export async function getKnownIssues(makeSlug: string, modelSlug: string, limit 
     const filtered = year == null
       ? issues
       : issues.filter((i) => i.modelYear == null || Math.abs(i.modelYear - year) <= 8);
-    const shown = filtered.slice(0, limit);
-    const ru = await getRuMap(() => shown.map((i) => i.title), locale);
-    return ru ? shown.map((i) => ({ ...i, titleRu: ru.get(i.title) })) : shown;
+    // Russian pages list only the issues that have a Russian title.
+    const ru = await getRuMap(() => filtered.map((i) => i.title), locale);
+    if (ru) return filtered.filter((i) => ru.has(i.title)).slice(0, limit).map((i) => ({ ...i, titleRu: ru.get(i.title) }));
+    return filtered.slice(0, limit);
   } catch {
     return [];
   }

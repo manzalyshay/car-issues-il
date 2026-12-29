@@ -1,7 +1,8 @@
 /**
  * Stored translations of database content (D1 table text_translations), looked up by the
  * source text. The rows are written by hand (scripts/ru/), never by a translation service,
- * so a text with no row is simply not translated yet and the caller chooses the fallback.
+ * so a text with no row is simply not translated yet. The Russian site shows only text that
+ * has its Russian: callers leave out what is missing, never put English or Hebrew in its place.
  */
 import { cache } from 'react';
 import { dbAll } from './db';
@@ -35,7 +36,7 @@ export async function getTranslations(lang: TranslationLang, sources: (string | 
         `SELECT source_hash, text FROM text_translations WHERE lang = ? AND source_hash IN (${part.map(() => '?').join(',')})`,
         lang, ...part,
       );
-      // A failed read would put English on a page that is then cached, so try twice.
+      // A failed read would leave text out of a page that is then cached, so try twice.
       const rows = await read().catch(read).catch(() => []);
       const found = new Map(rows.map((r) => [r.source_hash, r.text]));
       for (const h of part) for (const s of byHash.get(h) ?? []) memo.set(`${lang}:${s}`, found.get(h) ?? null);

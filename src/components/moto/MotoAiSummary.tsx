@@ -37,6 +37,8 @@ export default async function MotoAiSummary({ makeSlug, modelSlug, name, locale 
   const pros = prosHe.filter((x) => !map || map.has(x)).map(text);
   const cons = consHe.filter((x) => !map || map.has(x)).map(text);
 
+  const areas = d.areas.filter((a) => !map || map.has(a.label));
+
   const pill = { display: 'flex', flexDirection: 'column' as const, gap: 2, padding: '10px 14px', borderRadius: 12, background: 'var(--bg-muted)', minWidth: 120 };
 
   return (
@@ -65,9 +67,9 @@ export default async function MotoAiSummary({ makeSlug, modelSlug, name, locale 
 
       <p style={{ lineHeight: 1.75, margin: '0 0 16px', fontSize: '0.97rem' }}>{text(row.summary_he)}</p>
 
-      {d.areas.length > 0 && (
+      {areas.length > 0 && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: '8px 18px', marginBottom: 16 }}>
-          {d.areas.map((a) => (
+          {areas.map((a) => (
             <div key={a.label} style={{ fontSize: 13 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
                 <span>{text(a.label)}</span><strong>{(a.score * 2).toFixed(1)}</strong>
@@ -99,7 +101,7 @@ export default async function MotoAiSummary({ makeSlug, modelSlug, name, locale 
         {t(`הסיכום נכתב על ידי AI על סמך ${d.ownerCount} ביקורות בעלים ומבחני מומחים באתר MCN (Motorcycle News, בריטניה) על ${name}, בלי להעתיק טקסט.`, `Обзор написан AI по отзывам владельцев (${d.ownerCount}) и экспертным тестам ${name} на сайте MCN (Motorcycle News, Великобритания), без копирования текста.`)}
         {sources.length > 0 && t(' מקורות: ', ' Источники: ')}
         {sources.map((s, i) => (
-          <span key={s.url}>{i > 0 && ' · '}<a href={s.url} target="_blank" rel="noopener nofollow" dir="ltr" style={{ color: 'var(--text-muted)' }}>{s.name.replace(/^MCN - /, '')}</a></span>
+          <span key={s.url}>{i > 0 && ' · '}<a href={s.url} target="_blank" rel="noopener nofollow" dir="ltr" style={{ color: 'var(--text-muted)' }}>{t(s.name.replace(/^MCN - /, ''), `MCN ${i + 1}`)}</a></span>
         ))}
       </p>
     </section>

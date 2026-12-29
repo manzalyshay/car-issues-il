@@ -29,7 +29,7 @@ export async function getRepairCosts(category: string): Promise<RepairCost[]> {
       tier,
     );
     const ru = await getRuMap(() => rows.map((r) => r.repair_name_he));
-    return ru ? rows.map((r) => ({ ...r, repair_name_en: ru.get(r.repair_name_he) ?? r.repair_name_en })) : rows;
+    return ru ? rows.filter((r) => ru.has(r.repair_name_he)).map((r) => ({ ...r, repair_name_en: ru.get(r.repair_name_he)! })) : rows;
   } catch {
     return [];
   }

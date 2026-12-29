@@ -420,7 +420,7 @@ export async function getLatestNews(
     const rows = await localizeNews(await dbAll<CarNewsItem>(
       `SELECT * FROM car_news ${where} AND title_en IS NOT NULL AND body_en IS NOT NULL ORDER BY published_at DESC LIMIT 300`,
     ), 'ru');
-    return rows.filter((r) => r.slug_title).slice(offset, offset + limit);
+    return rows.slice(offset, offset + limit);
   }
   return dbAll<CarNewsItem>(
     `SELECT * FROM car_news ${where} ORDER BY published_at DESC LIMIT ? OFFSET ?`,
@@ -430,14 +430,14 @@ export async function getLatestNews(
 
 /**
  * Russian pages read title_en/body_en, so those carry the Russian text; slug_title keeps the
- * English title the article's URL is built from. Untranslated articles are returned as they are.
+ * English title the article's URL is built from. Untranslated articles are left out.
  */
 export async function localizeNews(rows: CarNewsItem[], locale: string): Promise<CarNewsItem[]> {
   if (locale !== 'ru') return rows;
   const ru = await getTranslations('ru', rows.flatMap((r) => [r.title_en, r.body_en]));
-  return rows.map((r) => {
+  return rows.flatMap((r) => {
     const title = ru.get(r.title_en ?? ''), body = ru.get(r.body_en ?? '');
-    return title && body ? { ...r, slug_title: r.title_en, title_en: title, body_en: body } : r;
+    return title && body ? [{ ...r, slug_title: r.title_en, title_en: title, body_en: body }] : [];
   });
 }
 

@@ -151,12 +151,12 @@ export async function getModelInfo(
 
   const topRepair = modelRepairCosts[0] ?? null;
   const genericTopRepair = genericRepairCosts.find((r) => r.cost_min_ils != null) ?? null;
-  // Repair names are stored in Hebrew; on Russian pages a name with no translation is dropped by the page.
+  // Repair names are stored in Hebrew; on Russian pages a repair with no translated name is left out.
   const repairRu = await getRuMap(() => [topRepair?.repair_name_he, genericTopRepair?.repair_name_he], locale);
-  const repairName = (he: string) => repairRu?.get(he) ?? he;
-  const repairCostTeaser = topRepair
+  const repairName = (he: string) => (repairRu ? repairRu.get(he) : he);
+  const repairCostTeaser = topRepair && repairName(topRepair.repair_name_he)
     ? `${repairName(topRepair.repair_name_he)}: ₪${topRepair.cost_ils.toLocaleString('he-IL')}`
-    : genericTopRepair
+    : genericTopRepair && repairName(genericTopRepair.repair_name_he)
       ? `${repairName(genericTopRepair.repair_name_he)}: ₪${genericTopRepair.cost_min_ils.toLocaleString('he-IL')}-${genericTopRepair.cost_max_ils.toLocaleString('he-IL')}`
       : null;
 

@@ -14,7 +14,7 @@ import { randomUUID } from 'crypto';
  * another language this puts the translation in the fields that page reads and marks the
  * review with `translatedFrom`, which the review list shows as a "translated" badge:
  *  - Hebrew page: `title`/`body`, for a review written in Russian;
- *  - Russian page: `titleEn`/`bodyEn`, English standing in while the Russian is not ready;
+ *  - Russian page: `titleEn`/`bodyEn`, empty while the Russian is not ready (such a review is not shown);
  *  - English page: `titleEn`/`bodyEn` as stored.
  */
 export async function localizeReviews(reviews: Review[], locale: Locale): Promise<Review[]> {
@@ -25,7 +25,7 @@ export async function localizeReviews(reviews: Review[], locale: Locale): Promis
   return reviews.map((r) => {
     if (locale === 'ru' && from.get(r.id) === 'ru') return { ...r, titleEn: r.title, bodyEn: r.body };
     const body = map.get(r.body);
-    if (!body) return locale === 'ru' && r.bodyEn ? { ...r, translatedFrom: from.get(r.id) } : r;
+    if (!body) return locale === 'ru' ? { ...r, titleEn: null, bodyEn: null } : r;
     const title = r.title ? (map.get(r.title) ?? '') : '';
     return locale === 'ru'
       ? { ...r, titleEn: title, bodyEn: body, translatedFrom: from.get(r.id) }

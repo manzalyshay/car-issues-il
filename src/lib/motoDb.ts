@@ -148,10 +148,10 @@ export async function getMotoRecalls(make: MotoMake, model: MotoModel, locale = 
   if (locale !== 'ru') return [...il, ...us];
   const tr = trFor('ru');
   const ru = await getRuMap(() => [...il.map((r) => r.summary), ...us.flatMap((r) => [r.component, r.summary, r.consequence, r.remedy])], locale);
-  const text = (s: string) => ru?.get(s) ?? s;
+  const text = (s: string) => ru?.get(s) ?? '';
   return [
-    // Notices whose description has no Russian yet are left out rather than shown in Hebrew.
-    ...il.filter((r) => ru?.has(r.summary)).map((r) => ({
+    // Every recall is listed; a text with no Russian yet is left out.
+    ...il.map((r) => ({
       ...r,
       component: tr(IL_FAULT_TYPE_EN[r.component] ?? ''), summary: text(r.summary), remedy: tr(IL_FIX_METHOD_EN[r.remedy] ?? ''),
       importer: /[\u0590-\u05FF]/.test(r.importer ?? '') ? null : r.importer,

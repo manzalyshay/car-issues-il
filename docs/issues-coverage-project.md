@@ -77,3 +77,13 @@ The recalls found for Kia Cerato, VW Tayron and Mitsubishi Pajero Sport cover ca
 - Date the live faults whose titles state no years (27 rows on 25 Dec 2026).
 - Repair cost next to a fault, where `repair_costs` has one.
 - What to check before buying, per model, from the documented faults.
+
+## How the faults tab is laid out
+
+- Faults are grouped by car system from `known_issues.category` (`src/lib/issueDisplay.ts`). A category not listed there shows under "Other faults", so give new rows one of the listed categories.
+- The last brackets of a title, when they hold a 20xx year, are shown as the years column. "One Owner Reports" becomes a tag.
+- Order inside a group: newest cars first, then faults without years, then single-owner reports.
+
+## When a deploy fails on fonts
+
+The build downloads its fonts from Google. If it stops with "next/font/google queries have exactly one entry", the download failed, not our code (seen 2026-12-28; the same commit built fine elsewhere). Run the deploy again. Do not apply the prepared SQL until a deploy succeeds: the Hebrew titles must be live first.

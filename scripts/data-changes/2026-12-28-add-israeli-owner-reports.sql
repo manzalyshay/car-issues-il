@@ -2,7 +2,7 @@
 -- READ = the source was opened here. All carsforum rows rest on Shay's list, whose author opened the threads:
 -- the forum refuses automated reading, so we did not open them. Search results confirmed some (noted per row).
 -- One owner's report is a report, not a pattern: the title says so.
--- Prepared 2026-12-28. NOT APPLIED: needs Shay's approval, and the code with the Hebrew titles live first.
+-- Approved by Shay and APPLIED 2026-12-28, after the code went live.
 -- ROLLBACK: DELETE FROM known_issues WHERE scraped_at = '2026-12-28 22:00:00';
 
 -- estate, new car

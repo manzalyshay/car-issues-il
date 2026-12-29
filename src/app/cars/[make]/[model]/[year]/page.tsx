@@ -282,9 +282,9 @@ export default async function CarYearPage({ params }: Props) {
 
               {locale !== 'en' && yearPriceFrom !== null && (
                 <div style={{ fontSize: 14, color: '#aab6d4', marginTop: 8 }}>
-                  {`מחיר ${year}: החל מ-`}
+                  {isEn ? tr`Price in ${year}: from ` : `מחיר ${year}: החל מ-`}
                   <span style={{ color: '#fff', fontWeight: 700 }}>{`${yearPriceFrom.toLocaleString('he-IL')} ₪`}</span>
-                  {yearData?.trimsUndated && <span style={{ fontSize: 11, opacity: 0.7 }}>{' (מחירון נוכחי)'}</span>}
+                  {yearData?.trimsUndated && <span style={{ fontSize: 11, opacity: 0.7 }}>{isEn ? tr(' (current price list)') : ' (מחירון נוכחי)'}</span>}
                 </div>
               )}
 
@@ -562,11 +562,11 @@ export default async function CarYearPage({ params }: Props) {
                   }),
                   // Owner reviews only (D1 `reviews`), never site/AI/test scores
                   ...(schemaYearRating && { aggregateRating: schemaYearRating }),
-                  review: schemaYearReviews.slice(0, 5).map(r => ({
+                  review: schemaYearReviews.filter(r => !isEn || r.bodyEn).slice(0, 5).map(r => ({
                     '@type': 'Review',
                     reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5 },
-                    name: isEn ? (r.titleEn ?? r.title) : r.title,
-                    reviewBody: isEn ? (r.bodyEn ?? r.body) : r.body,
+                    name: isEn ? (r.titleEn ?? '') : r.title,
+                    reviewBody: isEn ? r.bodyEn : r.body,
                     author: { '@type': 'Person', name: r.authorName },
                     datePublished: r.createdAt.split('T')[0],
                   })),

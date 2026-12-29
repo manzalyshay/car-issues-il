@@ -121,10 +121,9 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   const hasHeb = (s: string) => /[\u0590-\u05FF]/.test(s);
   const cleanPros = (items: string[]) => items.filter(p => !/ציין שהדור החדש קטן מבפנים מקודמו/.test(p));
   const cleanCons = (items: string[]) => items.filter(p => !/ציין שהדור החדש קטן מבפנים מקודמו/.test(p));
-  // Russian: the translated lists (pros_ru/cons_ru) when a model has them, else the English ones
+  // On Russian pages the En lists carry the Russian text, or are empty
   const ruOr = (ru: string[] | undefined, en: string[] | undefined) =>
     (isRu && ru && ru.length > 0 ? ru : (en ?? []).filter(x => x && !hasHeb(x)));
-  const ruUsed = (ru: string[] | undefined, en: string[] | undefined) => !!(ru && ru.length > 0) || !(en && en.length > 0);
   const prosA = !isHe
     ? ruOr(expertA[0]?.prosRu, expertA[0]?.prosEn)
     : cleanPros(expertA[0]?.pros ?? []).map(p => p.replace(/[—–]/g, '-'));
@@ -137,11 +136,6 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   const consB = !isHe
     ? ruOr(expertB[0]?.consRu, expertB[0]?.consEn)
     : cleanCons(expertB[0]?.cons ?? []).map(p => p.replace(/[—–]/g, '-'));
-  // Whether any list on the Russian page is still the English fallback (then it is labelled)
-  const ruHasEnglish = isRu && !(
-    ruUsed(expertA[0]?.prosRu, expertA[0]?.prosEn) && ruUsed(expertA[0]?.consRu, expertA[0]?.consEn)
-    && ruUsed(expertB[0]?.prosRu, expertB[0]?.prosEn) && ruUsed(expertB[0]?.consRu, expertB[0]?.consEn));
-
   // ── Performance data aggregation ─────────────────────────────────────────────
   const maxVal = (trims: TrimSpecWithYear[], key: keyof TrimSpecWithYear): number | null =>
     trims.reduce((best: number | null, t) => {
@@ -897,7 +891,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
           <div className="card" style={{ padding: '24px 28px', marginBottom: 28 }}>
             <h2 style={{ fontWeight: 800, fontSize: '1rem', marginBottom: isRu ? 4 : 20 }}>{sp.prosAndConsTitle}</h2>
             {/* Russian: translated pros/cons where available; English fallback is labelled */}
-            {isRu && <p style={{ margin: '0 0 16px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>{ruHasEnglish ? 'Из обзоров и отзывов владельцев; частично на английском языке.' : 'Из обзоров и отзывов владельцев.'}</p>}
+            {isRu && <p style={{ margin: '0 0 16px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>Из обзоров и отзывов владельцев.</p>}
             <div className="cmp-proscons-flex" style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
               <div style={{ flex: 1, minWidth: 200 }}>
                 <div style={{ fontWeight: 700, marginBottom: 12, fontSize: '0.9rem' }}>{nameA}</div>

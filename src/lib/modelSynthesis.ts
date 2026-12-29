@@ -21,7 +21,7 @@ export function pickFaultFindings(stored: StoredFinding[], locale: Locale, limit
   const out: ArticleFinding[] = [];
   const seen = new Set<string>();
   for (const f of stored) {
-    const text = (locale === 'he' ? f.text_he : locale === 'ru' ? (f.text_ru ?? f.text_en) : f.text_en)?.trim();
+    const text = (locale === 'he' ? f.text_he : locale === 'ru' ? f.text_ru : f.text_en)?.trim();
     if (!text || !f.source_site || seen.has(text)) continue;
     if (NOT_A_FAULT.test(f.text_he ?? '') || NOT_A_FAULT.test(f.text_en ?? '')) continue;
     seen.add(text);

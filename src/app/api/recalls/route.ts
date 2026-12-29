@@ -126,7 +126,8 @@ export async function GET(req: NextRequest) {
   const res = await getUsRecalls(req);
   const sp = new URL(req.url).searchParams;
   if (sp.get('il') !== '1') return res;
-  // English gets the same Israeli notices as the page: only those with an English description.
+  // Same rows as the page: English gets the Israeli notices with an English description; Russian
+  // gets every recall, with free text only where its Russian exists.
   const lang = sp.get('locale') ?? 'he';
   const isEn = lang !== 'he';
   const tr = trFor(lang === 'ru' ? 'ru' : 'en');
@@ -145,15 +146,15 @@ export async function GET(req: NextRequest) {
     : il;
   const ru = await getRuMap(() => [...ilInRange.map(r => r.faultDescription), ...us.flatMap(r => [r.component, r.summary, r.consequence, r.remedy])], lang);
   if (ru) for (const r of us) {
-    for (const k of ['component', 'summary', 'consequence', 'remedy'] as const) r[k] = ru.get(r[k]) ?? r[k];
+    for (const k of ['component', 'summary', 'consequence', 'remedy'] as const) r[k] = ru.get(r[k]) ?? '';
   }
-  const ilRows: Recall[] = ilInRange.filter(r => !isEn || r.faultDescriptionEn || ru?.has(r.faultDescription ?? '')).map(r => ({
+  const ilRows: Recall[] = ilInRange.filter(r => !isEn || ru || r.faultDescriptionEn).map(r => ({
     id: r.id,
     year: null,
     date: '',
     component: isEn ? tr(IL_FAULT_TYPE_EN[r.faultType ?? ''] ?? '') : (r.faultType ?? ''),
     componentEn: IL_FAULT_TYPE_EN[r.faultType ?? ''] ?? '',
-    summary: ru?.get(r.faultDescription ?? '') ?? (isEn ? r.faultDescriptionEn : r.faultDescription) ?? '',
+    summary: (ru ? ru.get(r.faultDescription ?? '') : isEn ? r.faultDescriptionEn : r.faultDescription) ?? '',
     consequence: '',
     remedy: isEn ? tr(IL_FIX_METHOD_EN[r.fixMethod ?? ''] ?? '') : (r.fixMethod ?? ''),
     manufacturer: r.manufacturer,

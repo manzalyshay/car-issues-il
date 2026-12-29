@@ -2,17 +2,26 @@
 import { useLocale } from '@/lib/localeContext';
 import { useState } from 'react';
 import { appliesToYear, type YearSpan } from '@/lib/issueYears';
+import { compareIssues, ISSUE_GROUPS, type IssueGroupId } from '@/lib/issueDisplay';
+import css from './KnownIssues.module.css';
 
 export interface KnownIssueItem {
   id: string;
-  label: string;
+  group: IssueGroupId;
+  text: string;
+  /** The years as the source states them. */
+  note: string | null;
+  singleOwner: boolean;
   reportCount: number | null;
   sourceUrl: string | null;
   sourceLabel: string;
   years: YearSpan[] | null;
 }
 
-/** The fault list, with model-year buttons that narrow it. Every fault is in the server HTML. */
+/** Below this many faults the list is short enough to read without group headings. */
+const GROUP_FROM = 4;
+
+/** The fault list by car system, with model-year buttons that narrow it. Every fault is in the server HTML. */
 export default function KnownIssuesList({ items, years, fixedYear, isEn }: {
   items: KnownIssueItem[];
   /** Years to offer as buttons. */
@@ -25,61 +34,82 @@ export default function KnownIssuesList({ items, years, fixedYear, isEn }: {
   const [picked, setPicked] = useState<number | null>(null);
   const year = fixedYear ?? picked;
   const fmt = (n: number) => n.toLocaleString(isEn ? tr('en-US') : 'he-IL');
-  const dated = year == null ? items : items.filter((i) => appliesToYear(i.years, year));
-  const undated = year == null ? [] : items.filter((i) => !i.years);
+  const sorted = [...items].sort(compareIssues);
+  const dated = year == null ? sorted : sorted.filter((i) => appliesToYear(i.years, year));
+  const undated = year == null ? [] : sorted.filter((i) => !i.years);
   const showButtons = fixedYear == null && years.length > 1 && items.some((i) => i.years);
+  const n = dated.length;
+  const count = isEn
+    ? (year ? (n === 1 ? tr`${n} fault for ${year}` : tr`${n} faults for ${year}`) : (n === 1 ? tr`${n} fault` : tr`${n} faults`))
+    : `${n === 1 ? 'תקלה אחת' : `${n} תקלות`}${year ? ` לשנת ${year}` : ''}`;
 
   const list = (rows: KnownIssueItem[]) => (
-    <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <ul className={css.list}>
       {rows.map((i) => (
-        <li key={i.id} style={{ lineHeight: 1.55 }}>
-          <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>{i.label}</div>
-          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+        <li key={i.id} className={css.item}>
+          <div className={css.text}>
+            {i.text}
+            {i.singleOwner && <>{' '}<span className={css.owner}>{isEn ? tr('One owner’s report') : 'דיווח של בעל רכב אחד'}</span></>}
+          </div>
+          <div className={css.note}>
+            {i.note ?? (i.years ? '' : isEn ? tr('Years not stated') : 'השנים לא צוינו')}
+          </div>
+          <div className={css.from}>
             {i.reportCount != null && i.reportCount > 0 && (
               <>{isEn ? tr`${fmt(i.reportCount)} complaints · ` : `${fmt(i.reportCount)} תלונות · `}</>
             )}
-            {isEn ? tr('Source: ') : 'מקור: '}
             {i.sourceUrl ? (
-              <a href={i.sourceUrl} target="_blank" rel="noopener nofollow" style={{ color: 'var(--accent)' }}>
+              <a className={css.source} href={i.sourceUrl} target="_blank" rel="noopener nofollow"
+                aria-label={isEn ? tr`Source: ${i.sourceLabel}` : `מקור: ${i.sourceLabel}`}>
                 <bdi>{i.sourceLabel}</bdi>
               </a>
             ) : <bdi>{i.sourceLabel}</bdi>}
           </div>
         </li>
       ))}
-    </ol>
+    </ul>
   );
 
   return (
     <>
       {showButtons && (
-        <div role="group" aria-label={isEn ? tr('Filter faults by model year') : 'סינון תקלות לפי שנת דגם'}
-          style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
+        <div role="group" aria-label={isEn ? tr('Filter faults by model year') : 'סינון תקלות לפי שנת דגם'} className={css.years}>
           {[null, ...years].map((y) => (
-            <button key={y ?? 'all'} type="button" aria-pressed={picked === y} onClick={() => setPicked(y)}
-              style={{
-                minHeight: 36, padding: '0 13px', borderRadius: 999, cursor: 'pointer', fontSize: '0.86rem', fontWeight: 700,
-                background: picked === y ? 'var(--accent)' : 'var(--surface)', color: picked === y ? '#fff' : 'var(--text)',
-                border: `1px solid ${picked === y ? 'var(--accent)' : 'var(--border-strong)'}`,
-              }}>
+            <button key={y ?? 'all'} type="button" className={css.year} aria-pressed={picked === y} onClick={() => setPicked(y)}>
               {y ?? (isEn ? tr('All years') : 'כל השנים')}
             </button>
           ))}
         </div>
       )}
       <div aria-live="polite">
-        {dated.length > 0 ? list(dated) : (
-          <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+        {n > 0 ? (
+          <>
+            <p className={css.count}>{count}</p>
+            {n < GROUP_FROM ? <div className={css.group} style={{ marginTop: 10 }}>{list(dated)}</div> : ISSUE_GROUPS.map((g) => {
+              const rows = dated.filter((i) => i.group === g.id);
+              return rows.length > 0 && (
+                <div key={g.id} className={css.group}>
+                  <h3 className={css.groupTitle}>
+                    {isEn ? tr(g.en) : g.he} <span className={css.groupCount}>{rows.length}</span>
+                  </h3>
+                  {list(rows)}
+                </div>
+              );
+            })}
+          </>
+        ) : (
+          <p className={css.count}>
             {isEn ? tr`We have no documented faults for model year ${year}.` : `אין אצלנו תקלות מתועדות לשנת ${year}.`}
           </p>
         )}
         {undated.length > 0 && (
-          <>
-            <h3 style={{ margin: '16px 0 8px', fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-muted)' }}>
-              {isEn ? tr('The source does not say which years') : 'המקור לא מציין לאילו שנים'}
+          <div className={css.group}>
+            <h3 className={css.groupTitle}>
+              {isEn ? tr('The source does not say which years') : 'המקור לא מציין לאילו שנים'}{' '}
+              <span className={css.groupCount}>{undated.length}</span>
             </h3>
             {list(undated)}
-          </>
+          </div>
         )}
       </div>
     </>

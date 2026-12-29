@@ -99,7 +99,10 @@ export async function getMakeStats(make: CarMake): Promise<MakeStats> {
   const fuel = specs.filter((x) => x.s.fuelBest).sort((a, b) => a.s.fuelBest! - b.s.fuelBest!)[0];
   const cargo = specs.filter((x) => x.s.cargoMax).sort((a, b) => b.s.cargoMax! - a.s.cargoMax!)[0];
 
-  const ru = await getRuMap(() => knownIssues.slice(0, 3).map((k) => k.title));
+  const topComponentsEn = [...compCountEn.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c]) => c);
+  // Russian: only what has its Russian.
+  const ru = await getRuMap(() => [...knownIssues.map((k) => k.title), ...topComponentsEn]);
+  const shownIssues = (ru ? knownIssues.filter((k) => ru.has(k.title)) : knownIssues).slice(0, 3);
   return {
     hpRange: hps.length && allHpMins.length ? [Math.min(...allHpMins), Math.max(...hps)] : null,
     bestFuel: fuel ? { slug: fuel.slug, lPer100: fuel.s.fuelBest! } : null,
@@ -118,8 +121,8 @@ export async function getMakeStats(make: CarMake): Promise<MakeStats> {
     recallTotal,
     recallTopModels: [...recallByModel.entries()].map(([slug, count]) => ({ slug, count })).sort((a, b) => b.count - a.count).slice(0, 3),
     recallComponents: [...compCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c]) => c),
-    recallComponentsEn: [...compCountEn.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c]) => c),
-    knownIssues: knownIssues.slice(0, 3).map((k) => ({ ...k, titleRu: ru?.get(k.title) })),
+    recallComponentsEn: ru ? topComponentsEn.flatMap((c) => ru.get(c) ?? []) : topComponentsEn,
+    knownIssues: shownIssues.map((k) => ({ ...k, titleRu: ru?.get(k.title) })),
   };
 }
 

@@ -21,17 +21,21 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function TcoPage() {
+  const [tr, locale] = await Promise.all([getTr(), getHostLocale()]);
+  const isHe = locale === 'he';
+  const base = getBaseUrl(locale);
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'בית', item: 'https://carissues.co.il' },
-          { '@type': 'ListItem', position: 2, name: 'מחשבון עלות בעלות', item: 'https://carissues.co.il/tco' },
+          { '@type': 'ListItem', position: 1, name: isHe ? 'בית' : tr('Home'), item: base },
+          { '@type': 'ListItem', position: 2, name: isHe ? 'מחשבון עלות בעלות' : tr('Car Ownership Cost Calculator'), item: `${base}/tco` },
         ],
       },
-      {
+      // The questions are written in Hebrew, so only the Hebrew page carries them.
+      isHe && {
         '@type': 'FAQPage',
         mainEntity: [
           {
@@ -51,7 +55,7 @@ export default async function TcoPage() {
           },
         ],
       },
-    ],
+    ].filter(Boolean),
   };
 
   return (

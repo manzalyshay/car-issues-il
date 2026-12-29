@@ -1191,7 +1191,7 @@ function normalizeVisiblePunctuation<T>(value: T, key = ''): T {
 
 /**
  * Russian pages read the "En" fields, so for them those fields are filled with the Russian
- * text of the Hebrew original (English where a text has no Russian yet).
+ * text of the Hebrew original, and are empty where a text has no Russian yet.
  */
 async function localizeRow(r: any, locale?: string): Promise<any> {
   const list = (v: unknown): string[] => { try { const a = Array.isArray(v) ? v : JSON.parse(String(v || '[]')); return Array.isArray(a) ? a.filter((x) => typeof x === 'string') : []; } catch { return []; } };
@@ -1202,26 +1202,22 @@ async function localizeRow(r: any, locale?: string): Promise<any> {
   const ru = await getRuMap(() => [...pros, ...cons, ...Object.values(chips), r.local_summary_he, r.global_summary_he, r.summary_he, r.safety_he, r.tech_comfort_he, r.who_for_he, r.pros_cons_note], locale);
   if (!ru) return r;
   // A list is Russian only when every item is: half a translated list reads as a mistake.
-  const all = (items: string[], ready: string[], en: unknown) => (ready.length ? ready : items.length && items.every((x) => ru.has(x)) ? items.map((x) => ru.get(x)!) : en);
+  const all = (items: string[], ready: string[]) => (ready.length ? ready : items.length && items.every((x) => ru.has(x)) ? items.map((x) => ru.get(x)!) : []);
   const chipValues = Object.values(chips).filter(Boolean) as string[];
-  const ruSummary = ru.get(r.summary_he) ?? null;
   return {
     ...r,
-    pros_en: all(pros, list(r.pros_ru), r.pros_en),
-    cons_en: all(cons, list(r.cons_ru), r.cons_en),
-    // Many models have only the short main summary in Russian; the older English owner
-    // summaries are dropped then, so the page does not mix languages.
-    local_summary_en: ru.get(r.local_summary_he) ?? (ruSummary ? null : r.local_summary_en),
-    global_summary_en: ru.get(r.global_summary_he) ?? (ruSummary ? null : r.global_summary_en),
-    summary_en: ruSummary ?? r.summary_en,
-    // These exist in Hebrew only: Russian text or nothing.
+    pros_en: all(pros, list(r.pros_ru)),
+    cons_en: all(cons, list(r.cons_ru)),
+    local_summary_en: ru.get(r.local_summary_he) ?? null,
+    global_summary_en: ru.get(r.global_summary_he) ?? null,
+    summary_en: ru.get(r.summary_he) ?? null,
     safety_he: ru.get(r.safety_he) ?? null,
     tech_comfort_he: ru.get(r.tech_comfort_he) ?? null,
     who_for_he: ru.get(r.who_for_he) ?? null,
     pros_cons_note: ru.get(r.pros_cons_note) ?? null,
     chips_json_en: chipValues.length && chipValues.every((x) => ru.has(x))
       ? Object.fromEntries(Object.entries(chips).map(([k, v]) => [k, v ? ru.get(v)! : null]))
-      : r.chips_json_en,
+      : null,
   };
 }
 

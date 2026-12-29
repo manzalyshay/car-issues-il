@@ -2,7 +2,8 @@
 """Count two-wheelers on Israeli roads per site motorcycle model.
 
 Source: data.gov.il two-wheeler registry (resource bf9df4e2-d90d-4c0a-a400-19e15af8e95f),
-matched to scripts/moto/models.json by registry make prefix + degem_nm (exact code or regex).
+matched to scripts/moto/models.json by registry make prefix + degem_nm (exact code or regex),
+or by VIN prefix ('vins') where one factory code covers several bikes (e.g. Yamaha RN43 = MT-09 or Tracer).
 
   python3 -I scripts/moto/fleet.py OUT_DIR [--cache registry.json]
 
@@ -13,7 +14,7 @@ import collections, json, os, re, sys, urllib.parse, urllib.request
 
 API = 'https://data.gov.il/api/3/action/datastore_search'
 RESOURCE = 'bf9df4e2-d90d-4c0a-a400-19e15af8e95f'
-FIELDS = 'tozeret_nm,degem_nm,shnat_yitzur,nefach_manoa'
+FIELDS = 'tozeret_nm,degem_nm,shnat_yitzur,nefach_manoa,misgeret'
 HERE = os.path.dirname(os.path.abspath(__file__))
 MIN_YEAR_UNITS = 5  # a model year is listed once at least this many bikes from it are on the road
 
@@ -45,7 +46,7 @@ def main():
     for mo in spec['models']:
         prefixes = [mo['registryMake']] if mo.get('registryMake') else makes[mo['make']]['registry']
         matchers.append((mo, prefixes, {norm(c) for c in mo.get('codes', [])},
-                         [re.compile(p, re.I) for p in mo.get('patterns', [])]))
+                         [re.compile(p, re.I) for p in mo.get('patterns', [])], tuple(mo.get('vins', []))))
 
     if cache and os.path.exists(cache):
         rows = json.load(open(cache))
@@ -59,8 +60,10 @@ def main():
     double = collections.Counter()
     for r in rows:
         mk, dg = r['tozeret_nm'] or '', norm(r['degem_nm'])
-        found = [mo for mo, pre, codes, pats in matchers
-                 if any(mk.startswith(p) for p in pre) and (dg in codes or any(p.search(dg) for p in pats))]
+        vin = (r.get('misgeret') or '').strip().upper()
+        found = [mo for mo, pre, codes, pats, vins in matchers
+                 if any(mk.startswith(p) for p in pre)
+                 and (dg in codes or any(p.search(dg) for p in pats) or (vins and vin.startswith(vins)))]
         if len(found) > 1:
             double[(mk, dg, tuple(f"{f['make']}/{f['slug']}" for f in found))] += 1
         if found:

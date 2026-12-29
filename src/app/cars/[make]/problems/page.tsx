@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { getMakeBySlug } from '@/lib/carsDb';
 import { dbAll } from '@/lib/db';
 import { getRecallsForPage } from '@/lib/recallsForPage';
+import { getRuMap } from '@/lib/textTranslations';
 import MakeLogo from '@/components/MakeLogo';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 import { makeShareImages } from '@/lib/ogShare';
@@ -65,16 +66,14 @@ export default async function MakeProblemsPage({ params }: Props) {
       getRecallsForPage(make.nameEn, m.nameEn, m.years, locale).then((rs) => rs.length).catch(() => 0))),
   ]);
 
-  // Build cons map
+  // Build cons map. Russian: a list is shown once every item has its Russian.
+  const parseList = (v: unknown): string[] => { try { const a = Array.isArray(v) ? v : JSON.parse(String(v ?? '[]')); return Array.isArray(a) ? a.filter((x) => typeof x === 'string') : []; } catch { return []; } };
+  const ruSource = (r: { cons: string | null; cons_en: string | null }) => (parseList(r.cons).length ? parseList(r.cons) : parseList(r.cons_en));
+  const ru = await getRuMap(() => expertRows.flatMap(ruSource), locale);
   const consMap: Record<string, string[]> = {};
   for (const r of expertRows) {
-    try {
-      const arr = r.cons ? (Array.isArray(r.cons) ? r.cons : JSON.parse(String(r.cons))) : [];
-      const arrEn = r.cons_en ? (Array.isArray(r.cons_en) ? r.cons_en : JSON.parse(String(r.cons_en))) : [];
-      consMap[r.model_slug] = isEn ? arrEn : arr;
-    } catch {
-      consMap[r.model_slug] = [];
-    }
+    const src = ruSource(r);
+    consMap[r.model_slug] = ru ? (src.every((c) => ru.has(c)) ? src.map((c) => ru.get(c)!) : []) : parseList(isEn ? r.cons_en : r.cons);
   }
 
   // Recall count per model slug

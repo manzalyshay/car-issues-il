@@ -43,6 +43,7 @@ const DATA = [
   ['src/app/israel-car-stats/page.tsx', `\\['[^']+', ${S}`],
   ['src/app/israel-car-stats/page.tsx', `\\["[^"]+", ${S}`],
   ['src/components/CarDiagramRecalls.tsx', `\\ben: ${S}`],
+  ['src/lib/issueDisplay.ts', `\\ben: ${S}`],
   ['src/lib/aiScore.ts', `_EN = ${S}`],
   ['src/lib/importEstimate.ts', `PT_EN.*?electric: ${S}`],
 ];

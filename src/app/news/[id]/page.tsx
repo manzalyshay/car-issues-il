@@ -2,7 +2,7 @@ import type { Tr } from '@/lib/ru/makeTr';
 import { getTr } from '@/lib/tr';
 import type { Metadata } from 'next';
 import Link from '@/components/LocaleLink';
-import { notFound, permanentRedirect } from 'next/navigation';
+import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 import { getNewsArticleBySegment, localizeNews } from '@/lib/carNews';
 import { localHref } from '@/lib/i18n';
@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const [locale, stored] = await Promise.all([getHostLocale(), getNewsArticleBySegment(id)]);
   if (!stored) return {};
   const [article] = await localizeNews([stored], locale);
-  const untranslated = locale === 'ru' && !article.slug_title;
+  if (!article) return {};
   const base = getBaseUrl(locale);
   const isHe = locale === 'he';
   const title = (isHe ? (article.title_he ?? article.title_en) : (article.title_en ?? article.title_he))?.replace(/[—–]/g, '-');
@@ -50,7 +50,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: desc?.slice(0, 160) ?? '',
     // Articles without a licensed photo are not listed or in the sitemap; keep them out of search too
     // until the daily job finds a photo.
-    ...(licensedImage && !untranslated ? {} : { robots: { index: false, follow: true } }),
+    ...(licensedImage ? {} : { robots: { index: false, follow: true } }),
     alternates: { canonical: `${base}${newsPath(article)}` },
     openGraph: {
       title: title ?? '',
@@ -67,6 +67,8 @@ export default async function NewsArticlePage({ params }: Props) {
   const [locale, stored] = await Promise.all([getHostLocale(), getNewsArticleBySegment(id)]);
   if (!stored) notFound();
   const [article] = await localizeNews([stored], locale);
+  // An article with no Russian yet is not shown on the Russian site.
+  if (!article) redirect(localHref(locale, '/news'));
   // Old hash URLs (/news/<sha1>) and stale slugs → the canonical slug URL (308).
   // Works as a real HTTP redirect because no loading boundary wraps this segment.
   if (decodeURIComponent(id) !== newsSegment(article)) permanentRedirect(localHref(locale, newsPath(article)));
@@ -122,7 +124,7 @@ export default async function NewsArticlePage({ params }: Props) {
             <span>תרגום המאמר בדרך - יהיה זמין בקרוב</span>
           </div>
         )}
-        {(locale === 'ru' ? !article.slug_title : !isHe && !article.body_en) && (
+        {!isHe && !article.body_en && (
           <div style={{ background: '#fff6e0', border: '1px solid #f6e2b2', borderRadius: 10, padding: '10px 14px', marginBottom: 18, fontSize: 13.5, color: '#7a5000', display: 'flex', alignItems: 'center', gap: 8 }}>
             <span>⏳</span>
             <span>{tr('English translation coming soon')}</span>
