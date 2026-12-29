@@ -119,7 +119,7 @@ async function getRecentReviews(limit = 3, locale?: string) {
   const rows = await dbAll<{
     id: string; make_slug: string; model_slug: string; year: number | null; rating: number;
     title: string; body: string; title_en: string | null; body_en: string | null;
-    author: string; created_at: string;
+    author: string; created_at: string; translated?: boolean;
   }>(
     `SELECT * FROM reviews ${where} ORDER BY created_at DESC LIMIT ?`, limit,
   );
@@ -131,6 +131,18 @@ async function getRecentReviews(limit = 3, locale?: string) {
       const own = writtenIn(`${r.title} ${r.body}`) === 'ru';
       const body = own ? r.body : ru.get(r.body);
       r.body_en = body ?? null; r.title_en = own ? r.title : (ru.get(r.title) ?? '');
+      r.translated = !own;
+    }
+  } else if (locale === 'en') {
+    for (const r of rows) r.translated = r.body_en !== r.body;
+  } else {
+    // Hebrew page: a review in another language is shown in Hebrew once it is translated.
+    const foreign = rows.filter((r) => writtenIn(`${r.title} ${r.body}`) !== 'he');
+    const he = await getTranslations('he', foreign.flatMap((r) => [r.title, r.body]));
+    for (const r of foreign) {
+      const body = he.get(r.body);
+      if (!body) continue;
+      r.title = he.get(r.title) ?? ''; r.body = body; r.translated = true;
     }
   }
 

@@ -44,7 +44,7 @@ function ReviewCard({ review, locale }: { review: Review; locale: Locale }) {
       </p>
       {review.translatedFrom && (
         <span style={{ display: 'inline-block', marginTop: 6, fontSize: '0.68rem', fontWeight: 700, color: '#b45309' }}>
-          🌐 {isEn ? tr('Translated') : 'תורגם מרוסית'}
+          🌐 {isEn ? tr('Translated') : review.translatedFrom === 'ru' ? 'תורגם מרוסית' : 'תורגם'}
         </span>
       )}
     </div>

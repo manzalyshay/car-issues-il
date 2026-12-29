@@ -16,7 +16,7 @@ import type { HomeIssue } from '@/lib/homeIssues';
 /* ── Types ──────────────────────────────────────────────── */
 interface Make { slug: string; nameHe: string; nameEn: string; logoUrl: string; country: string; models: { slug: string; nameHe: string; nameEn: string }[]; }
 interface TopCar { makeSlug: string; modelSlug: string; makeHe: string; modelHe: string; makeEn: string; modelEn: string; logoUrl: string; aiScore: number; aiConfidence: 'high' | 'medium' | 'low'; avgRating: number | null; reviewCount: number; imageUrl?: string | null; }
-interface Review { id: string; make_slug: string; model_slug: string; year: number | null; rating: number; title: string; body: string; title_en?: string | null; body_en?: string | null; author: string; created_at: string; href?: string; makeHe: string; modelHe: string; makeEn: string; modelEn: string; logoUrl: string; }
+interface Review { id: string; make_slug: string; model_slug: string; year: number | null; rating: number; title: string; body: string; title_en?: string | null; body_en?: string | null; author: string; created_at: string; translated?: boolean; href?: string; makeHe: string; modelHe: string; makeEn: string; modelEn: string; logoUrl: string; }
 interface ComparePair { href: string; aHe: string; aEn: string; bHe: string; bEn: string; }
 interface TickerItem { code: string; isRecall: boolean; textHe: string; textEn: string; color: string; }
 interface NewsItem { id: string; title_he: string | null; title_en: string | null; body_he: string | null; body_en: string | null; image_url: string | null; image_author?: string | null; image_license?: string | null; image_source_url?: string | null; published_at: string | null; original_url: string; source: string; href?: string; }
@@ -573,6 +573,7 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
                         <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14, color: '#0d1b2f' }}>{carName}</span>
                         {rv.year && <span style={{ fontSize: 12, color: '#8595a6' }}>{rv.year}</span>}
                         <span style={{ fontSize: 13, color: '#f59e0b', letterSpacing: 1 }}>{'★'.repeat(stars)}{'☆'.repeat(5 - stars)}</span>
+                        {rv.translated && <span style={{ fontSize: 11, fontWeight: 700, color: '#b45309' }}>🌐 {isHe ? 'תורגם' : tr('Translated')}</span>}
                         <span style={{ fontSize: 11.5, color: '#a0adb8', marginInlineStart: 'auto' }}>{timeAgo(rv.created_at, isHe, now, tr)}</span>
                       </span>
                       {title && <span style={{ display: 'block', fontWeight: 700, fontSize: 14, color: '#1c2733', marginBottom: 3 }}>{title}</span>}

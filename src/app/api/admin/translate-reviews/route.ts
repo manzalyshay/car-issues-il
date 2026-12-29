@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
     limit,
   );
 
-  // Reviews written in Russian are translated with the site's Russian texts, not here.
+  // Reviews in other languages are translated by Claude (scripts/ru, kind reviews_to_en), not here.
   const reviews = pending.filter((r) => writtenIn(`${r.title} ${r.body}`) === 'he');
 
   if (!reviews.length) return NextResponse.json({ translated: 0, message: 'All reviews already translated' });

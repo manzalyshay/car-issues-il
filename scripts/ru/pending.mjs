@@ -50,9 +50,12 @@ export const KINDS = {
     ORDER BY COALESCE(x.n, 0) DESC, substr(c.date, 7, 4) || substr(c.date, 4, 2) || substr(c.date, 1, 2) DESC`, (r) => [r.b, r.c, r.d]),
   // Owner reviews are shown in the reader's language, marked as translated.
   reviews: col(`SELECT title, body FROM reviews ORDER BY created_at DESC`, (r) => [r.title, r.body].filter((s) => s && !RU.test(s))),
-  reviews_to_he: col(`SELECT title, body FROM reviews ORDER BY created_at DESC`, (r) => [r.title, r.body].filter((s) => s && RU.test(s) && !HE.test(s))),
+  reviews_to_he: col(`SELECT title, body FROM reviews ORDER BY created_at DESC`, (r) => (HE.test(`${r.title} ${r.body}`) ? [] : [r.title, r.body])),
+  // English is stored on the review itself. A review already in English is written back unchanged.
+  reviews_to_en: col(`SELECT title, body, title_en, body_en FROM reviews WHERE body_en IS NULL OR (title_en IS NULL AND title <> '') ORDER BY created_at DESC`,
+    (r) => [r.title_en ? '' : r.title, r.body_en ? '' : r.body]),
 };
-export const langOf = (kind) => (kind === 'reviews_to_he' ? 'he' : 'ru');
+export const langOf = (kind) => ({ reviews_to_he: 'he', reviews_to_en: 'en' }[kind] ?? 'ru');
 
 /** Distinct texts of a kind that have no translation row. */
 export async function pending(kind, done) {

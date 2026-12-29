@@ -21,16 +21,23 @@ for (const line of readFileSync(linesFile, 'utf8').split('\n')) {
   if (at < 1 || !source || !text) bad.push(`${line.slice(0, 80)} (no such text)`);
   else if (got.has(i)) bad.push(`${line.slice(0, 80)} (number repeated)`);
   else if (lang === 'ru' && /[\u0590-\u05FF]/.test(text)) bad.push(`${line.slice(0, 80)} (Hebrew left)`);
-  else if (lang === 'he' ? !/[\u05D0-\u05EA]/.test(text) : !/[\u0400-\u04FF]/.test(text) && text !== source.trim()) bad.push(`${line.slice(0, 80)} (wrong language)`);
+  else if (lang === 'en' ? /[\u0590-\u05FF\u0400-\u04FF]/.test(text) : lang === 'he' ? !/[\u05D0-\u05EA]/.test(text) : !/[\u0400-\u04FF]/.test(text) && text !== source.trim()) bad.push(`${line.slice(0, 80)} (wrong language)`);
   else {
     got.add(i);
     if (nums(source) !== nums(text)) console.log(`check numbers: ${i}| ${source.slice(0, 110)} => ${text.slice(0, 110)}`);
     rows.push([lang, hash(source), source.trim(), text.replace(/\s*\u2014\s*/g, ' - ')]);
   }
 }
+// English goes on the review itself, only where it has none yet.
+if (lang === 'en') {
+  for (const [, , source, text] of rows) {
+    await query('UPDATE reviews SET body_en = ? WHERE trim(body, char(32, 9, 10, 13)) = ? AND body_en IS NULL', [text, source]);
+    await query('UPDATE reviews SET title_en = ? WHERE trim(title, char(32, 9, 10, 13)) = ? AND title_en IS NULL', [text, source]);
+  }
+}
 const CHUNK = 25; // D1 allows 100 bound parameters per query
 const jobs = [];
-for (let i = 0; i < rows.length; i += CHUNK) jobs.push(rows.slice(i, i + CHUNK));
+if (lang !== 'en') for (let i = 0; i < rows.length; i += CHUNK) jobs.push(rows.slice(i, i + CHUNK));
 await Promise.all(Array.from({ length: 6 }, async () => {
   for (let part; (part = jobs.shift());) {
     await query(`INSERT INTO text_translations (lang, source_hash, source, text) VALUES ${part.map(() => '(?,?,?,?)').join(',')}

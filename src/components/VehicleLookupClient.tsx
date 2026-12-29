@@ -680,6 +680,7 @@ export default function VehicleLookupClient({ initialPlate, initialVehicle, init
                                 <span style={{ color: 'var(--star)', fontSize: 16, letterSpacing: 2 }}>
                                   {'★'.repeat(rv.rating)}<span style={{ color: 'var(--star-empty)' }}>{'★'.repeat(5 - rv.rating)}</span>
                                 </span>
+                                {rv.translatedFrom && <span style={{ fontSize: 12, fontWeight: 700, color: '#b45309' }}>🌐 {isHe ? 'תורגם' : isRu ? 'Переведено' : isAr ? 'مترجم' : 'Translated'}</span>}
                               </div>
                               <blockquote dir={isAr ? 'auto' : undefined} style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: 'var(--text)' }}>{isHe ? rv.title : noHebrew ? (rv.titleEn ?? '') : (rv.titleEn ?? rv.title)}{isHe ? ` ${rv.body}` : ` ${rv.bodyEn ?? ''}`}</blockquote>
                               <figcaption style={{ fontSize: 13, color: 'var(--text-muted)' }}>{noHebrew && /[\u0590-\u05FF]/.test(rv.authorName) ? (isAr ? 'مالك سيارة' : 'Владелец') : rv.authorName}{rv.mileage ? ` · ${rv.mileage.toLocaleString()} ${isHe ? 'ק״מ' : isRu ? 'км' : isAr ? 'كم' : 'km'}` : ''}</figcaption>

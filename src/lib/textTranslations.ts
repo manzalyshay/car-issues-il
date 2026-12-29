@@ -64,7 +64,10 @@ export async function getRuMap(sources: () => (string | null | undefined)[], loc
 const HEBREW = /[\u05D0-\u05EA]/;
 const CYRILLIC = /[\u0400-\u04FF]/;
 
-/** Which language a user wrote in. Hebrew wins in mixed text (a Hebrew review quoting Russian). */
+/**
+ * Which language a user wrote in. Hebrew wins in mixed text (a Hebrew review quoting Russian).
+ * 'en' means any text in another script, so a Spanish review is 'en' too.
+ */
 export function writtenIn(text: string): 'he' | 'ru' | 'en' {
   return HEBREW.test(text) ? 'he' : CYRILLIC.test(text) ? 'ru' : 'en';
 }

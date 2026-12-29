@@ -10,17 +10,17 @@ import { randomUUID } from 'crypto';
 // ── Language ──────────────────────────────────────────────────────────────────
 
 /**
- * Reviews are stored in the language they were written in (Hebrew or Russian). For a page in
+ * Reviews are stored in the language they were written in, whichever it is. For a page in
  * another language this puts the translation in the fields that page reads and marks the
  * review with `translatedFrom`, which the review list shows as a "translated" badge:
- *  - Hebrew page: `title`/`body`, for a review written in Russian;
+ *  - Hebrew page: `title`/`body`, for a review not written in Hebrew (as written until its Hebrew is ready);
  *  - Russian page: `titleEn`/`bodyEn`, empty while the Russian is not ready (such a review is not shown);
  *  - English page: `titleEn`/`bodyEn` as stored.
  */
 export async function localizeReviews(reviews: Review[], locale: Locale): Promise<Review[]> {
   const from = new Map(reviews.map((r) => [r.id, writtenIn(`${r.title} ${r.body}`)]));
-  if (locale === 'en') return reviews.map((r) => ({ ...r, translatedFrom: r.bodyEn && from.get(r.id) !== 'en' ? from.get(r.id) : undefined }));
-  const foreign = reviews.filter((r) => from.get(r.id) !== locale && (locale === 'ru' || from.get(r.id) === 'ru'));
+  if (locale === 'en') return reviews.map((r) => ({ ...r, translatedFrom: r.bodyEn && r.bodyEn !== r.body ? from.get(r.id) : undefined }));
+  const foreign = reviews.filter((r) => from.get(r.id) !== locale);
   const map = await getTranslations(locale, foreign.flatMap((r) => [r.title, r.body]));
   return reviews.map((r) => {
     if (locale === 'ru' && from.get(r.id) === 'ru') return { ...r, titleEn: r.title, bodyEn: r.body };
@@ -167,8 +167,8 @@ export async function toggleLike(reviewId: string, userId: string): Promise<'lik
 export async function translateAndSaveReview(
   reviewId: string, title: string, body: string,
 ): Promise<void> {
-  // The English translator reads Hebrew. A review written in Russian is translated by hand
-  // with the rest of the site's Russian (scripts/ru/pending.mjs lists it).
+  // The English translator reads Hebrew. A review in any other language is translated
+  // by Claude in the daily run (scripts/ru/pending.mjs, kind reviews_to_en).
   if (writtenIn(`${title} ${body}`) !== 'he') return;
   try {
     const { titleEn, bodyEn } = await translateReview(title, body);
