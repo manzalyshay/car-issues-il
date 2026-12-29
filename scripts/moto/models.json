@@ -1,5 +1,5 @@
 {
- "_doc": "Motorcycle makes/models for /motorcycles. registry = Ministry of Transport two-wheeler registry (data.gov.il bf9df4e2-...). Each model matches rows by registry make prefix + degem_nm: 'codes' exact (whitespace-normalised), 'patterns' regex. Codes were identified from engine cc, wheel/tyre sizes, VIN prefix and production years.",
+ "_doc": "Motorcycle makes/models for /motorcycles. registry = Ministry of Transport two-wheeler registry (data.gov.il bf9df4e2-...). Each model matches rows by registry make prefix + degem_nm: 'codes' exact (whitespace-normalised), 'patterns' regex, 'vins' VIN prefixes (for factory codes shared by several bikes). Codes were identified from engine cc, wheel/tyre sizes, VIN prefix and production years.",
  "makes": [
   {
    "slug": "honda",
@@ -184,6 +184,16 @@
    "recallMakes": [
     "SURRON"
    ]
+  },
+  {
+   "slug": "talaria",
+   "he": "טלאריה",
+   "en": "Talaria",
+   "country": "סין",
+   "registry": [
+    "תאלאריה"
+   ],
+   "recallMakes": []
   }
  ],
  "models": [
@@ -223,7 +233,8 @@
    "en": "Forza 125",
    "category": "scooter",
    "codes": [
-    "JK02"
+    "JK02",
+    "JF69"
    ],
    "recall": [
     "NSS125",
@@ -259,6 +270,9 @@
    "recall": [
     "ADV750",
     "XADV"
+   ],
+   "patterns": [
+    "^ADV750"
    ]
   },
   {
@@ -269,10 +283,14 @@
    "category": "scooter",
    "codes": [
     "JK05",
-    "JK41"
+    "JK41",
+    "JF83"
    ],
    "recall": [
     "PCX"
+   ],
+   "patterns": [
+    "^WW125"
    ]
   },
   {
@@ -283,11 +301,15 @@
    "category": "scooter",
    "codes": [
     "JK03",
-    "JK39"
+    "JK39",
+    "JF67"
    ],
    "recall": [
     "VISION",
     "NSC110"
+   ],
+   "patterns": [
+    "^N?SC110"
    ]
   },
   {
@@ -312,7 +334,8 @@
    "en": "CB500X",
    "category": "adventure",
    "codes": [
-    "PC64"
+    "PC64",
+    "PC59"
    ],
    "patterns": [
     "^CB500X"
@@ -343,13 +366,18 @@
    "category": "adventure",
    "codes": [
     "SD08",
-    "SD09"
+    "SD09",
+    "SD04",
+    "SD06"
    ],
    "recall": [
     "CRF1000",
     "CRF1100",
     "CRF11000",
     "AFRICATWIN"
+   ],
+   "patterns": [
+    "^CRF1000"
    ]
   },
   {
@@ -571,10 +599,16 @@
    "en": "MT-07",
    "category": "naked",
    "patterns": [
-    "^MT-?07"
+    "^MT-?07(?!.*TR)"
    ],
    "recall": [
     "MT07"
+   ],
+   "codes": [
+    "RM17",
+    "RM18",
+    "RM33",
+    "RM34"
    ]
   },
   {
@@ -584,11 +618,19 @@
    "en": "MT-09",
    "category": "naked",
    "patterns": [
-    "^MT-?09"
+    "^MT-?09(?!.*TRACER)"
    ],
    "recall": [
     "MT09",
     "(^|,)MT9(,|$)"
+   ],
+   "codes": [
+    "RN69",
+    "RN87"
+   ],
+   "vins": [
+    "JYARN435",
+    "JYARN43T"
    ]
   },
   {
@@ -603,14 +645,17 @@
     "LFA3",
     "LFA5",
     "LFB3",
-    "LF"
+    "LF",
+    "LJ30W",
+    "LJ"
    ],
    "patterns": [
     "JOY ?RIDE"
    ],
    "trims": [
     "125",
-    "200"
+    "200",
+    "300"
    ],
    "recall": [
     "LF12W",
@@ -848,7 +893,8 @@
    "en": "390 Adventure",
    "category": "adventure",
    "codes": [
-    "JGJ4"
+    "JGJ4",
+    "JGJ40"
    ],
    "recall": [
     "ADVENTURE390",
@@ -1060,7 +1106,8 @@
    "en": "Z900",
    "category": "naked",
    "patterns": [
-    "^ZR900"
+    "^ZR900",
+    "^Z ?900( ABS)?$"
    ],
    "recall": [
     "(^|,)Z900",
@@ -1102,7 +1149,8 @@
    "en": "Versys 650",
    "category": "adventure",
    "patterns": [
-    "^LE650"
+    "^LE650",
+    "^VERSYS ?650"
    ],
    "recall": [
     "VERSYS650",
@@ -1116,7 +1164,8 @@
    "en": "Versys 1000",
    "category": "adventure",
    "patterns": [
-    "^LZT00"
+    "^LZT00",
+    "^KLZ1000"
    ],
    "recall": [
     "VERSYS1000"
@@ -1257,6 +1306,214 @@
    "patterns": [
     "ULTRA ?BEE",
     "EEB ARTLU"
+   ]
+  },
+  {
+   "make": "honda",
+   "slug": "forza-250",
+   "he": "פורזה 250",
+   "en": "Forza 250",
+   "category": "scooter",
+   "codes": [
+    "MF14",
+    "MF16"
+   ],
+   "recall": [
+    "FORZA250",
+    "NSS250"
+   ]
+  },
+  {
+   "make": "honda",
+   "slug": "rebel-500",
+   "he": "רבל 500",
+   "en": "Rebel 500",
+   "category": "cruiser",
+   "codes": [
+    "PC56"
+   ],
+   "patterns": [
+    "^CMX500"
+   ],
+   "recall": [
+    "CMX500",
+    "REBEL500"
+   ]
+  },
+  {
+   "make": "yamaha",
+   "slug": "tracer-9",
+   "he": "טרייסר 9",
+   "en": "Tracer 9 / Tracer 900",
+   "category": "adventure",
+   "codes": [
+    "RN70",
+    "RN57"
+   ],
+   "patterns": [
+    "^MT-?09 ?TRACER",
+    "^TRACER ?9"
+   ],
+   "vins": [
+    "JYARN438"
+   ],
+   "recall": [
+    "TRACER9",
+    "TRACER900",
+    "MT09TRACER"
+   ]
+  },
+  {
+   "make": "yamaha",
+   "slug": "tracer-7",
+   "he": "טרייסר 7",
+   "en": "Tracer 7 / Tracer 700",
+   "category": "adventure",
+   "codes": [
+    "RM14",
+    "RM15",
+    "RM30",
+    "RM31"
+   ],
+   "patterns": [
+    "^MT-?07 ?TR",
+    "^TRACER ?7"
+   ],
+   "recall": [
+    "TRACER7",
+    "TRACER700",
+    "MT07TRACER"
+   ]
+  },
+  {
+   "make": "yamaha",
+   "slug": "r7",
+   "he": "R7",
+   "en": "YZF-R7",
+   "category": "sport",
+   "codes": [
+    "RM39",
+    "RM40"
+   ],
+   "patterns": [
+    "^YZF-?R7"
+   ],
+   "recall": [
+    "YZFR7"
+   ]
+  },
+  {
+   "make": "yamaha",
+   "slug": "xmax-250",
+   "he": "XMAX 250",
+   "en": "XMAX 250",
+   "category": "scooter",
+   "patterns": [
+    "X-?MAX ?250"
+   ],
+   "recall": [
+    "XMAX250"
+   ]
+  },
+  {
+   "make": "sym",
+   "slug": "adx",
+   "he": "ADX",
+   "en": "ADX",
+   "category": "scooter",
+   "codes": [
+    "TE30",
+    "TE12"
+   ],
+   "patterns": [
+    "^ADX"
+   ],
+   "trims": [
+    "125",
+    "300"
+   ],
+   "recall": [
+    "ADX"
+   ]
+  },
+  {
+   "make": "sym",
+   "slug": "jet-x",
+   "he": "ג'ט X",
+   "en": "Jet X",
+   "category": "scooter",
+   "codes": [
+    "XHB3",
+    "XH12"
+   ],
+   "patterns": [
+    "^JET ?X"
+   ],
+   "recall": [
+    "JETX"
+   ]
+  },
+  {
+   "make": "sym",
+   "slug": "symphony",
+   "he": "סימפוני",
+   "en": "Symphony",
+   "category": "scooter",
+   "codes": [
+    "XBA3",
+    "AZ12W"
+   ],
+   "patterns": [
+    "SYMPHONY"
+   ],
+   "trims": [
+    "125",
+    "200"
+   ],
+   "recall": [
+    "SYMPHONY"
+   ]
+  },
+  {
+   "make": "talaria",
+   "slug": "komodo",
+   "he": "קומודו",
+   "en": "Komodo",
+   "category": "electric",
+   "codes": [
+    "TL6000GY"
+   ],
+   "patterns": [
+    "^TL-?6000"
+   ]
+  },
+  {
+   "make": "talaria",
+   "slug": "xxx",
+   "he": "XXX",
+   "en": "XXX",
+   "category": "electric",
+   "codes": [
+    "XXX"
+   ],
+   "patterns": [
+    "^TL-?2500"
+   ],
+   "vins": [
+    "R73TL2E0"
+   ]
+  },
+  {
+   "make": "talaria",
+   "slug": "sting-r-mx4",
+   "he": "סטינג R MX4",
+   "en": "Sting R MX4",
+   "category": "electric",
+   "patterns": [
+    "^TL-?4000"
+   ],
+   "vins": [
+    "R73TL4E0"
    ]
   }
  ]
