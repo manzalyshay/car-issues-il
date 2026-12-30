@@ -1,5 +1,5 @@
 -- Pilot: median asking prices from Facebook listings, 7 model years with 10+ listings each.
--- Prepared 2026-12-30. NOT APPLIED - awaiting shay's approval. Run migrations/0024_used_price_stats.sql first.
+-- APPLIED to D1 2026-12-30, approved by shay. Needs migrations/0024_used_price_stats.sql (also applied).
 -- Source: summary report supplied by shay (collected 2026-12-30, 100 km around Tel Aviv, rounded to 1,000 ILS).
 -- The listings themselves were not supplied, so the figures were not checked against them.
 --
