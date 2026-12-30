@@ -4,6 +4,7 @@ import { knownIssueSourceLabel } from '@/lib/knownIssuesDb';
 import { visibleKnownIssues } from '@/lib/visibleKnownIssues';
 import { appliesToYear, issueYears } from '@/lib/issueYears';
 import { issueGroupId, splitIssueLabel } from '@/lib/issueDisplay';
+import { engineOffered, issueEngine, type OfferedEngine } from '@/lib/issueEngines';
 import KnownIssuesList from './KnownIssuesList';
 import css from './KnownIssues.module.css';
 
@@ -12,7 +13,7 @@ import css from './KnownIssues.module.css';
  * What Car? owner surveys, ADAC breakdown statistics, car-press articles), each with its source. Hebrew pages show only
  * issues that have a hand-written Hebrew title, so no English text slips in.
  */
-export default async function KnownIssuesSection({ issues, makeName, modelName, isEn, modelYears, year }: {
+export default async function KnownIssuesSection({ issues, makeName, modelName, isEn, modelYears, year, offeredEngines }: {
   issues: KnownIssue[];
   makeName: string;
   modelName: string;
@@ -21,10 +22,13 @@ export default async function KnownIssuesSection({ issues, makeName, modelName, 
   modelYears?: number[];
   /** On a model-year page: only this year's faults. */
   year?: number;
+  /** On a model-year page: the engines sold in Israel that year. Faults naming another engine are left out. */
+  offeredEngines?: OfferedEngine[];
 }) {
   const tr = await getTr();
   const visible = visibleKnownIssues(issues, isEn).map((i) => ({ ...i, years: issueYears(i.title) }));
-  const items = year == null ? visible : visible.filter((i) => !i.years || appliesToYear(i.years, year));
+  const items = year == null ? visible : visible.filter((i) =>
+    (!i.years || appliesToYear(i.years, year)) && engineOffered(issueEngine(i.title), offeredEngines ?? []));
   // A year page with nothing dated to that year has nothing specific to say.
   if (!items.length || (year != null && !items.some((i) => i.years))) return null;
 

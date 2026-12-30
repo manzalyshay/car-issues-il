@@ -16,7 +16,7 @@ import HomeClient from '@/components/HomeClient';
 import EnglishVersionBanner from '@/components/EnglishVersionBanner';
 import { resolvePairs } from '@/lib/comparePairs';
 import { TOP_COMPARE_PAIRS } from '@/data/top-compare-pairs';
-import { getValidatedRepairReports } from '@/lib/repairReports';
+import { getValidatedRepairReports, groupRepairReports } from '@/lib/repairReports';
 import { getHomeIssues } from '@/lib/homeIssues';
 import { getImagesForCar } from '@/lib/carImages';
 import { sizedImageUrl } from '@/lib/imageSizing';
@@ -187,7 +187,7 @@ async function getTickerItems(locale: Locale): Promise<TickerItem[]> {
     dbAll<{ make_slug: string; model_slug: string; year: number | null; rating: number }>(
       'SELECT make_slug, model_slug, year, rating FROM reviews ORDER BY created_at DESC LIMIT 6',
     ).catch(() => []),
-    getValidatedRepairReports(20).catch(() => []),
+    getValidatedRepairReports(200).then((r) => groupRepairReports(r, 6)).catch(() => []),
     dbAll<{ make: string; model: string; component_he: string; component_en: string | null }>(
       "SELECT make, model, component_he, component_en FROM recalls_cache WHERE component_he IS NOT NULL AND component_he NOT LIKE '%:%' AND make NOT LIKE 'moto-%' ORDER BY ROWID DESC LIMIT 4",
     ).catch(() => []),
@@ -212,12 +212,18 @@ async function getTickerItems(locale: Locale): Promise<TickerItem[]> {
   for (const r of repairs) {
     const info = lookup.get(`${r.make_slug}/${r.model_slug}`);
     if (!info) continue;
-    const costHe = `₪${r.cost_ils.toLocaleString()}`;
-    const costEn = locale === 'ru' ? costHe : `$${Math.round(r.cost_ils / usdRate).toLocaleString()}`;
+    // One item per model + repair: price range and report count
+    const ils = (n: number) => `₪${n.toLocaleString()}`;
+    const usd = (n: number) => `$${Math.round(n / usdRate).toLocaleString()}`;
+    const range = (f: (n: number) => string) => (r.min_ils === r.max_ils ? f(r.min_ils) : `${f(r.min_ils)}-${f(r.max_ils)}`);
+    const costHe = range(ils);
+    const costEn = locale === 'ru' ? costHe : range(usd);
+    const countHe = r.count > 1 ? ` · ${r.count} דיווחים` : '';
+    const countEn = r.count > 1 ? ` · ${tr`${r.count} reports`}` : '';
     items.push({
       code: 'תיקון', codeEn: 'REPAIR', isRecall: false,
-      textHe: `${info.makeHe} ${info.modelHe} · ${r.repair_name_he} ${costHe}`,
-      textEn: `${info.makeEn} ${info.modelEn} · ${tr(REPAIR_KEY_EN[r.repair_key] ?? 'Repair')} ${costEn}`,
+      textHe: `${info.makeHe} ${info.modelHe} · ${r.repair_name_he} ${costHe}${countHe}`,
+      textEn: `${info.makeEn} ${info.modelEn} · ${tr(REPAIR_KEY_EN[r.repair_key] ?? 'Repair')} ${costEn}${countEn}`,
       color: '#6fd9a0',
     });
   }

@@ -1,4 +1,5 @@
 import Link from '@/components/LocaleLink';
+import PrintButton from '@/components/PrintButton';
 import { getTr } from '@/lib/tr';
 import { GROUPS_RU } from '@/lib/ru/checklist';
 import type { Metadata } from 'next';
@@ -211,8 +212,7 @@ export default async function ChecklistPage() {
               {isEn ? tr`${totalItems} checks` : `${totalItems} נקודות`}
             </div>
           </div>
-          <a
-            href="javascript:window.print()"
+          <PrintButton
             className="no-print"
             style={{
               border: '1px solid var(--border)', background: 'var(--surface)',
@@ -220,10 +220,11 @@ export default async function ChecklistPage() {
               fontWeight: 700, cursor: 'pointer',
               display: 'flex', alignItems: 'center', gap: 8,
               textDecoration: 'none', color: 'var(--text)',
+              fontFamily: 'inherit',
             }}
           >
             🖨️ {printLabel}
-          </a>
+          </PrintButton>
         </div>
 
         {/* Checklist groups */}

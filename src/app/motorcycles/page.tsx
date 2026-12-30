@@ -39,7 +39,7 @@ export default async function MotorcyclesPage({ searchParams }: Props) {
   const shown = (active ? all.filter((x) => x.model.category === active) : all)
     .sort((a, b) => (b.model.activeVehiclesIl ?? 0) - (a.model.activeVehiclesIl ?? 0));
   const categories = MOTO_CATEGORIES.filter((c) => all.some((x) => x.model.category === c));
-  const onRoad = all.reduce((s, x) => s + (x.model.activeVehiclesIl ?? 0), 0);
+  const onRoad = shown.reduce((s, x) => s + (x.model.activeVehiclesIl ?? 0), 0);
 
   const chip = (on: boolean) => ({
     padding: '6px 14px', borderRadius: 999, fontSize: '0.85rem', fontWeight: 700, textDecoration: 'none',
@@ -58,7 +58,7 @@ export default async function MotorcyclesPage({ searchParams }: Props) {
           </nav>
           <h1 style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)', fontWeight: 800, marginBottom: 8 }}>{t('אופנועים וקטנועים', 'Мотоциклы и скутеры')}</h1>
           <p style={{ color: 'var(--text-muted)', fontSize: '1.0625rem', margin: 0 }}>
-            {t(`${all.length} דגמים נפוצים · ${num(onRoad)} כלים על הכביש בישראל · ביקורות בעלים וריקולים`, `Популярных моделей: ${all.length} · на дорогах Израиля: ${num(onRoad)} · отзывы владельцев и отзывные кампании`)}
+            {t(`${shown.length} דגמים נפוצים · ${num(onRoad)} כלים על הכביש בישראל · ביקורות בעלים וריקולים`, `Популярных моделей: ${shown.length} · на дорогах Израиля: ${num(onRoad)} · отзывы владельцев и отзывные кампании`)}
           </p>
         </div>
 

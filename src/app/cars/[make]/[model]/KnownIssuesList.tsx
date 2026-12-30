@@ -18,6 +18,16 @@ export interface KnownIssueItem {
   years: YearSpan[] | null;
 }
 
+/** The model years the listed faults cover around `year`: earliest start, latest end (null = still open). */
+function coverage(items: KnownIssueItem[], year: number): YearSpan | null {
+  const spans = items.flatMap((i) => (i.years ?? []).filter((s) => appliesToYear([s], year)));
+  const froms = spans.map((s) => s.from).filter((f): f is number => f != null);
+  if (!froms.length) return null;
+  const from = Math.min(...froms);
+  const to = spans.some((s) => s.to == null) ? null : Math.max(...spans.map((s) => s.to!));
+  return from === year && to === year ? null : { from, to };
+}
+
 /** Below this many faults the list is short enough to read without group headings. */
 const GROUP_FROM = 4;
 
@@ -39,7 +49,17 @@ export default function KnownIssuesList({ items, years, fixedYear, isEn }: {
   const undated = year == null ? [] : sorted.filter((i) => !i.years);
   const showButtons = fixedYear == null && years.length > 1 && items.some((i) => i.years);
   const n = dated.length;
-  const count = isEn
+  // The faults cover the model years their sources name (usually a whole generation), not one year:
+  // on a year page, say which years, e.g. "2019 onwards", with the selected year in brackets.
+  const span = fixedYear == null ? null : coverage(dated, fixedYear);
+  const spanText = !span ? '' : span.to == null
+    ? (isEn ? tr`${span.from} onwards` : `${span.from} ואילך`)
+    : span.from === span.to ? String(span.from) : `${span.from}-${span.to}`;
+  const count = span
+    ? (isEn
+      ? (n === 1 ? tr`${n} fault reported for ${spanText} models (includes ${year})` : tr`${n} faults reported for ${spanText} models (includes ${year})`)
+      : `${n === 1 ? 'תקלה אחת' : `${n} תקלות`} שדווחו לדגמי ${spanText} (כולל ${year})`)
+    : isEn
     ? (year ? (n === 1 ? tr`${n} fault for ${year}` : tr`${n} faults for ${year}`) : (n === 1 ? tr`${n} fault` : tr`${n} faults`))
     : `${n === 1 ? 'תקלה אחת' : `${n} תקלות`}${year ? ` לשנת ${year}` : ''}`;
 

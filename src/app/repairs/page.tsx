@@ -5,7 +5,7 @@ import Link from '@/components/LocaleLink';
 import { getAllMakes } from '@/lib/carsDb';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 import { uiStrings } from '@/lib/translationsAll';
-import { getValidatedRepairReports } from '@/lib/repairReports';
+import { getValidatedRepairReports, groupRepairReports } from '@/lib/repairReports';
 import { REPAIR_PRICES, REPAIR_PRICE_CATEGORY_ORDER, REPAIR_PRICE_CATEGORY_LABELS, GARAGE_RATES, REPAIR_PRICES_NOTES, type DistSegment } from '@/data/repairPrices';
 import { getUsdRate } from '@/lib/usdRate';
 
@@ -39,17 +39,20 @@ function distText(seg: DistSegment, isEn: boolean, rate: number, tr: Tr): string
   return isEn ? tr`${share} of cases under ${fmtMoney(seg.value, true, rate, tr)}` : `${share} מהמקרים פחות מ-${seg.value.toLocaleString('en-US')} ₪`;
 }
 
+// The market price table is a fixed survey, not a live feed: show its real date range.
+const sourceDates = REPAIR_PRICES.map(p => p.sourceDate).sort();
+const sourceFrom = sourceDates[0];
+const sourceTo = sourceDates[sourceDates.length - 1];
+
 export default async function RepairsPage() {
   const tr = await getTr();
   const usdRate = await getUsdRate();
   const locale = await getHostLocale();
   const rp = uiStrings(locale).repairsPage;
   const isEn = locale !== 'he';
-  // Fetch recent user submissions
-  const recentSubmissions = await getValidatedRepairReports(12).catch(() => []);
-
-  // Fetch submission count per model for leaderboard
+  // Recent user submissions: one row per model + repair, with report count and price range
   const topModels = await getValidatedRepairReports(1000).catch(() => []);
+  const recentSubmissions = groupRepairReports(topModels, 12);
 
   const modelCounts: Record<string, number> = {};
   for (const r of topModels) {
@@ -93,7 +96,12 @@ export default async function RepairsPage() {
         </div>
 
         <h1 style={{ fontSize: 'clamp(1.5rem,4vw,2rem)', fontWeight: 900, marginBottom: 8 }}>{rp.title}</h1>
-        <p style={{ color: 'var(--text-muted)', marginBottom: 32, fontSize: '0.9375rem' }}>{rp.subtitle}</p>
+        <p style={{ color: 'var(--text-muted)', marginBottom: 32, fontSize: '0.9375rem' }}>
+          {rp.subtitle}{' '}
+          {isEn
+            ? tr`Market price source data: ${fmtDate(sourceFrom)} to ${fmtDate(sourceTo)}.`
+            : `נתוני המקור של מחירי השוק: ${fmtDate(sourceFrom)} עד ${fmtDate(sourceTo)}.`}
+        </p>
 
         {/* Market repair prices */}
         <section style={{ marginBottom: 40 }}>
@@ -147,13 +155,13 @@ export default async function RepairsPage() {
           <section style={{ marginBottom: 40 }}>
             <h2 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: 16 }}>{rp.recentTitle}</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {recentSubmissions.map((r, i) => {
+              {recentSubmissions.map((r) => {
                 const makeInfo = makeMap[r.make_slug];
                 const modelNames = makeInfo?.models[r.model_slug];
                 const modelName = (isEn ? modelNames?.en : modelNames?.he) ?? r.model_slug;
                 const makeName = (isEn ? makeInfo?.nameEn : makeInfo?.nameHe) ?? r.make_slug;
                 return (
-                  <div key={i} style={{
+                  <div key={`${r.make_slug}/${r.model_slug}/${r.repair_key}`} style={{
                     display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
                     padding: '10px 14px', background: 'var(--surface)',
                     border: '1px solid var(--border)', borderRadius: 8,
@@ -164,8 +172,13 @@ export default async function RepairsPage() {
                     </Link>
                     {!isEn && <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>{r.repair_name_he}</span>}
                     <span style={{ fontWeight: 700, color: 'var(--accent)', fontSize: '0.9rem' }}>
-                      {fmtMoney(r.cost_ils, isEn, usdRate, tr)}
+                      {r.min_ils === r.max_ils ? fmtMoney(r.min_ils, isEn, usdRate, tr) : fmtRange(r.min_ils, r.max_ils, isEn, usdRate, tr)}
                     </span>
+                    {r.count > 1 && (
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                        {isEn ? tr`${r.count} reports` : `${r.count} דיווחים`}
+                      </span>
+                    )}
                     {r.workshop_type && (
                       <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)', background: 'var(--bg-muted)', padding: '2px 8px', borderRadius: 20 }}>
                         {(rp.workshopTypes as Record<string, string>)[r.workshop_type] ?? r.workshop_type}
