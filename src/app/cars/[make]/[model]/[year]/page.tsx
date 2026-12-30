@@ -31,7 +31,8 @@ import { getKnownIssues } from '@/lib/knownIssuesDb';
 import ModelReviewsSection from '../ModelReviewsSection';
 import VerdictCard from '@/components/VerdictCard';
 import RepairCostsSection from '@/components/RepairCostsSection';
-import SellerPriceChart from '@/components/SellerPriceChart';
+import UsedPriceCard from '@/components/UsedPriceCard';
+import { getUsedPrices } from '@/lib/usedPrices';
 import RecallsBarChart from '@/components/RecallsBarChart';
 import FollowButton from '@/components/FollowButton';
 import WriteReviewButton from '@/components/WriteReviewButton';
@@ -147,6 +148,7 @@ export default async function CarYearPage({ params }: Props) {
     getProReviewScoreSets(makeSlug, modelSlug).catch(() => null),
   ]);
   const knownIssues = await getKnownIssues(makeSlug, modelSlug, 40).catch(() => []);
+  const usedPrices = await getUsedPrices(makeSlug, modelSlug, yearNum);
   const yearData = await getYearPageData(makeSlug, modelSlug, yearNum, locale, model.years.length ? Math.max(...model.years) : null).catch(() => null);
   const proReviewScoreSets = allProReviewScoreSets ? scoreSetsForPageYear(allProReviewScoreSets, yearNum, model.years.length ? Math.max(...model.years) : null) : null;
   const { minPrice: schemaMinPrice, maxPrice: schemaMaxPrice } = getPriceRange(trimSpecs);
@@ -469,18 +471,9 @@ export default async function CarYearPage({ params }: Props) {
           />
         </div>
 
-        {/* ── Market value + Recalls bar charts ── */}
+        {/* ── Used asking price + recalls bar chart ── */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 480px))', gap: 16, marginTop: 40, marginBottom: 28 }}>
-          {!isEn && (
-            <SellerPriceChart
-              makeSlug={makeSlug}
-              modelSlug={modelSlug}
-              makeEn={make.nameEn}
-              modelEn={model.nameEn}
-              isEn={isEn}
-              modelYears={model.years}
-            />
-          )}
+          <UsedPriceCard prices={usedPrices} />
           <RecallsBarChart
             makeEn={make.nameEn}
             modelEn={model.nameEn}

@@ -26,7 +26,8 @@ import { pick, localHref, type Locale, type Tri } from '@/lib/i18n';
 import StarRating from '@/components/StarRating';
 import MakeLogo from '@/components/MakeLogo';
 import Car3DViewer from '@/components/Car3DViewer';
-import PriceHistoryChart from '@/components/PriceHistoryChart';
+import UsedPriceCard from '@/components/UsedPriceCard';
+import { getUsedPrices } from '@/lib/usedPrices';
 import CarComparisonAI from '@/components/CarComparisonAI';
 import RecallsCompare from '@/components/RecallsCompare';
 import ReviewsCompare from '@/components/ReviewsCompare';
@@ -247,10 +248,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
 
   const hasPerf = perfStats.length > 0;
 
-  const priceCars = [
-    { makeSlug: make1, modelSlug: model1, makeEn: mA.nameEn, modelEn: modA.nameEn, name: nameA, color: '#3b82f6' },
-    { makeSlug: make2, modelSlug: model2, makeEn: mB.nameEn, modelEn: modB.nameEn, name: nameB, color: '#f97316' },
-  ];
+  const [usedPricesA, usedPricesB] = await Promise.all([getUsedPrices(make1, model1), getUsedPrices(make2, model2)]);
   // In RTL (Hebrew) the rest of the page shows carA on the right, carB on the left.
   // Swap performance columns to match so trophy always appears on the visually correct side.
   const swapCols = isHe;
@@ -876,15 +874,13 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
           );
         })()}
 
-        {/* Price History Chart - self-hides when no data for both cars */}
-        <div style={{ marginBottom: 28 }}>
-          <PriceHistoryChart
-            cars={priceCars}
-            isEn={isEn}
-            lang={locale}
-            withCard={tr({ he: 'שווי שוק יד שניה לפי שנת ייצור', en: 'Used Car Market Value by Year', ru: 'Стоимость на вторичном рынке по году выпуска' })}
-          />
-        </div>
+        {/* Used asking prices - each card hides itself when the model has none */}
+        {usedPricesA.length + usedPricesB.length > 0 && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16, marginBottom: 28 }}>
+            <UsedPriceCard prices={usedPricesA} name={nameA} />
+            <UsedPriceCard prices={usedPricesB} name={nameB} />
+          </div>
+        )}
 
         {/* Pros & Cons - only shown for Hebrew locale (data is Hebrew from DB) */}
         {(prosA.length > 0 || prosB.length > 0 || consA.length > 0 || consB.length > 0) && (

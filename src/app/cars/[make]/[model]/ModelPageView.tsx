@@ -26,7 +26,8 @@ import { summarizeIlRecalls, buildIssuesIntro } from '@/lib/issuesSummary';
 import RepairCostsSection from '@/components/RepairCostsSection';
 import { getImagesForCar } from '@/lib/carImages';
 import { sizedImageUrl } from '@/lib/imageSizing';
-import SellerPriceChart from '@/components/SellerPriceChart';
+import UsedPriceCard from '@/components/UsedPriceCard';
+import { getUsedPrices } from '@/lib/usedPrices';
 import RecallsBarChart from '@/components/RecallsBarChart';
 import FuelComparisonChart from '@/components/FuelComparisonChart';
 import VerdictCard from '@/components/VerdictCard';
@@ -114,6 +115,7 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
   // Most-searched comparisons first, rather than the first models in catalogue order.
   // Reported faults (known_issues), shown at the top of the issues tab.
   const knownIssues = await getKnownIssues(makeSlug, modelSlug, 40).catch(() => []);
+  const usedPrices = await getUsedPrices(makeSlug, modelSlug);
   const comparePairs = comparePairsForModel(await getAllMakes().catch(() => []), makeSlug, modelSlug, 6);
   const expertReview = expertReviewsList[0] ?? null;
   const curatedModelData = expertReview?.curatedModelData ?? null;
@@ -528,16 +530,9 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
           includeJsonLd={false}
         />
 
-        {/* ── Market value + Recalls bar charts ── */}
+        {/* ── Used asking prices + recalls bar chart ── */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16, marginTop: 40, marginBottom: 28 }}>
-          <SellerPriceChart
-            makeSlug={makeSlug}
-            modelSlug={modelSlug}
-            makeEn={make.nameEn}
-            modelEn={model.nameEn}
-            isEn={isEn}
-            modelYears={model.years}
-          />
+          <UsedPriceCard prices={usedPrices} />
           <RecallsBarChart
             makeEn={make.nameEn}
             modelEn={model.nameEn}
