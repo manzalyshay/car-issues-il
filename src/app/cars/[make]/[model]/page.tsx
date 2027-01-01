@@ -5,7 +5,9 @@ import { getReviewsForModel, getAverageRating } from '@/lib/reviewsDb';
 import { getTrimSpecs } from '@/lib/trimSpecsDb';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 import { carShareImages } from '@/lib/ogShare';
-import { hebrewModelTitle, ownerReviewsHe } from '@/lib/modelTitle';
+import { englishModelTitle, hebrewModelTitle, ownerReviewsHe } from '@/lib/modelTitle';
+import { getExpertReviews } from '@/lib/expertReviews';
+import { fmtIlsEn, israelPriceFrom } from '@/lib/israelPrice';
 import ModelPageView from './ModelPageView';
 
 export const revalidate = 900; // cache 15 minutes
@@ -40,6 +42,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // result) - not the separate, independently-set leading_image_url field,
   // which can drift out of sync with what's actually displayed.
   const ogImages = await carShareImages({ makeSlug, modelSlug }, locale, `${make.nameEn} ${model.nameEn}`);
+
+  if (locale === 'en') {
+    const expert = await getExpertReviews(makeSlug, modelSlug).catch(() => []);
+    const il = israelPriceFrom(expert[0]?.curatedModelData, trims);
+    // Without an Israeli price the page has nothing local to promise: the general title below
+    if (il) {
+      const name = model.nameEn.toLowerCase().startsWith(make.nameEn.toLowerCase()) ? model.nameEn : `${make.nameEn} ${model.nameEn}`;
+      const title = englishModelTitle(make.nameEn, model.nameEn);
+      return {
+        title: { absolute: title },
+        description: `${name} price in Israel: from ${fmtIlsEn(il.price)}${il.year ? ` (${il.year} price list)` : ''}. Trims, common problems, recalls and reliability${avgRating ? `, owner rating ${avgRating.toFixed(1)}/5` : ''}.`.slice(0, 160),
+        alternates: { canonical: url, languages: { he: `https://carissues.co.il/cars/${make.slug}/${model.slug}`, 'ru-IL': `https://carissues.co.il/ru/cars/${make.slug}/${model.slug}`, en: url, 'x-default': url } },
+        openGraph: { title, description: `${name} in Israel: list price, owner reviews and common problems`, url, images: ogImages },
+      };
+    }
+  }
 
   if (locale !== 'he') {
     const ratingStr = avgRating ? ` · ${avgRating.toFixed(1)}★` : '';

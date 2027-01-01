@@ -5,14 +5,14 @@ import type { ModelInfo } from '@/lib/modelInfo';
 /** "About this model" block shown after a successful plate lookup (server- or client-rendered). */
 export default async function VehicleModelBlock({ info, isHe }: { info: ModelInfo; isHe: boolean }) {
   const tr = await getTr();
-  const hasAnything = info.reviewCount > 0 || (isHe && info.priceMin) || info.problems.length > 0 || info.compares.length > 0;
+  const hasAnything = info.reviewCount > 0 || info.priceMin || info.problems.length > 0 || info.compares.length > 0;
   return (
     <section className="card" aria-labelledby="vl-model-title" style={{ padding: '16px 18px', marginBottom: 16, display: 'grid', gap: 12 }}>
       <h2 id="vl-model-title" style={{ fontSize: '1rem', fontWeight: 800, margin: 0 }}>
         {isHe ? `על הדגם הזה - ${info.name}` : tr`About this model - ${info.name}`}
       </h2>
 
-      {(info.reviewCount > 0 || (isHe && info.priceMin)) && (
+      {(info.reviewCount > 0 || info.priceMin) && (
         <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: '0.9rem' }}>
           {info.reviewCount > 0 && info.avgRating != null && (
             <span>
@@ -22,11 +22,11 @@ export default async function VehicleModelBlock({ info, isHe }: { info: ModelInf
               </span>
             </span>
           )}
-          {isHe && info.priceMin && (
+          {info.priceMin && (
             <span>
-              מחיר חדש בישראל החל מ-
+              {isHe ? 'מחיר חדש בישראל החל מ-' : tr('New in Israel from ')}
               <strong>₪{info.priceMin.toLocaleString('he-IL')}</strong>
-              <span style={{ color: 'var(--text-muted)' }}> (מחירון הגרסאות באתר)</span>
+              <span style={{ color: 'var(--text-muted)' }}>{isHe ? ' (מחירון הגרסאות באתר)' : tr(' (list price)')}</span>
             </span>
           )}
         </div>

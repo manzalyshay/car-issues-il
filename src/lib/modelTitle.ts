@@ -75,3 +75,30 @@ export function ownerReviewsHe(count: number): string {
   if (count <= 0) return '';
   return count === 1 ? 'ביקורת בעלים אחת' : `${count} ביקורות בעלים`;
 }
+
+/**
+ * English <title> for a model page with an Israeli list price, kept to 60 characters
+ * (no "| CarIssues" suffix). The English site competes on what only an Israeli site has:
+ * Search Console (Oct - Dec 2026) shows "geely monjaro israel", "jetour israel price" and
+ * "byd atto 3 price israel 2026", while generic "<model> review" searches go to global sites.
+ */
+export function englishModelTitle(makeEn: string, modelEn: string, max = 60): string {
+  const name = englishName(makeEn, modelEn);
+  const candidates = [
+    `${name} in Israel: Price, Reviews & Common Problems`,
+    `${name} in Israel: Price, Reviews & Problems`,
+    `${name} in Israel: Price & Reviews`,
+  ];
+  return candidates.find((t) => t.length <= max) ?? candidates[candidates.length - 1];
+}
+
+/** Same for a model-year page whose year has Israeli list prices. */
+export function englishYearTitle(makeEn: string, modelEn: string, year: number, max = 60): string {
+  const name = `${englishName(makeEn, modelEn)} ${year}`;
+  const candidates = [
+    `${name}: Price in Israel, Trims & Common Problems`,
+    `${name}: Price in Israel, Trims & Problems`,
+    `${name}: Price in Israel`,
+  ];
+  return candidates.find((t) => t.length <= max) ?? candidates[candidates.length - 1];
+}

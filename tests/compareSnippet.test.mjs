@@ -20,10 +20,11 @@ test('both prices lead the snippet and replace the price difference', () => {
   assert.doesNotMatch(s, /זול ב/);
 });
 
-test('one missing price keeps the old text; English never shows shekels', () => {
+test('one missing price keeps the old text; English shows Israeli prices too', () => {
   const a = side('יונדאי קונה', 150000), b = side('קיה נירו', 170000, { startingPrice: null });
   assert.match(compareSnippet(a, b, false), /^יונדאי קונה או קיה נירו\? .*זול ב-₪20,000/);
-  assert.doesNotMatch(compareSnippet(side('Kona', 150000), side('Niro', 170000), true), /₪/);
+  assert.match(compareSnippet(side('Kona', 150000), side('Niro', 170000), true), /^Kona \(from ₪150,000\) or Niro \(from ₪170,000\) in Israel\?/);
+  assert.match(compareSnippet(side('Kona', 150000), side('Niro', 170000, { startingPrice: null }), true), /^Kona or Niro\? The Kona is ₪20,000 cheaper/);
 });
 
 test('old, undated and discontinued prices are not starting prices', () => {

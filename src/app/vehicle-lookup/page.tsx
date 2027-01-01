@@ -10,8 +10,8 @@ export async function generateMetadata(): Promise<Metadata> {
   const locale = await getHostLocale();
   const base = getBaseUrl(locale);
   return locale === 'en' ? {
-    title: 'Israeli License Plate Lookup - Free Vehicle History',
-    description: 'Check any Israeli vehicle by plate: test date, ownership history, odometer, VIN and fuel type - free, live from the Ministry of Transport.',
+    title: { absolute: 'Israel License Plate Check: Free Car History in English' },
+    description: 'Enter an Israeli plate number and see, in English: annual test date, ownership history, mileage at the last test, open recalls and VIN. Free, no sign-up.',
     alternates: { canonical: `${base}/vehicle-lookup`, languages: LANGS },
     openGraph: {
       title: 'Israeli License Plate Lookup | CarIssues',

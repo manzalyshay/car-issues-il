@@ -294,9 +294,9 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
             {locale !== 'en' && curatedModelData?.on_sale_il === false && statusNote && (
               <div style={{ fontSize: 14, color: '#f0a050', fontWeight: 700 }}>{statusNote}</div>
             )}
-            {locale !== 'en' && typeof curatedModelData?.on_sale_il === 'boolean' && typeof curatedModelData.price_from_ils === 'number' && (
+            {typeof curatedModelData?.on_sale_il === 'boolean' && typeof curatedModelData.price_from_ils === 'number' && (
               <div style={{ fontSize: 14, color: '#aab6d4' }} title={isEn ? undefined : curatedModelData.price_note ?? undefined}>
-                {curatedModelData.on_sale_il ? (isEn ? tr('From ') : 'החל מ-') : (isEn ? tr('Last price in Israel: ') : 'מחיר אחרון בישראל: ')}
+                {curatedModelData.on_sale_il ? (isEn ? (locale === 'en' ? 'Price in Israel: from ' : tr('From ')) : 'החל מ-') : (isEn ? tr('Last price in Israel: ') : 'מחיר אחרון בישראל: ')}
                 <span style={{ color: '#fff', fontWeight: 700 }}>
                   {`${curatedModelData.price_from_ils.toLocaleString(isEn ? tr('en-US') : 'he-IL')} ₪`}
                 </span>
@@ -306,9 +306,9 @@ export default async function ModelPageView({ makeSlug, modelSlug, initialTab, v
               </div>
             )}
 
-            {locale !== 'en' && listPriceFrom !== null && (
+            {listPriceFrom !== null && (
               <div style={{ fontSize: 14, color: '#aab6d4' }}>
-                {isEn ? tr('From ') : 'החל מ-'}
+                {isEn ? (locale === 'en' ? 'Price in Israel: from ' : tr('From ')) : 'החל מ-'}
                 <span style={{ color: '#fff', fontWeight: 700 }}>{`${listPriceFrom.toLocaleString(isEn ? tr('en-US') : 'he-IL')} ₪`}</span>
                 {listPriceYear !== null && <span style={{ fontSize: 11, opacity: 0.7 }}>{isEn ? tr` (${listPriceYear} price list)` : ` (מחירון ${listPriceYear})`}</span>}
               </div>

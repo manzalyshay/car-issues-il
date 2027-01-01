@@ -27,6 +27,7 @@ const isTr = (n) => (ts.isIdentifier(n) && n.text === 'tr')
 /** English labels kept in data tables and passed to tr() by variable: [file, pattern with the text in group 1]. */
 const S = `'((?:[^'\\\\]|\\\\.)*)'`;
 const DATA = [
+  ['src/app/chinese-cars/page.tsx', `\\ben: ${S}`],
   ['src/data/cars.ts', `labelEn: ${S}`],
   ['src/data/repairPrices.ts', `(?:nameEn|footerEn|\\ben): ${S}`],
   ['src/components/ComplaintsSection.tsx', `\\ben: ${S}`],

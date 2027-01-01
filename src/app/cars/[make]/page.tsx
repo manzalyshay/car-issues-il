@@ -7,6 +7,8 @@ import MakeLogo from '@/components/MakeLogo';
 import { getHostLocale, getBaseUrl } from '@/lib/hostLocale';
 import { makeShareImages } from '@/lib/ogShare';
 import { uiStrings } from '@/lib/translationsAll';
+import { getIsraelListPrices } from '@/lib/israelPricesDb';
+import { fmtIlsEn } from '@/lib/israelPrice';
 
 interface Props { params: Promise<{ make: string }> }
 
@@ -24,12 +26,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const isEn = locale !== 'he';
   // Many Israelis search brands in Latin letters ("jaecoo", "audi", "byd"), so the Hebrew
   // title also carries the English name, unless both names are the same.
+  // English: say what only an Israeli site has, when the brand has current list prices here.
+  const prices = locale === 'en' ? await getIsraelListPrices() : null;
+  const priced = prices ? make.models.flatMap((m) => prices.get(`${make.slug}/${m.slug}`)?.price ?? []) : [];
   const heName = sameName(make.nameHe, make.nameEn) ? make.nameHe : `${make.nameHe} (${make.nameEn})`;
   return {
-    title: isEn
+    title: priced.length
+      ? `${make.nameEn} in Israel: Models, Prices & Problems`
+      : isEn
       ? tr`${make.nameEn} - Models & Common Issues`
       : `${heName} - כל הדגמים, בעיות נפוצות וביקורות`,
-    description: isEn
+    description: priced.length
+      ? `${make.nameEn} models sold in Israel, from ${fmtIlsEn(Math.min(...priced))}: list prices in shekels, common problems, recalls and owner reviews for each model.`
+      : isEn
       ? tr`All ${make.nameEn} models with owner reviews and common problems reported by real car owners.`
       : `כל דגמי ${make.nameHe} (${make.nameEn}) עם ביקורות בעברית ובעיות נפוצות שדיווחו בעלי רכב בישראל.`,
     alternates: {
@@ -57,6 +66,8 @@ export default async function MakePage({ params }: Props) {
   const mp = uiStrings(locale).makePage;
   const cp = uiStrings(locale).carsPage;
   const isEn = locale !== 'he';
+
+  const prices = isEn ? await getIsraelListPrices() : null;
 
   const categories = [...new Set(make.models.map((m) => m.category))];
 
@@ -134,7 +145,9 @@ export default async function MakePage({ params }: Props) {
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12 }}>
-          {make.models.map((model) => (
+          {make.models.map((model) => {
+            const il = prices?.get(`${make.slug}/${model.slug}`);
+            return (
             <Link key={model.slug} href={`/cars/${make.slug}/${model.slug}`} className="model-card">
               {/* Top row: logo + name */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -160,8 +173,12 @@ export default async function MakePage({ params }: Props) {
                   {model.years[model.years.length - 1]}–{model.years[0]}
                 </span>
               </div>
+              {il && (
+                <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--accent)' }}>{tr`From ${fmtIlsEn(il.price)} in Israel`}</div>
+              )}
             </Link>
-          ))}
+            );
+          })}
         </div>
 
         <section aria-label={isEn ? tr`${make.nameEn} overview` : `מידע על ${make.nameHe}`} style={{ marginTop: 28, padding: '14px 18px', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 12, color: 'var(--text-muted)', fontSize: '0.82rem', lineHeight: 1.65 }}>

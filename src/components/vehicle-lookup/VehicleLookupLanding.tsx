@@ -152,9 +152,11 @@ export default function VehicleLookupLanding({ locale }: { locale: LandingLocale
     { icon: '🔧', title: 'Test & License Status', desc: 'Last test date and license expiry - instantly' },
     { icon: '⚠️', title: 'Recorded Changes', desc: 'Color or tire-size change - when available in Ministry records' },
     { icon: '🔢', title: 'Odometer Reading', desc: 'Mileage at last test - when available in Ministry of Transport records' },
-    { icon: '🪪', title: 'VIN & Ownership Type', desc: 'Vehicle frame number and ownership type (private / business)' },
+    { icon: '🪪', title: 'VIN & Ownership Type', desc: 'Vehicle frame number, ownership type (private, leasing, rental, company) and recorded ownership history' },
     { icon: '🌍', title: 'Vehicle Origin', desc: 'Original, European import, US or other - when recorded' },
-    { icon: '📢', title: 'Model Recalls', desc: 'Recall campaigns published for the model, in Israel and the US' },
+    { icon: '📢', title: 'Open Recalls', desc: 'Recalls not yet done on this very car, plus every campaign published for the model' },
+    { icon: '🏍️', title: 'Motorcycles & Trucks Too', desc: 'Two-wheelers, heavy and public vehicles and personal imports, not only private cars' },
+    { icon: '🚫', title: 'Off the Road', desc: 'If the registration was cancelled you see it right away, with the date' },
     { icon: '⭐', title: 'Common Problems & Reviews', desc: 'The model\'s common problems and owner reviews - when we have them' },
   ], ru: RU.features, ar: AR.features });
 
@@ -244,7 +246,7 @@ export default function VehicleLookupLanding({ locale }: { locale: LandingLocale
   ], en: [
     {
       q: 'What information can I check by license plate?',
-      a: 'You can check: vehicle name (make + model), year, color, fuel type, MOT and license expiry, VIN/frame number, ownership count, odometer at last test and vehicle origin - all directly from Israel\'s Ministry of Transport.',
+      a: 'You can check: vehicle name (make + model), year, color, fuel type, annual test and license expiry, VIN/frame number, ownership history, odometer at the last test and vehicle origin - all directly from Israel\'s Ministry of Transport.',
     },
     {
       q: 'Is this service free?',
@@ -252,11 +254,11 @@ export default function VehicleLookupLanding({ locale }: { locale: LandingLocale
     },
     {
       q: 'How do I check a vehicle\'s history before buying?',
-      a: 'Enter the license plate in the search box above. You\'ll instantly see ownership count, odometer at last MOT, and whether the MOT is still valid - a useful first step before having the car inspected.',
+      a: 'Enter the license plate in the search box above. You\'ll see the ownership history (private, leasing, rental), the odometer at the last annual test, and whether the test is still valid. Then compare the mileage with the ad, go over our used-car checklist and have the car inspected before you pay.',
     },
     {
       q: 'How accurate is the data?',
-      a: 'The data comes directly from Israel\'s official government database (data.gov.il) and is updated in real time. The information reflects what is officially registered with the Ministry of Transport.',
+      a: 'The data comes directly from Israel\'s official government database (data.gov.il), which is updated once a day. The information reflects what is officially registered with the Ministry of Transport.',
     },
     {
       q: 'Can I check a UK vehicle?',
@@ -264,7 +266,31 @@ export default function VehicleLookupLanding({ locale }: { locale: LandingLocale
     },
     {
       q: 'Can I check whether a car was in an accident?',
-      a: 'Not here. The Ministry of Transport records we use don\'t include accident or damage data, so the check can\'t show whether a car was in an accident. Have the car inspected before you buy.',
+      a: 'Not here. The Ministry of Transport records we use don\'t include accident or damage data. Paid insurance claims appear in the INFOCAR report, which costs ₪12 and is ordered by the owner or someone on their behalf. A repair done without insurance won\'t appear there either, so have the car inspected before you buy.',
+    },
+    {
+      q: 'Is there a Carfax for Israel?',
+      a: 'There is no single official report that covers everything. The Ministry of Transport record is shown here for free, insurance claims are in the INFOCAR report, liens are in the Registrar of Pledges, and the car\'s condition today can only be checked at an inspection center.',
+    },
+    {
+      q: 'How do I check for a lien on a car in Israel?',
+      a: 'The Ministry of Transport database does not include liens. A pledge (shiabud) is checked online at the Registrar of Pledges for ₪12, and a seizure (ikul) with the Enforcement and Collection Authority. Check both before you buy, together with the plate check.',
+    },
+    {
+      q: 'What is the annual test (MOT) in Israel, and how do I check it by plate?',
+      a: 'Israelis call the yearly roadworthiness inspection simply the "test". Enter the plate number above: the report shows the date of the last test and when the vehicle license expires, so you can see right away whether the car may be on the road.',
+    },
+    {
+      q: 'How many previous owners did the car have?',
+      a: 'The report shows the ownership history recorded by the Ministry of Transport: when the car was privately owned, leased, rented out or held by a dealer. Sellers often count only the private owners ("yad"), so the number in an ad can be lower than the number of entries. Ask the seller to explain every line.',
+    },
+    {
+      q: 'Can I find out who owns a car by its plate number?',
+      a: 'No. The open database has no owner names or contact details. It shows only the type of ownership and its recorded history.',
+    },
+    {
+      q: 'The car has no history in the report. Why?',
+      a: 'The Ministry\'s history datasets cover active private cars from 2017 onwards. For an older car you still see its details and test date here; ask the seller for the vehicle license, service book and receipts, and an INFOCAR report.',
     },
   ], ru: RU.faqs, ar: AR.faqs });
 
@@ -315,7 +341,7 @@ export default function VehicleLookupLanding({ locale }: { locale: LandingLocale
             {tr({ he: 'כלי חינמי', en: 'Free Tool', ru: 'Бесплатно · без регистрации', ar: AR.badge })}
           </div>
           <h1 style={{ fontSize: 'clamp(1.6rem, 4vw, 2.4rem)', fontWeight: 900, color: '#f1f5f9', lineHeight: 1.2, marginBottom: 20 }}>
-            {tr({ he: 'בדיקת רכב לפי מספר רישוי', en: 'Israeli License Plate Lookup', ru: 'Проверка авто по номеру и истории в Израиле', ar: AR.h1 })}
+            {tr({ he: 'בדיקת רכב לפי מספר רישוי', en: 'Israel car check by license plate', ru: 'Проверка авто по номеру и истории в Израиле', ar: AR.h1 })}
           </h1>
           {/* Plate input first - it's what visitors come here for */}
           <div id="plate-check" style={{ scrollMarginTop: 120 }}>
@@ -324,7 +350,7 @@ export default function VehicleLookupLanding({ locale }: { locale: LandingLocale
           <p style={{ color: '#94a3b8', fontSize: '1rem', lineHeight: 1.7, marginTop: 20, marginBottom: 0, maxWidth: 560 }}>
             {tr({
               he: 'חיפוש רכב לפי מספר רישוי - רכב, אופנוע, משאית או רכב שירד מהכביש. בדיקה אחת מציגה הכל: תוקף טסט ורישיון, היסטוריית בעלות, קילומטראז׳, ריקולים פתוחים לרכב ותג חניה לנכה, ישירות ממשרד התחבורה.',
-              en: 'Enter any Israeli license plate and instantly get full vehicle details - MOT status, ownership history, odometer reading and more, live from Israel\'s Ministry of Transport.',
+              en: 'Enter any Israeli license plate and instantly get the official record in English: annual test (MOT) status, ownership history, mileage at the last test and open recalls, from Israel\'s Ministry of Transport. Works for cars, motorcycles and trucks.',
               ru: 'Введите номер израильского автомобиля и сразу получите данные Министерства транспорта: техосмотр, историю владения, пробег и технические данные.', ar: AR.intro,
             })}
           </p>

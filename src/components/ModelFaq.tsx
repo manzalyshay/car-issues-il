@@ -1,4 +1,3 @@
-import { isRuTr } from '@/lib/ru/makeTr';
 import { getTr } from '@/lib/tr';
 import type { Tr } from '@/lib/ru/makeTr';
 import type { TrimSpecWithYear } from '@/lib/trimSpecsDb';
@@ -144,9 +143,9 @@ export function buildFaqs(props: Props, tr: Tr): FaqItem[] {
     );
   }
 
-  // ── Price (Israeli shekel pricing - Hebrew site only) ─────────────────────────
+  // ── Price (Israeli list prices, in shekels) ─────────────────────────
   const priceVals = cur.map(t => t.priceIls).filter((v): v is number => v != null && v >= 50000);
-  if (priceVals.length && isRuTr(tr)) {
+  if (priceVals.length && isEn) {
     const mn = Math.min(...priceVals);
     const mx = Math.max(...priceVals);
     faqs.push({

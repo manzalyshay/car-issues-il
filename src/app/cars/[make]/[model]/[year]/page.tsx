@@ -18,7 +18,8 @@ import { carShareImages } from '@/lib/ogShare';
 import { getModelRepairCosts } from '@/lib/repairCostsDb';
 import { getRecallsForPage } from '@/lib/recallsForPage';
 import { isModelYearIndexable } from '@/lib/seoIndexing';
-import { hebrewYearTitle, ownerReviewsHe } from '@/lib/modelTitle';
+import { englishYearTitle, hebrewYearTitle, ownerReviewsHe } from '@/lib/modelTitle';
+import { fmtIlsEn } from '@/lib/israelPrice';
 import { getAiScore } from '@/lib/aiScore';
 import { getProReviewScoreSets, scoreSetsForPageYear } from '@/lib/proReviewScores';
 import SharePopup from '@/components/SharePopup';
@@ -100,6 +101,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       : tr('Reviews & Reliability');
     const prosPart = metaExpertReview?.prosEn?.[0] ? tr` Pros: ${metaExpertReview.prosEn[0]}.` : '';
     const consPart = metaExpertReview?.consEn?.[0] ? tr` Cons: ${metaExpertReview.consEn[0]}.` : '';
+    if (locale === 'en' && minPrice != null && trims.some(t => t.modelYear === yearNum)) {
+      const name = model.nameEn.toLowerCase().startsWith(make.nameEn.toLowerCase()) ? model.nameEn : `${make.nameEn} ${model.nameEn}`;
+      const title = englishYearTitle(make.nameEn, model.nameEn, yearNum);
+      const price = maxPrice && maxPrice !== minPrice ? `${fmtIlsEn(minPrice)}-${fmtIlsEn(maxPrice)}` : fmtIlsEn(minPrice);
+      const recalls = metaRecalls.length > 0 ? `, ${metaRecalls.length} recall${metaRecalls.length > 1 ? 's' : ''}` : '';
+      return {
+        title: { absolute: title },
+        description: `${name} ${year} list price in Israel: ${price}. Trims and specs${recalls}, common problems and owner reviews.`.slice(0, 160),
+        robots: indexable ? { index: true, follow: true } : { index: false, follow: true },
+        alternates: { canonical: url, languages: { he: `https://carissues.co.il/cars/${make.slug}/${model.slug}/${year}`, 'ru-IL': `https://carissues.co.il/ru/cars/${make.slug}/${model.slug}/${year}`, en: url, 'x-default': url } },
+        openGraph: { title, description: `${name} ${year} in Israel: list prices, trims and common problems`, url, images: ogImages },
+      };
+    }
     const recallPart = metaRecalls.length > 0 ? tr` ${metaRecalls.length} recall${metaRecalls.length > 1 ? 's' : ''}.` : '';
     return {
       title: tr`${make.nameEn} ${model.nameEn} ${year} - ${reviewPart} | Specs & Price`,
@@ -282,7 +296,7 @@ export default async function CarYearPage({ params }: Props) {
                 <RecallsBadge makeEn={make.nameEn} modelEn={model.nameEn} year={yearNum} />
               </div>
 
-              {locale !== 'en' && yearPriceFrom !== null && (
+              {yearPriceFrom !== null && (
                 <div style={{ fontSize: 14, color: '#aab6d4', marginTop: 8 }}>
                   {isEn ? tr`Price in ${year}: from ` : `מחיר ${year}: החל מ-`}
                   <span style={{ color: '#fff', fontWeight: 700 }}>{`${yearPriceFrom.toLocaleString('he-IL')} ₪`}</span>
@@ -362,9 +376,9 @@ export default async function CarYearPage({ params }: Props) {
         {/* ── "<model> <year>" summary: Israeli price per trim, changes vs last year,
              previous generation's known problems - each part only when we have the data ── */}
         {yearData && (() => {
-          const priced = locale === 'en' ? [] : yearData.trims.filter(t => t.priceIls != null);
+          const priced = yearData.trims.filter(t => t.priceIls != null);
           const ch = yearData.changes;
-          const showChanges = ch && (ch.added.length || ch.dropped.length || (locale !== 'en' && ch.priceChanges.length));
+          const showChanges = ch && (ch.added.length || ch.dropped.length || ch.priceChanges.length);
           if (!priced.length && !showChanges && !yearData.prevGen) return null;
           const ils = (n: number) => `₪${n.toLocaleString(isEn ? tr('en-US') : 'he-IL')}`;
           const h2: React.CSSProperties = { fontSize: '1rem', fontWeight: 800, margin: '0 0 8px' };
@@ -408,7 +422,7 @@ export default async function CarYearPage({ params }: Props) {
                   <ul style={{ margin: 0, paddingInlineStart: 18, fontSize: '0.86rem', lineHeight: 1.7 }}>
                     {ch.added.length > 0 && <li>{isEn ? tr('New trims: ') : 'גרסאות חדשות: '}{ch.added.map((n) => (isEn ? trimNameEn(n) : n)).join(', ')}</li>}
                     {ch.dropped.length > 0 && <li>{isEn ? tr('Trims no longer listed: ') : 'גרסאות שירדו מהמחירון: '}{ch.dropped.map((n) => (isEn ? trimNameEn(n) : n)).join(', ')}</li>}
-                    {locale !== 'en' && ch.priceChanges.map(pc => (
+                    {ch.priceChanges.map(pc => (
                       <li key={pc.name}>{isEn ? `${trimNameEn(pc.name)}: ${ils(pc.from)} → ${ils(pc.to)}` : `${pc.name}: ${ils(pc.from)} ← ${ils(pc.to)} (${pc.to > pc.from ? 'עלייה' : 'ירידה'} של ${ils(Math.abs(pc.to - pc.from))})`}</li>
                     ))}
                   </ul>
@@ -539,12 +553,12 @@ export default async function CarYearPage({ params }: Props) {
               '@context': 'https://schema.org',
               '@graph': [
                 // Google rejects Product without offers, review or aggregateRating
-                ...((locale !== 'en' && schemaMinPrice !== null || schemaYearRating !== null) ? [{
+                ...((schemaMinPrice !== null || schemaYearRating !== null) ? [{
                   '@type': 'Product',
                   name: `${make.nameEn} ${model.nameEn} ${year}`,
                   brand: { '@type': 'Brand', name: make.nameEn },
                   url: `${base}/cars/${make.slug}/${model.slug}/${year}`,
-                  ...(locale !== 'en' && schemaMinPrice !== null && schemaMaxPrice !== null && {
+                  ...(schemaMinPrice !== null && schemaMaxPrice !== null && {
                     offers: {
                       '@type': 'AggregateOffer',
                       priceCurrency: 'ILS',

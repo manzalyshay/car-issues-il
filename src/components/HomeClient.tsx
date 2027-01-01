@@ -124,7 +124,6 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
   // isHe = Hebrew data + RTL. UI text goes through tr() so each language has its own string.
   const isHe = locale === 'he';
   const isRu = locale === 'ru';
-  const isEn = locale === 'en';
   const tx = (v: { he: string; en: string; ru: string }) => pick(locale, v);
   const totalModels = allMakes.reduce((s, m) => s + m.models.length, 0);
 
@@ -191,7 +190,7 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
     const q = searchQ.trim();
     if (!q) return;
     const digits = (q.match(/\d/g) || []).length;
-    if (!isEn && digits >= 5 && /^[\d\-\s]+$/.test(q)) {
+    if (digits >= 5 && /^[\d\-\s]+$/.test(q)) {
       router.push(localHref(locale, `/vehicle-lookup/${q.replace(/\D/g, '')}`));
     } else if (suggestions.length > 0) {
       // Enter / "Search" with a car name goes straight to the best match
@@ -218,7 +217,7 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
 
   const acExpanded = acOpen && suggestions.length > 0;
   const acActiveId = acExpanded && acIdx >= 0 && acIdx < suggestions.length ? acOptionId(suggestions[acIdx].href) : undefined;
-  const searchLabel = tx({ he: 'חיפוש לפי מספר רישוי או שם דגם', en: 'Search by car model', ru: 'Поиск по номеру авто или модели' });
+  const searchLabel = tx({ he: 'חיפוש לפי מספר רישוי או שם דגם', en: 'Search by Israeli plate number or car model', ru: 'Поиск по номеру авто или модели' });
 
   const searchBadge = (() => {
     const q = searchQ.trim();
@@ -285,7 +284,7 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
               {tx({ he: 'בעיות · ריקולים · עלויות תיקון', en: 'Problems · Recalls · Repair costs', ru: 'Проблемы · Отзывные кампании · Стоимость ремонта' })}
             </span>
             <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: 'clamp(26px,3vw,42px)', lineHeight: 1.1, letterSpacing: '-.03em', margin: '10px 0 0', color: '#fff' }}>
-              {tx({ he: 'איזה רכב אתם בודקים?', en: 'Which car are you checking?', ru: 'Проверка авто и сравнение автомобилей в Израиле' })}
+              {tx({ he: 'איזה רכב אתם בודקים?', en: 'Check a car in Israel', ru: 'Проверка авто и сравнение автомобилей в Израиле' })}
             </h1>
 
             {/* Search pill */}
@@ -304,7 +303,7 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
                   onChange={e => { setSearchQ(e.target.value); setAcOpen(true); setAcIdx(-1); }}
                   onKeyDown={handleKeyDown}
                   onFocus={() => setAcOpen(true)}
-                  placeholder={tx({ he: 'מספר רישוי או שם דגם', en: 'Enter a make or model', ru: 'Номер авто или модель' })}
+                  placeholder={tx({ he: 'מספר רישוי או שם דגם', en: 'Plate number or car model', ru: 'Номер авто или модель' })}
                   style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', padding: '10px 14px', fontSize: 16, outline: 'none', color: '#0d1b2f', direction: isHe ? 'rtl' : 'ltr' }}
                 />
                 <button type="button" onClick={() => handleSearch()} style={{ border: 0, background: 'var(--accent)', color: '#fff', fontWeight: 700, fontSize: 16, padding: '0 26px', height: 48, borderRadius: 11, cursor: 'pointer', whiteSpace: 'nowrap' }}>
@@ -335,12 +334,8 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
                 {searchBadge}
               </span>
-              {!isEn && (
-                <>
-                  <span aria-hidden="true" style={{ color: '#3b4a6b' }}>·</span>
-                  <span style={{ fontSize: 12, color: '#aab6cf' }}>{tx({ he: 'מספר רישוי = בדיקת פרטי רכב מלאה', en: '', ru: 'Номер авто = полная проверка автомобиля' })}</span>
-                </>
-              )}
+              <span aria-hidden="true" style={{ color: '#3b4a6b' }}>·</span>
+              <span style={{ fontSize: 12, color: '#aab6cf' }}>{tx({ he: 'מספר רישוי = בדיקת פרטי רכב מלאה', en: 'Plate number = full vehicle check', ru: 'Номер авто = полная проверка автомобиля' })}</span>
             </div>
             {<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10, alignItems: 'center' }}>
               {(isHe
@@ -616,22 +611,20 @@ export default function HomeClient({ allMakes, topRanked, recentReviews, tickerI
 
       </div>{/* /maxw wrapper */}
 
-      {/* ── Closing CTA - Israeli plate lookup (Hebrew and Russian sites) ── */}
-      {!isEn && (
-        <section style={{ background: '#0d1b2f', color: '#fff', padding: 'clamp(40px,4.5vw,64px) clamp(16px,3vw,32px)', marginTop: 'clamp(34px,3.6vw,52px)' }}>
-          <div data-ci-group="90" style={{ maxWidth: 820, margin: '0 auto', textAlign: 'center' }}>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: 'clamp(24px,2.8vw,38px)', lineHeight: 1.12, letterSpacing: '-.04em', margin: 0, color: '#fff' }}>
-              {tx({ he: 'בדיקת פרטי רכב לפי מספר רישוי', en: '', ru: 'Покупаете подержанный автомобиль?' })}
-            </h2>
-            <p style={{ color: '#b8c8e4', fontSize: 'clamp(15px,1.2vw,17px)', margin: '12px 0 20px' }}>
-              {tx({ he: 'בעלות, ריקולים פתוחים, נסועה, בטיחות וצבע מקורי - הכל במקום אחד.', en: '', ru: 'Техосмотр, история владения, пробег и повреждения по номеру - бесплатно, за несколько секунд.' })}
-            </p>
-            <Link href={localHref(locale, '/vehicle-lookup')} style={{ display: 'inline-block', background: '#fff', color: '#0d1b2f', fontWeight: 800, fontSize: 16, padding: '13px 30px', borderRadius: 13 }}>
-              {tx({ he: 'בדיקת רכב ←', en: '', ru: 'Проверить авто по номеру →' })}
-            </Link>
-          </div>
-        </section>
-      )}
+      {/* ── Closing CTA - Israeli plate lookup ── */}
+      <section style={{ background: '#0d1b2f', color: '#fff', padding: 'clamp(40px,4.5vw,64px) clamp(16px,3vw,32px)', marginTop: 'clamp(34px,3.6vw,52px)' }}>
+        <div data-ci-group="90" style={{ maxWidth: 820, margin: '0 auto', textAlign: 'center' }}>
+          <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: 'clamp(24px,2.8vw,38px)', lineHeight: 1.12, letterSpacing: '-.04em', margin: 0, color: '#fff' }}>
+            {tx({ he: 'בדיקת פרטי רכב לפי מספר רישוי', en: 'Buying a used car in Israel?', ru: 'Покупаете подержанный автомобиль?' })}
+          </h2>
+          <p style={{ color: '#b8c8e4', fontSize: 'clamp(15px,1.2vw,17px)', margin: '12px 0 20px' }}>
+            {tx({ he: 'בעלות, ריקולים פתוחים, נסועה, בטיחות וצבע מקורי - הכל במקום אחד.', en: 'Check any Israeli plate for free: test date, ownership history, mileage and open recalls.', ru: 'Техосмотр, история владения, пробег и повреждения по номеру - бесплатно, за несколько секунд.' })}
+          </p>
+          <Link href={localHref(locale, '/vehicle-lookup')} style={{ display: 'inline-block', background: '#fff', color: '#0d1b2f', fontWeight: 800, fontSize: 16, padding: '13px 30px', borderRadius: 13 }}>
+            {tx({ he: 'בדיקת רכב ←', en: 'Check a car by plate →', ru: 'Проверить авто по номеру →' })}
+          </Link>
+        </div>
+      </section>
 
       <style>{`
         .ci-card-hover { transition: transform .3s cubic-bezier(.23,1,.32,1), box-shadow .3s; }

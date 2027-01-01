@@ -71,6 +71,7 @@ const STATIC_PAGES: { path: string; changeFrequency: 'daily' | 'weekly' | 'month
   { path: '/motorcycle-check', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/disabled-tag-check', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/israel-car-stats', changeFrequency: 'monthly', priority: 0.8 },
+  { path: '/chinese-cars', changeFrequency: 'weekly', priority: 0.8 },
   { path: '/about', changeFrequency: 'monthly', priority: 0.4 },
   { path: '/contact', changeFrequency: 'monthly', priority: 0.3 },
   { path: '/terms', changeFrequency: 'monthly', priority: 0.2 },

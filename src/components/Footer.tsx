@@ -77,6 +77,7 @@ export default function Footer() {
         { href: '/rankings',         label: 'Рейтинги моделей' },
         { href: '/cars/compare',     label: 'Сравнения' },
         { href: '/israel-car-stats', label: 'Статистика автопарка Израиля' },
+        { href: '/chinese-cars',     label: 'Китайские автомобили в Израиле' },
       ],
     },
     {
@@ -112,6 +113,7 @@ export default function Footer() {
         { href: '/rankings',     label: isEn ? 'Rankings'     : 'דירוגי דגמים' },
         { href: '/cars/compare', label: isEn ? 'Compare'      : 'השוואות' },
         { href: '/israel-car-stats', label: isEn ? 'Israel car statistics' : 'נתוני צי הרכב בישראל' },
+        { href: '/chinese-cars', label: isEn ? 'Chinese cars in Israel' : 'רכבים סיניים בישראל' },
       ],
     },
     {
