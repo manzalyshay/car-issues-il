@@ -1,5 +1,4 @@
-import { dbFirst } from '@/lib/db';
-import { motoKey } from '@/lib/motoDb';
+import { getMotoSummary } from '@/lib/motoSummary';
 import { getRuMap } from '@/lib/textTranslations';
 
 interface Data {
@@ -20,11 +19,8 @@ const parse = <T,>(s: string | null | undefined, fallback: T): T => {
  * Renders nothing when the model has no summary.
  */
 export default async function MotoAiSummary({ makeSlug, modelSlug, name, locale = 'he' }: { makeSlug: string; modelSlug: string; name: string; locale?: string }) {
-  const row = await dbFirst<{ summary_he: string; pros: string; cons: string; sources_list: string | null; model_data_json: string | null }>(
-    'SELECT summary_he, pros, cons, sources_list, model_data_json FROM expert_reviews WHERE make_slug = ? AND model_slug = ? AND year IS NULL LIMIT 1',
-    motoKey(makeSlug), modelSlug,
-  ).catch(() => null);
-  if (!row?.summary_he) return null;
+  const row = await getMotoSummary(makeSlug, modelSlug);
+  if (!row) return null;
   const prosHe = parse<string[]>(row.pros, []);
   const consHe = parse<string[]>(row.cons, []);
   const sources = parse<{ name: string; url: string }[]>(row.sources_list, []);
