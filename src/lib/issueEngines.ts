@@ -5,7 +5,7 @@
  */
 export type Fuel = 'petrol' | 'diesel' | 'hybrid' | 'phev' | 'electric';
 export interface IssueEngine { liters: number[]; fuels: Fuel[] }
-export interface OfferedEngine { cc?: number | null; type?: string | null }
+export interface OfferedEngine { cc?: number | null; type?: string | null; /** Trim name, e.g. "2.5 ל' דיזל, ידני" */ name?: string | null }
 
 /** The title's lead-in before ":" when it is short enough to be a label ("1.6 Petrol:", "Hybrid:"). */
 function leadIn(title: string): string | null {
@@ -40,6 +40,12 @@ function fuelOf(type: string | null | undefined): Fuel | null {
   return null;
 }
 
+/**
+ * A diesel by its trim name ("2.5 ל' דיזל", "1.5dCI", "1.6TDI"). Some diesel trims are stored with
+ * engine type petrol (Isuzu D-Max 2012-2020, Renault Kangoo), so the name decides.
+ */
+const DIESEL_NAME = /דיזל|(?<![a-z])(?:diesel|c?dti|tdi|cdi|dci|crdi|(?:blue)?hdi)(?![a-z])/i;
+
 /** Does a trim's fuel fit the fuel a title names? A hybrid has a petrol engine; "Hybrid" covers plug-ins too. */
 function fuelFits(named: Fuel, trim: Fuel | null): boolean {
   if (trim == null) return true;
@@ -56,7 +62,10 @@ export function engineOffered(engine: IssueEngine | null, offered: OfferedEngine
   if (!engine || !offered.length) return true;
   return offered.some((o) => {
     const fuel = fuelOf(o.type);
-    const fuelOk = !engine.fuels.length || engine.fuels.some((f) => fuelFits(f, fuel));
+    const diesel = DIESEL_NAME.test(o.name ?? '');
+    const fuelOk = !engine.fuels.length || engine.fuels.some((f) =>
+      // A diesel hybrid keeps its hybrid faults and has the diesel ones too.
+      diesel && (f === 'diesel' || f === 'petrol') ? f === 'diesel' : fuelFits(f, fuel));
     const sizeOk = !engine.liters.length || o.cc == null || engine.liters.some((l) => Math.abs(o.cc! / 1000 - l) < 0.06);
     return fuelOk && sizeOk;
   });

@@ -170,7 +170,7 @@ export default async function CarYearPage({ params }: Props) {
   // Engines sold in Israel this model year: this year's own trim rows, or the current price list
   // for the newest year. Faults naming another engine are left out of the issues tab.
   const offeredEngines = trimSpecs.length && (trimSpecs.every(t => t.modelYear === yearNum) || yearNum === latestYear)
-    ? trimSpecs.map(t => ({ cc: t.engineCc ?? null, type: t.engineType ?? null }))
+    ? trimSpecs.map(t => ({ cc: t.engineCc ?? null, type: t.engineType ?? null, name: t.name }))
     : [];
 
   // Year-specific stats for the hero - model page shows all-time avg
