@@ -8,9 +8,7 @@
  */
 import { dbAll, dbFirst } from './db';
 import { getAllMakes } from './carsDb';
-import { TOP_COMPARE_PAIRS } from '@/data/top-compare-pairs';
-import { SEARCHED_COMPARE_PAIRS as CURATED_SEARCHED_PAIRS } from '@/data/searched-compare-pairs';
-import { NET_ORGANIC_COMPARE_PAIRS } from '@/data/net-organic-compare-pairs';
+import { CURATED_COMPARE_KEYS } from './curatedCompareKeys';
 
 // ── Model-year pages ──────────────────────────────────────────────────────────
 
@@ -110,17 +108,6 @@ const LONG_TAIL_MAKES = new Set([
   'polestar', 'alfa-romeo', 'porsche', 'land-rover',
 ]);
 
-/**
- * Pairs the sitemaps list by hand: top-clicked (Search Console), searched "X vs Y" pairs and
- * pairs with organic English visits. They are always indexable, whatever their category or
- * price: before this, 117 of the 282 compare URLs in the English sitemap (and the curated
- * pairs in the Hebrew one) were served noindex (Search Console, 2026-12-15).
- */
-const CURATED_COMPARE_KEYS = new Set(
-  [...TOP_COMPARE_PAIRS, ...CURATED_SEARCHED_PAIRS, ...NET_ORGANIC_COMPARE_PAIRS]
-    .map(([a, b]) => [a, b].sort().join('|')),
-);
-
 /** Body types shoppers cross-shop within one brand (Yaris vs Yaris Cross, Camry vs RAV4). */
 const CROSS_SHOPPED_CATEGORIES = new Set(['suv', 'hatchback', 'sedan', 'electric']);
 
@@ -143,9 +130,10 @@ const POLICY_TTL_MS = 60 * 60 * 1000;
  * got an impression, so a pair is kept when it is plausibly searched:
  *   - two models of the same brand in the same or a cross-shopped body type, or
  *   - two non-long-tail brands, same category, used prices within MAX_PRICE_RATIO, or
- *   - it is in SEARCHED_COMPARE_PAIRS.
+ *   - it is in SEARCHED_COMPARE_PAIRS or CURATED_COMPARE_KEYS (clicked or searched in Search Console).
  * Price is the latest-year private (else dealer) average from price_seller_type,
- * which covers every model, unlike new-car trim prices.
+ * which covers every model, unlike new-car trim prices. Those averages were written by a
+ * language model and can be far off, so they never overrule a pair with proven clicks.
  */
 export async function getComparePolicy(): Promise<ComparePolicy> {
   if (_policy && Date.now() - _policy.at < POLICY_TTL_MS) return _policy.value;

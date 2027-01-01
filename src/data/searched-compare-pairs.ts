@@ -88,4 +88,20 @@ export const SEARCHED_COMPARE_PAIRS: ReadonlyArray<readonly [string, string]> = 
   ['fiat/panda', 'toyota/yaris'],          // 'fiat panda vs toyota yaris', 65 impr., pos 7
   ['toyota/camry', 'volkswagen/passat'],   // 'vw passat vs toyota camry', 15 impr.
   ['toyota/corolla-cross', 'volkswagen/tiguan'], // 19 impr.
+  // Clicked in Search Console 2026-08-17 to 2026-11-14 (clicks, impressions), then served noindex:
+  ['chevrolet/spark', 'suzuki/swift'],              // 4, 47
+  ['honda/jazz', 'suzuki/vitara'],                  // 4, 23
+  ['hyundai/tucson', 'mazda/cx5'],                  // 4, 89
+  ['hyundai/tucson', 'tesla/model-y'],              // 4, 23
+  ['jeep/wrangler', 'toyota/land-cruiser'],         // 4, 59
+  ['kia/sportage', 'tesla/model-y'],                // 4, 18
+  ['lexus/nx', 'volkswagen/tiguan'],                // 4, 8
+  ['mazda/cx3', 'seat/ibiza'],                      // 4, 24
+  ['skoda/octavia', 'tesla/model-3'],               // 4, 30
+  ['chevrolet/spark', 'mitsubishi/space-star'],     // 3, 36
+  ['cupra/formentor', 'seat/ibiza'],                // 3, 11
+  ['geely/coolray', 'toyota/corolla'],              // 3, 9
+  ['hyundai/kona', 'skoda/scala'],                  // 3, 15
+  ['hyundai/santa-fe', 'skoda/kodiaq'],             // 3, 59
+  ['kia/niro', 'mazda/cx5'],                        // 3, 53
 ];
