@@ -12,6 +12,8 @@ import WriteReviewButton from '@/components/WriteReviewButton';
 import ReviewNudge from '@/components/ReviewNudge';
 import SharePopup from '@/components/SharePopup';
 import MotoModelCard, { MOTO_ICON } from '@/components/moto/MotoModelCard';
+import { getMotoSummary, summaryOwnerCount } from '@/lib/motoSummary';
+import { hebrewMotoDescription, hebrewMotoTitle } from '@/lib/motoTitle';
 import MotoAiSummary from '@/components/moto/MotoAiSummary';
 import HeroMedia from '@/components/HeroMedia';
 import { getImagesForCar } from '@/lib/carImages';
@@ -36,11 +38,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: `${name}: ${reviews.length ? `отзывы владельцев (${reviews.length})` : 'отзывы владельцев'}, отзывные кампании Министерства транспорта${model.activeVehiclesIl ? ` и сколько их на дорогах Израиля (${model.activeVehiclesIl.toLocaleString('ru-RU')})` : ''}.`,
     alternates: { canonical: languages['ru-IL'], languages },
   };
+  const summary = await getMotoSummary(make.slug, model.slug);
+  const names = { makeHe: make.nameHe, modelHe: model.nameHe, makeEn: make.nameEn, modelEn: model.nameEn };
   return {
-    title: `${name}: בעיות נפוצות, ריקולים וחוות דעת בעלים`,
-    description: `${name}${model.nameEn !== model.nameHe ? ` (${make.nameEn} ${model.nameEn})` : ''}: `
-      + (reviews.length ? `${reviews.length} ביקורות בעלים, ` : 'ביקורות בעלים, ')
-      + `קריאות שירות של משרד התחבורה${model.activeVehiclesIl ? ` ו-${model.activeVehiclesIl.toLocaleString('he-IL')} כלים על הכביש בישראל` : ''}.`,
+    title: { absolute: hebrewMotoTitle(names, reviews.length > 0 || !!summary) },
+    description: hebrewMotoDescription(names, {
+      siteReviews: reviews.length,
+      summaryOwners: summary ? summaryOwnerCount(summary) : null,
+      onRoad: model.activeVehiclesIl,
+    }),
     alternates: { canonical: languages.he, languages },
   };
 }
