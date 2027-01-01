@@ -133,6 +133,7 @@ export const AR_LABELS = {
 
 /** Labels of the search box on the landing page. */
 export const AR_SEARCH = {
+  fieldLabel: 'رقم السيارة',
   placeholder: 'أدخل رقم السيارة', btn: 'افحص السيارة', loading: 'جارٍ البحث...',
   notFound: 'لم نجد سيارة بهذا الرقم', apiError: 'حدث خطأ أثناء الفحص، حاول مرة أخرى', invalidInput: 'أدخل رقمًا من 7 أو 8 خانات',
   hint: 'مثال: 1234567 أو 12-345-67',
