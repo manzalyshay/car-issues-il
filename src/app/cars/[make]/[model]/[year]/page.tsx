@@ -169,6 +169,11 @@ export default async function CarYearPage({ params }: Props) {
   // This model year's Israeli list price ("from"), shown in the hero whenever there is one.
   const yearPrices = (yearData?.trims ?? []).map(t => t.priceIls ?? 0).filter(p => p >= 20_000);
   const yearPriceFrom = curatedModelData?.on_sale_il !== false && yearPrices.length ? Math.min(...yearPrices) : null;
+  // Engines sold in Israel this model year: this year's own trim rows, or the current price list
+  // for the newest year. Faults naming another engine are left out of the issues tab.
+  const offeredEngines = trimSpecs.length && (trimSpecs.every(t => t.modelYear === yearNum) || yearNum === latestYear)
+    ? trimSpecs.map(t => ({ cc: t.engineCc ?? null, type: t.engineType ?? null }))
+    : [];
 
   // Year-specific stats for the hero - model page shows all-time avg
   const yearReviews = allReviews.filter(r => r.year === yearNum);
@@ -354,7 +359,7 @@ export default async function CarYearPage({ params }: Props) {
         sketchfabModel={relevantSketchfabModel}
         year={yearNum}
         issuesTop={knownIssues.length > 0
-          ? <KnownIssuesSection issues={knownIssues} makeName={makeName} modelName={modelName} isEn={isEn} year={yearNum} />
+          ? <KnownIssuesSection issues={knownIssues} makeName={makeName} modelName={modelName} isEn={isEn} year={yearNum} offeredEngines={offeredEngines} />
           : undefined}
         safetyHe={safetyHeForClient}
         techComfortHe={techComfortHeForClient}
@@ -406,8 +411,10 @@ export default async function CarYearPage({ params }: Props) {
                 <div>
                   <h2 style={h2}>{isEn ? tr`What changed vs ${ch.prevYear}` : `מה השתנה לעומת ${ch.prevYear}`}</h2>
                   <ul style={{ margin: 0, paddingInlineStart: 18, fontSize: '0.86rem', lineHeight: 1.7 }}>
-                    {ch.added.length > 0 && <li>{isEn ? tr('New trims: ') : 'גרסאות חדשות: '}{ch.added.map((n) => (isEn ? trimNameEn(n) : n)).join(', ')}</li>}
-                    {ch.dropped.length > 0 && <li>{isEn ? tr('Trims no longer listed: ') : 'גרסאות שירדו מהמחירון: '}{ch.dropped.map((n) => (isEn ? trimNameEn(n) : n)).join(', ')}</li>}
+                    {ch.added.length > 0 && <li>{isEn ? tr('New trims: ') : 'גרסאות חדשות: '}
+                      <ul style={{ margin: 0, paddingInlineStart: 16 }}>{ch.added.map((n) => <li key={n}>{isEn ? trimNameEn(n) : n}</li>)}</ul></li>}
+                    {ch.dropped.length > 0 && <li>{isEn ? tr('Trims no longer listed: ') : 'גרסאות שירדו מהמחירון: '}
+                      <ul style={{ margin: 0, paddingInlineStart: 16 }}>{ch.dropped.map((n) => <li key={n}>{isEn ? trimNameEn(n) : n}</li>)}</ul></li>}
                     {locale !== 'en' && ch.priceChanges.map(pc => (
                       <li key={pc.name}>{isEn ? `${trimNameEn(pc.name)}: ${ils(pc.from)} → ${ils(pc.to)}` : `${pc.name}: ${ils(pc.from)} ← ${ils(pc.to)} (${pc.to > pc.from ? 'עלייה' : 'ירידה'} של ${ils(Math.abs(pc.to - pc.from))})`}</li>
                     ))}
@@ -468,6 +475,7 @@ export default async function CarYearPage({ params }: Props) {
             reviewCount={allReviews.length}
             aiScore={aiScore}
             proReviewScoreSets={proReviewScoreSets}
+            yearPriceFrom={yearPriceFrom}
           />
         </div>
 

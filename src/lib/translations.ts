@@ -495,7 +495,7 @@ export const translations = {
     },
     repairsPage: {
       title: 'עלויות תיקון ותחזוקה לרכב בישראל',
-      subtitle: 'מחירים ריאליים ממוסכים ישראליים - מדרג, פורום רכב ישראל, ודיווחי בעלי רכב. עדכון שוטף.',
+      subtitle: 'מחירים ריאליים ממוסכים ישראליים - מדרג, פורום רכב ישראל, ודיווחי בעלי רכב.',
       home: 'בית',
       breadcrumb: 'עלויות תיקון',
       commonTitle: 'מחירי תיקוני רכב',
@@ -1054,7 +1054,7 @@ export const translations = {
     },
     repairsPage: {
       title: 'Car Repair & Maintenance Costs',
-      subtitle: 'Real prices from car owners - based on forum data and owner reports. Updated regularly.',
+      subtitle: 'Real prices from car owners - based on forum data and owner reports.',
       home: 'Home',
       breadcrumb: 'Repair Costs',
       commonTitle: 'Car Repair Prices',

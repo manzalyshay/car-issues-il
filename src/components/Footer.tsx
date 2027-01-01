@@ -136,6 +136,7 @@ export default function Footer() {
         { href: '/privacy', label: isEn ? 'Privacy Policy' : 'מדיניות פרטיות' },
         { href: '/accessibility', label: isEn ? 'Accessibility' : 'הצהרת נגישות' },
         { href: '/news',    label: isEn ? 'News'           : 'חדשות' },
+        { href: '/contact', label: isEn ? 'Contact'        : 'צור קשר' },
       ],
     },
   ];

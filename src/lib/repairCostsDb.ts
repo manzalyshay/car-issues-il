@@ -44,13 +44,25 @@ export interface ModelRepairCost {
   year: number | null;
 }
 
+/** Owner-reported costs for one model, keeping only reports inside the market range for that repair
+ *  (same rule as /repairs): a ₪150 gearbox repair is a typo or a part-only price, not a repair cost. */
 export async function getModelRepairCosts(makeSlug: string, modelSlug: string): Promise<ModelRepairCost[]> {
   try {
-    return await dbAll<ModelRepairCost>(
-      `SELECT repair_key, repair_name_he, cost_ils, workshop_type, notes, year
-       FROM user_repair_costs WHERE make_slug = ? AND model_slug = ? ORDER BY repair_key`,
-      makeSlug, modelSlug,
-    );
+    const [rows, ranges] = await Promise.all([
+      dbAll<ModelRepairCost>(
+        `SELECT repair_key, repair_name_he, cost_ils, workshop_type, notes, year
+         FROM user_repair_costs WHERE make_slug = ? AND model_slug = ? ORDER BY repair_key`,
+        makeSlug, modelSlug,
+      ),
+      dbAll<{ repair_key: string; min_ils: number; max_ils: number }>(
+        'SELECT repair_key, MIN(cost_min_ils) AS min_ils, MAX(cost_max_ils) AS max_ils FROM repair_costs WHERE cost_min_ils IS NOT NULL AND cost_max_ils IS NOT NULL GROUP BY repair_key',
+      ),
+    ]);
+    const range = new Map(ranges.map((r) => [r.repair_key, r]));
+    return rows.filter((r) => {
+      const rg = range.get(r.repair_key);
+      return !!rg && Number.isFinite(r.cost_ils) && r.cost_ils >= rg.min_ils && r.cost_ils <= rg.max_ils;
+    });
   } catch {
     return [];
   }

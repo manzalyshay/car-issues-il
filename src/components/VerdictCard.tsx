@@ -29,6 +29,9 @@ interface Props {
   proReviewScoreSets?: ProReviewScoreSet[] | null;
   /** Recall campaigns on record for the model (same count as the recalls tab), used in the weak-points note. */
   recallCount?: number | null;
+  /** On a model-year page: the cheapest list price of that year's price list (null = none, so no price tile).
+   *  Left undefined on the model page, which shows the model's current starting price. */
+  yearPriceFrom?: number | null;
 }
 
 /** Headline-eligible test-score average (variant-only sets dropped when broader sets exist). */
@@ -48,7 +51,7 @@ const noData = (s: string | null | undefined) =>
 export default async function VerdictCard({
   expertReview, repairCosts, trimSpecs, makeSlug, modelSlug,
   makeNameHe, modelNameHe, makeNameEn, modelNameEn,
-  isEn, avgRating, reviewCount, aiScore, proReviewScoreSets, recallCount,
+  isEn, avgRating, reviewCount, aiScore, proReviewScoreSets, recallCount, yearPriceFrom,
 }: Props) {
   const tr = await getTr();
   if (!expertReview && avgRating === null && aiScore === null) return null;
@@ -241,7 +244,10 @@ export default async function VerdictCard({
   }
   // Israeli shekel pricing - Hebrew and Russian pages.
   const showIls = !isEn || isRuTr(tr);
-  if (showIls && curatedData?.on_sale_il === true && typeof curatedData.price_from_ils === 'number') {
+  if (yearPriceFrom !== undefined) {
+    // Year page: only the selected year's own price list counts.
+    if (showIls && yearPriceFrom !== null) perfStats.push({ labelHe: 'מחיר התחלתי', labelEn: 'Starting Price', value: `₪${yearPriceFrom.toLocaleString('he-IL')}`, unit: '' });
+  } else if (showIls && curatedData?.on_sale_il === true && typeof curatedData.price_from_ils === 'number') {
     perfStats.push({ labelHe: 'מחיר התחלתי', labelEn: 'Starting Price', value: `₪${curatedData.price_from_ils.toLocaleString('he-IL')}`, unit: '' });
   } else if (showIls && priceVals.length) {
     const mn = Math.min(...priceVals), mx = Math.max(...priceVals);

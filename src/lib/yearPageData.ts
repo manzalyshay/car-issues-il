@@ -62,6 +62,15 @@ function trimKey(name: string): string {
   return name.toLowerCase().split(/[^0-9a-z\u05D0-\u05EA.]+/).filter(Boolean).sort().join(' ');
 }
 
+/**
+ * The trim level: the Latin-letter part of the name between commas ("סדאן 1.8 ל' היברידי, SUN" -> "sun",
+ * "EX-L, 2.2 ל' דיזל, אוט', 202 כ\"ס" -> "ex-l"), or '' when the name has none.
+ */
+export function trimLevel(name: string): string {
+  const parts = name.split(',').map((p) => p.trim()).filter((p) => /^[A-Za-z][A-Za-z0-9 +\-/]*$/.test(p));
+  return parts.length ? parts[parts.length - 1].toLowerCase() : '';
+}
+
 export async function getYearPageData(
   makeSlug: string, modelSlug: string, year: number, locale: Locale, latestYear?: number | null,
 ): Promise<YearPageData> {
@@ -97,7 +106,12 @@ export async function getYearPageData(
       .filter(({ t, p }) => p && t.priceIls != null && p.priceIls != null && t.priceIls !== p.priceIls)
       .map(({ t, p }) => ({ name: t.name, from: p!.priceIls!, to: t.priceIls! }));
     const added = trims.filter((t) => !prevBy.has(trimKey(t.name))).map((t) => t.name);
-    const dropped = prevTrims.filter((t) => !curKeys.has(trimKey(t.name))).map((t) => t.name);
+    // A trim level the selected year still offers (SUN, SENSE...) is never "dropped", even when
+    // the body or engine wording of its row changed ("סדאן (מ. פנים) 1.8 ל' היברידי, SUN" -> "סדאן 1.8 ל' היברידי, SUN").
+    const curLevels = new Set(trims.map((t) => trimLevel(t.name)).filter(Boolean));
+    const dropped = prevTrims
+      .filter((t) => !curKeys.has(trimKey(t.name)) && !curLevels.has(trimLevel(t.name)))
+      .map((t) => t.name);
     if (added.length || dropped.length || priceChanges.length) changes = { prevYear: year - 1, added, dropped, priceChanges };
   }
 

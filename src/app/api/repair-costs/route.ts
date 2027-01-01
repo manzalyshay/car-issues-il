@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
 
   const tier = CATEGORY_TIER[category] ?? 'family';
 
-  const [costs, userCosts] = await Promise.all([
+  const [costs, rawUserCosts] = await Promise.all([
     dbAll(
       `SELECT * FROM repair_costs WHERE applies_to IN ('all', ?) ORDER BY category, repair_key`,
       tier,
@@ -29,6 +29,18 @@ export async function GET(req: NextRequest) {
       makeSlug, modelSlug,
     ).catch(() => []),
   ]);
+
+  // Keep only owner reports inside the market range for that repair (same rule as the pages)
+  const range = new Map<string, { min: number; max: number }>();
+  for (const c of costs as { repair_key: string; cost_min_ils: number | null; cost_max_ils: number | null }[]) {
+    if (c.cost_min_ils == null || c.cost_max_ils == null) continue;
+    const cur = range.get(c.repair_key);
+    range.set(c.repair_key, { min: Math.min(cur?.min ?? Infinity, c.cost_min_ils), max: Math.max(cur?.max ?? -Infinity, c.cost_max_ils) });
+  }
+  const userCosts = rawUserCosts.filter((r) => {
+    const rg = range.get(r.repair_key);
+    return !!rg && r.cost_ils >= rg.min && r.cost_ils <= rg.max;
+  });
 
   // Aggregate user costs per repair type
   const userAgg: Record<string, { count: number; avg: number; min: number; max: number; samples: typeof userCosts }> = {};
