@@ -19,6 +19,7 @@ interface Props {
 }
 
 const RU_STRINGS = {
+  fieldLabel: 'Номер автомобиля',
   placeholder: 'Введите номер авто',
   btn: 'Проверить',
   loading: 'Ищем...',
@@ -92,6 +93,7 @@ export default function PlateSearch({ isHe, lang, navigateOnSearch, initialVehic
   useEffect(() => { inputRef.current?.focus(); }, []);
 
   const labels = locale === 'ru' ? RU_STRINGS : isHe ? {
+    fieldLabel: 'מספר רכב',
     placeholder: 'הזן מספר רכב',
     btn: 'בדוק רכב',
     loading: 'מחפש...',
@@ -127,6 +129,7 @@ export default function PlateSearch({ isHe, lang, navigateOnSearch, initialVehic
     taxExpired: 'Tax not paid',
     engine: 'Engine',
   } : {
+    fieldLabel: 'License plate number',
     placeholder: 'Enter license plate',
     btn: 'Check Vehicle',
     loading: 'Searching...',
@@ -272,6 +275,7 @@ export default function PlateSearch({ isHe, lang, navigateOnSearch, initialVehic
             className="input-in-box"
             value={plate}
             onChange={e => setPlate((isAr ? westernDigits(e.target.value) : e.target.value).toUpperCase())}
+            aria-label={t.fieldLabel}
             placeholder={t.placeholder}
             inputMode={detectedCountry === 'uk' ? 'text' : 'numeric'}
             maxLength={10}
