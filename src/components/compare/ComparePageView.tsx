@@ -1034,7 +1034,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
             <div style={{ fontWeight: 700 }}>{sp.ctaTitle}</div>
             <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>{sp.ctaSubtitle}</div>
           </div>
-          <Link href={isHe ? '/cars/compare' : `/cars/compare?car1=${make1}/${model1}&car2=${make2}/${model2}`} className="btn btn-primary" style={{ height: 40, padding: '0 20px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
+          <Link href="/cars/compare" className="btn btn-primary" style={{ height: 40, padding: '0 20px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
             {sp.ctaButton}
           </Link>
         </div>
