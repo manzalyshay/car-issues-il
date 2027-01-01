@@ -97,8 +97,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const hpStr = trim.engineHp ? tr` · ${trim.engineHp} hp` : '';
     return {
       title: tr`${make.nameEn} ${model.nameEn} ${trimName} ${yearsStr} - Specs & Features`,
-      // carissues.net trim pages are bare spec sheets (the Israeli price and reviews live on
-      // the Hebrew site): not indexed, links still followed. The .co.il trim pages are unchanged.
+      // English trim pages are mostly spec sheets (the reviews are on the model page): not indexed, links still followed. The .co.il trim pages are unchanged.
       robots: { index: false, follow: true },
       description: tr`Full specs for ${make.nameEn} ${model.nameEn} ${trimName} ${yearsStr}.${hpStr} Technology, safety, and comfort features.`,
       alternates: { canonical: url, languages: trimLangs },
@@ -164,8 +163,7 @@ export default async function TrimPage({ params }: Props) {
     .filter((i) => faultFitsTrim(i.title, issueYears(i.title), { years: soldYears.length ? soldYears : [year], engine: engineKey(trim.engineType), engineCc: trim.engineCc }))
     .slice(0, 6);
   // The price column only when some year has a sourced list price (a column of dashes says nothing).
-  const showIls = locale !== 'en';
-  const showYearPrices = showIls && yearRows.some((t) => t.priceIls);
+  const showYearPrices = yearRows.some((t) => t.priceIls);
   const yearsText = soldYears.length > 1 ? yearsLabel(soldYears) : String(year);
   const trimIndex = trims.findIndex(t => t.id === trim.id);
   const prevTrim = trimIndex > 0 ? trims[trimIndex - 1] : null;
@@ -182,7 +180,7 @@ export default async function TrimPage({ params }: Props) {
   const trimDescription = isEn
     ? tr`${make.nameEn} ${model.nameEn} ${trimName} ${year} - ${evRangeKm ? tr`${evRangeKm} km WLTP range, ` : ''}specs, features and equipment`
     : `${make.nameHe} ${model.nameHe} גימור ${trimName} ${year} - ${evRangeKm ? `טווח WLTP ${evRangeKm} ק"מ, ` : ''}מפרט ציוד ומחיר`;
-  const jsonLd = showIls && trim.priceIls
+  const jsonLd = trim.priceIls
     ? {
         '@context': 'https://schema.org',
         '@type': 'Product',
@@ -270,7 +268,7 @@ export default async function TrimPage({ params }: Props) {
         </p>
 
         {/* Price - Israeli shekel list price, Hebrew and Russian pages */}
-        {showIls && trim.priceIls && (
+        {trim.priceIls && (
           <div style={{
             background: 'var(--surface-2)',
             border: '2px solid var(--accent)',
@@ -466,7 +464,7 @@ export default async function TrimPage({ params }: Props) {
                   }}
                 >
                   {isEn ? trimNameEn(t.name) : t.name}
-                  {showIls && t.priceIls && (
+                  {t.priceIls && (
                     <span style={{ fontSize: '0.75rem', opacity: 0.8, marginRight: 6 }}>
                       ₪{Math.round(t.priceIls / 1000)}K
                     </span>

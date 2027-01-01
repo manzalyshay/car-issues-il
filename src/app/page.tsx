@@ -9,6 +9,10 @@ export async function generateMetadata(): Promise<import('next').Metadata> {
   const locale = await getHostLocale();
   const canonical = locale === 'en' ? 'https://en.carissues.co.il' : 'https://carissues.co.il';
   return {
+    ...(locale === 'en' && {
+      title: { absolute: 'Cars in Israel: Prices, Problems & Free Plate Check' },
+      description: 'New car list prices in Israel, common problems, recalls and owner reviews by model, side-by-side comparisons and a free Israeli license plate check. In English.',
+    }),
     alternates: {
       canonical,
       languages: { he: 'https://carissues.co.il', 'ru-IL': 'https://carissues.co.il/ru', en: 'https://en.carissues.co.il', 'x-default': 'https://en.carissues.co.il' },

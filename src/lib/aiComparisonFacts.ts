@@ -19,8 +19,7 @@ function modelLines(name: string, trims: TrimSpecWithYear[], lang: Lang): string
   const he = lang === 'he';
   const out: string[] = [];
   const prices = trims.map(t => t.priceIls).filter((v): v is number => typeof v === 'number' && v >= 20000);
-  // Shekel prices only on the Hebrew site (carissues.net shows no ILS prices)
-  if (prices.length && he) out.push(`מחיר מחירון בישראל: ${span(prices)} ₪`);
+  if (prices.length) out.push(he ? `מחיר מחירון בישראל: ${span(prices)} ₪` : `List price in Israel: ₪${span(prices)}`);
   const hp = trims.map(t => t.engineHp).filter((v): v is number => typeof v === 'number' && v > 0);
   if (hp.length) out.push(he ? `הספק: ${span(hp)} כ"ס` : `Power: ${span(hp)} hp`);
   const c = consumptionOf(trims);

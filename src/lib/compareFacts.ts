@@ -194,12 +194,14 @@ export function compareSnippet(a: SideData, b: SideData, isEn: boolean): string 
   // already won the previous fact ("...and is also more fuel efficient").
   type F = { win: 'a' | 'b'; full: string; also: string };
   const facts: F[] = [];
-  // Prices are Israeli list prices in ILS; carissues.net shows USD, so English skips this one.
+  // Israeli list prices in shekels, in every language.
   // With both starting prices in the lead, the difference between them adds nothing.
-  const showPrices = !isEn && !!a.startingPrice && !!b.startingPrice;
-  if (w.budget && !isEn && !showPrices) {
+  const showPrices = !!a.startingPrice && !!b.startingPrice;
+  if (w.budget && !showPrices) {
     const d = ils(w.budget.dear - w.budget.cheap);
-    facts.push({ win: w.budget.win, full: `${nm(w.budget.win)} זול ב-${d}`, also: `גם זול ב-${d}` });
+    facts.push(isEn
+      ? { win: w.budget.win, full: `the ${nm(w.budget.win)} is ${d} cheaper`, also: `is ${d} cheaper` }
+      : { win: w.budget.win, full: `${nm(w.budget.win)} זול ב-${d}`, also: `גם זול ב-${d}` });
   }
   if (w.economy) {
     const v = w.economy.best.toFixed(1);
@@ -225,14 +227,16 @@ export function compareSnippet(a: SideData, b: SideData, isEn: boolean): string 
     : { win: w.owners.win, full: `בעלי ${nm(w.owners.win)} מדרגים אותו גבוה יותר (${w.owners.avg.toFixed(1)}★, ${w.owners.count} ביקורות)`, also: `גם מדורג גבוה יותר בידי בעליו (${w.owners.avg.toFixed(1)}★)` });
 
   // Kept short: Google cuts descriptions around 150-160 characters.
-  const lead = isEn ? `${a.name} or ${b.name}?` : (showPrices
-    ? `${a.name} (החל מ-${ils(a.startingPrice!)}) או ${b.name} (החל מ-${ils(b.startingPrice!)})?`
-    : `${a.name} או ${b.name}?`);
-  const tail = isEn ? 'Price, fuel, recalls and common problems compared.' : (showPrices ? 'השוואת דלק, ריקולים ובעיות נפוצות.' : 'השוואת מחיר, דלק, ריקולים ובעיות נפוצות.');
+  const lead = showPrices
+    ? (isEn ? `${a.name} (from ${ils(a.startingPrice!)}) or ${b.name} (from ${ils(b.startingPrice!)}) in Israel?`
+      : `${a.name} (החל מ-${ils(a.startingPrice!)}) או ${b.name} (החל מ-${ils(b.startingPrice!)})?`)
+    : (isEn ? `${a.name} or ${b.name}?` : `${a.name} או ${b.name}?`);
+  const tail = isEn ? (showPrices ? 'Fuel, recalls and common problems compared.' : 'Price, fuel, recalls and common problems compared.') : (showPrices ? 'השוואת דלק, ריקולים ובעיות נפוצות.' : 'השוואת מחיר, דלק, ריקולים ובעיות נפוצות.');
   if (facts.length === 0) return `${lead} ${tail}`;
   const [f1, f2] = facts;
   let body = f1.full;
-  if (f2) {
+  // English with both prices in the lead has room for one more fact only
+  if (f2 && !(isEn && showPrices)) {
     if (f2.win === f1.win) body += isEn ? ` and ${f2.also}` : ` ו${f2.also}`;
     else body += isEn ? `, while ${f2.full}` : `, ו${f2.full}`;
   }

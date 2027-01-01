@@ -21,7 +21,6 @@ import { getHomeIssues } from '@/lib/homeIssues';
 import { getImagesForCar } from '@/lib/carImages';
 import { sizedImageUrl } from '@/lib/imageSizing';
 import type { Locale } from '@/lib/i18n';
-import { getUsdRate } from '@/lib/usdRate';
 import { trFor } from '@/lib/tr';
 import { getTranslations, writtenIn } from '@/lib/textTranslations';
 
@@ -176,7 +175,6 @@ const REPAIR_KEY_EN: Record<string, string> = {
 
 async function getTickerItems(locale: Locale): Promise<TickerItem[]> {
   const tr = trFor(locale);
-  const usdRate = await getUsdRate();
   const makes = await getAllMakes().catch(() => []);
   const lookup = new Map<string, { makeHe: string; modelHe: string; makeEn: string; modelEn: string }>();
   for (const make of makes)
@@ -212,12 +210,11 @@ async function getTickerItems(locale: Locale): Promise<TickerItem[]> {
   for (const r of repairs) {
     const info = lookup.get(`${r.make_slug}/${r.model_slug}`);
     if (!info) continue;
-    const costHe = `₪${r.cost_ils.toLocaleString()}`;
-    const costEn = locale === 'ru' ? costHe : `$${Math.round(r.cost_ils / usdRate).toLocaleString()}`;
+    const cost = `₪${r.cost_ils.toLocaleString()}`;
     items.push({
       code: 'תיקון', codeEn: 'REPAIR', isRecall: false,
-      textHe: `${info.makeHe} ${info.modelHe} · ${r.repair_name_he} ${costHe}`,
-      textEn: `${info.makeEn} ${info.modelEn} · ${tr(REPAIR_KEY_EN[r.repair_key] ?? 'Repair')} ${costEn}`,
+      textHe: `${info.makeHe} ${info.modelHe} · ${r.repair_name_he} ${cost}`,
+      textEn: `${info.makeEn} ${info.modelEn} · ${tr(REPAIR_KEY_EN[r.repair_key] ?? 'Repair')} ${cost}`,
       color: '#6fd9a0',
     });
   }

@@ -2,7 +2,6 @@ import { getModelRepairCosts, getRepairCosts, type RepairCost } from '@/lib/repa
 import RepairCostSubmit from './RepairCostSubmit';
 import { getHostLocale } from '@/lib/hostLocale';
 import { uiStrings } from '@/lib/translationsAll';
-import { getUsdRate } from '@/lib/usdRate';
 
 interface Props {
   makeSlug: string;
@@ -16,7 +15,6 @@ interface Props {
 
 export default async function RepairCostsSection({ makeSlug, modelSlug, makeNameHe, modelNameHe, makeNameEn, modelNameEn, category }: Props) {
   const locale = await getHostLocale();
-  const usdRate = await getUsdRate();
   const rp = uiStrings(locale).repairCosts;
   const carName = locale !== 'he'
     ? `${makeNameEn ?? makeNameHe} ${modelNameEn ?? modelNameHe}`
@@ -81,9 +79,7 @@ export default async function RepairCostsSection({ makeSlug, modelSlug, makeName
               const min = sorted[0];
               const max = sorted[sorted.length - 1];
               const median = sorted[Math.floor(sorted.length / 2)];
-              const fmt = (ils: number) => locale === 'en'
-                ? `$${Math.round(ils / usdRate).toLocaleString()}`
-                : `₪${ils.toLocaleString('he-IL')}`;
+              const fmt = (ils: number) => `₪${ils.toLocaleString('he-IL')}`;
               return (
                 <div key={key} style={{
                   background: 'var(--surface-2)', border: '1px solid var(--border)',

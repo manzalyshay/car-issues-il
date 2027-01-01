@@ -221,7 +221,7 @@ export default async function ComparePage() {
           </section>
         )}
 
-        {locale !== 'en' && budgetBlocks.length > 0 && (
+        {budgetBlocks.length > 0 && (
           <section style={{ marginBottom: 40 }}>
             <h2 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: 6 }}>{isEn ? tr('Compare by starting price') : 'השוואה לפי מחיר התחלתי'}</h2>
             <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '0 0 16px' }}>

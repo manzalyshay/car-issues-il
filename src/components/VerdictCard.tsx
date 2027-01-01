@@ -239,11 +239,10 @@ export default async function VerdictCard({
     const kmL = (100 / avgL100).toFixed(1);
     perfStats.push({ labelHe: 'צריכת דלק', labelEn: 'Fuel Avg', value: kmL, unit: isEn ? tr('km/L') : 'ק"מ/ל׳' });
   }
-  // Israeli shekel pricing - Hebrew and Russian pages.
-  const showIls = !isEn || isRuTr(tr);
-  if (showIls && curatedData?.on_sale_il === true && typeof curatedData.price_from_ils === 'number') {
+  // Israeli list price, in shekels.
+  if (curatedData?.on_sale_il === true && typeof curatedData.price_from_ils === 'number') {
     perfStats.push({ labelHe: 'מחיר התחלתי', labelEn: 'Starting Price', value: `₪${curatedData.price_from_ils.toLocaleString('he-IL')}`, unit: '' });
-  } else if (showIls && priceVals.length) {
+  } else if (priceVals.length) {
     const mn = Math.min(...priceVals), mx = Math.max(...priceVals);
     const fmt = (v: number) => `₪${Math.round(v / 1000)}K`;
     perfStats.push({ labelHe: 'מחיר', labelEn: 'Price', value: mn === mx ? fmt(mn) : `${fmt(mn)}–${fmt(mx)}`, unit: '' });
@@ -396,7 +395,7 @@ export default async function VerdictCard({
       {/* prosConsNote is Hebrew-only editorial data with no English translation - on EN,
           prefer the real pros/cons list when we have one, and fall back to a generic
           English placeholder (never the Hebrew text) only when both are empty. */}
-      {showIls && prosConsNote ? (
+      {(!isEn || isRuTr(tr)) && prosConsNote ? (
         <div style={{ padding: '12px clamp(16px,3vw,28px)', borderBottom: '1px solid #eef1f5' }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: '#8595a6', marginBottom: 6 }}>
             {isEn ? tr('Pros & Cons') : 'יתרונות וחסרונות'}

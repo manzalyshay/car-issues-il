@@ -17,8 +17,6 @@ import { LocaleProvider } from '@/lib/localeContext';
 import NavigationProgress from '@/components/NavigationProgress';
 import PageViewTracker from '@/components/PageViewTracker';
 import CollapsibleCards from '@/components/CollapsibleCards';
-import { getUsdRate } from '@/lib/usdRate';
-import { UsdRateProvider } from '@/lib/usdRateContext';
 import RuStringsLoader from '@/components/ru/RuStringsLoader';
 
 const heebo = Heebo({
@@ -78,12 +76,12 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     manifest: '/manifest.webmanifest',
     description: isEn
-      ? 'Real car owner reviews, common problems, recalls and reliability data - by make, model and year.'
+      ? 'Cars in Israel, in English: list prices, common problems, recalls and owner reviews by make, model and year.'
       : isRu
       ? 'Сравнение автомобилей, цены и отзывы владельцев по каждой модели в Израиле: типичные проблемы, отзывные кампании, стоимость ремонта и бесплатная проверка авто по номеру.'
       : 'השוואת רכבים, מחירון וחוות דעת בעלים על כל דגם בישראל - בעיות נפוצות, ריקולים, עלויות תיקון ובדיקת רכב לפי מספר רישוי, בחינם.',
     keywords: isEn
-      ? ['car reviews', 'car problems', 'car reliability', 'car recalls', 'car issues', 'owner reviews']
+      ? ['cars in Israel', 'car prices Israel', 'Israel license plate check', 'car reviews', 'car problems', 'car recalls']
       : isRu
       ? ['отзывы об автомобилях', 'проблемы автомобилей', 'надёжность автомобилей', 'проверка авто по номеру', 'Израиль']
       : ['car issues israel', 'israel car reviews', 'car problems', 'recall israel', 'בעיות רכב', 'ביקורות רכב', 'ישראל'],
@@ -110,7 +108,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const host = (await headers()).get('host') ?? '';
-  const usdRate = await getUsdRate();
   const isEnHost = isEnglishHost(host);
   const isHeHost = host === 'carissues.co.il' || host === 'www.carissues.co.il';
   // On unknown hosts (localhost/dev), fall back to the clang preference cookie
@@ -140,7 +137,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         url: baseUrl,
         logo: { '@type': 'ImageObject', url: `${siteUrl}/favicon.svg` },
         description: isEn
-          ? 'Real car owner reviews, common problems, recalls and reliability data - by make, model and year.'
+          ? 'Cars in Israel, in English: list prices, common problems, recalls and owner reviews by make, model and year.'
           : isRu
           ? 'Информация о моделях автомобилей, отзывы владельцев, типичные проблемы и отзывные кампании в Израиле.'
           : 'מידע על דגמי רכב, ביקורות בעלים, בעיות נפוצות וריקולים בישראל',
@@ -162,7 +159,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   };
 
   const page = (
-      <UsdRateProvider rate={usdRate}>
       <AuthProvider>
         {!isEmbed && !isEn && <LangBoundary serverLang={isRu ? 'ru' : isAr ? 'ar' : null} />}
         {!isEmbed && <NavigationProgress />}
@@ -175,7 +171,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {!isEmbed && <CollapsibleCards />}
         {!isEmbed && (isAr ? <ArFooter /> : <Footer />)}
       </AuthProvider>
-      </UsdRateProvider>
   );
 
   return (

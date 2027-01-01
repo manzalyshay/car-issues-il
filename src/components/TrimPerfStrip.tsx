@@ -1,6 +1,5 @@
 'use client';
 
-import { isRuTr } from '@/lib/ru/makeTr';
 import { useLocale } from '@/lib/localeContext';
 import { useState, useMemo } from 'react';
 import type { TrimSpecWithYear } from '@/lib/trimSpecsDb';
@@ -98,8 +97,8 @@ export default function TrimPerfStrip({ trimSpecs, isEn, requestedYear }: Props)
       result.push({ label: isEn ? tr('Cargo') : 'תא מטען', value: mn === mx || !!activeTrim ? `${mn}` : `${mn}–${mx}`, unit: 'L' });
     }
 
-    // Israeli shekel trim pricing - Hebrew and Russian pages.
-    if (!isEn || isRuTr(tr)) {
+    // Israeli list prices, in shekels.
+    {
       const priceVals = pool.map(t => t.priceIls).filter((v): v is number => v != null && v >= 50000);
       if (priceVals.length) {
         const mn = Math.min(...priceVals), mx = Math.max(...priceVals);

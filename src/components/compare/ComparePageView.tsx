@@ -35,7 +35,6 @@ import DragRaceLazy from '@/components/DragRaceLazy';
 import { pickRaceCar, raceSummary, RACE_DISTANCE_M } from '@/lib/dragRace';
 import { trimDisplayName } from '@/lib/trimLabels';
 import { ownerAggregateRating } from '@/lib/ownerRating';
-import { getUsdRate } from '@/lib/usdRate';
 import { getImportEstimate, importEstimateText } from '@/lib/importEstimate';
 import EstimatedPrice from '@/components/EstimatedPrice';
 
@@ -54,7 +53,6 @@ function Score({ label, value, best }: { label: string; value: number | null; be
 interface ViewProps { make1: string; model1: string; make2: string; model2: string; locale: Locale }
 
 export default async function ComparePageView({ make1, model1, make2, model2, locale }: ViewProps) {
-  const usdRate = await getUsdRate();
   const [mA, mB] = await Promise.all([getMakeBySlug(make1), getMakeBySlug(make2)]);
   if (!mA || !mB) notFound();
   const [modA, modB] = await Promise.all([getModelBySlug(make1, model1), getModelBySlug(make2, model2)]);
@@ -83,7 +81,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   const recallsA = subModelRecalls(allRecallsA, sub.a);
   const recallsB = subModelRecalls(allRecallsB, sub.b);
 
-  // isHe = Hebrew data and RTL; isEn = carissues.net (US prices in USD). Russian uses the
+  // isHe = Hebrew data and RTL; isEn = en.carissues.co.il (Israeli prices in shekels, like the rest). Russian uses the
   // English data (Latin names, English pros/cons) with Israeli prices in ILS.
   const isEn = locale === 'en';
   const isHe = locale === 'he';
@@ -224,7 +222,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
   const higherBetter = tr({ he: 'גבוה = טוב יותר', en: 'higher = better', ru: 'больше = лучше' });
 
   const allPerfStats: PerfStat[] = [
-    { key: 'price',    label: tr({ he: 'מחיר התחלתי', en: 'Starting Price', ru: 'Цена от' }),  unit: '', note: lowerBetter, lowerBetter: true,  format: (v: number) => v > 0 ? (isEn ? `$${Math.round(v / usdRate / 1000)}K` : `₪${Math.round(v / 1000).toLocaleString()}K`) : noDataLabel },
+    { key: 'price',    label: tr({ he: 'מחיר התחלתי', en: 'Starting Price', ru: 'Цена от' }),  unit: '', note: lowerBetter, lowerBetter: true,  format: (v: number) => v > 0 ? `₪${Math.round(v / 1000).toLocaleString()}K` : noDataLabel },
     { key: 'hp',       label: tr({ he: 'הספק', en: 'Horsepower', ru: 'Мощность' }),            unit: tr({ he: 'כ"ס', en: 'hp', ru: 'л.с.' }), note: higherBetter, lowerBetter: false, format: (v: number) => Math.round(v).toString() },
     { key: 'torque',   label: tr({ he: 'מומנט', en: 'Torque', ru: 'Крутящий момент' }),        unit: tr({ he: 'ניוטון-מטר', en: 'Nm', ru: 'Н·м' }), note: higherBetter, lowerBetter: false, format: (v: number) => Math.round(v).toString() },
     { key: 'accel',    label: tr({ he: '0-100 קמ"ש', en: '0-100 km/h', ru: '0–100 км/ч' }),    unit: tr({ he: 'שנ\'', en: 'sec', ru: 'с' }), note: lowerBetter, lowerBetter: true,  format: (v: number) => v.toFixed(1) },
@@ -234,9 +232,9 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     { key: 'weight',   label: tr({ he: 'משקל', en: 'Curb Weight', ru: 'Снаряжённая масса' }),  unit: tr({ he: 'ק"ג', en: 'kg', ru: 'кг' }), note: lowerBetter, lowerBetter: true,  format: (v: number) => Math.round(v).toString() },
   ];
   // Personal-import estimates for a side with no Israeli list price (shown with "*",
-  // never compared: no winner, no price fact). Not on the US site, which shows USD.
+  // never compared: no winner, no price fact).
   const noPrice = (v: number | null) => v == null || v <= 0;
-  const [estA, estB] = isEn ? [null, null] : await Promise.all([
+  const [estA, estB] = await Promise.all([
     noPrice(perfA.price) ? getImportEstimate(make1, model1).catch(() => null) : null,
     noPrice(perfB.price) ? getImportEstimate(make2, model2).catch(() => null) : null,
   ]);
@@ -406,7 +404,7 @@ export default async function ComparePageView({ make1, model1, make2, model2, lo
     { name: nameB, trims: trimsB, recalls: recallsB.length, usRecalls: 0, reviewCount: reviewsB.length, reviewAvg: avgB },
   );
   const winName = (s: 'a' | 'b') => (s === 'a' ? nameA : nameB);
-  const money = (v: number) => (isEn ? `$${Math.round(v / usdRate / 1000)}K` : ils(v));
+  const money = ils;
   const useCases: { icon: string; label: string; name: string; why: string }[] = [];
   if (wins.budget) useCases.push({
     icon: '💰', label: tr({ he: 'לתקציב מוגבל', en: 'On a budget', ru: 'При ограниченном бюджете' }), name: winName(wins.budget.win),
